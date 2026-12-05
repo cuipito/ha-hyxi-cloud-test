@@ -174,6 +174,9 @@
           "off": "Pohotovostní režim",
           "on": "Aktivní"
         }
+      },
+      "em_surplus_available": {
+        "name": "Přebytek k dispozici"
       }
     },
     "sensor": {
@@ -754,6 +757,9 @@
           "6": "Běh",
           "7": "Zastaveno"
         }
+      },
+      "em_usable_surplus": {
+        "name": "Využitelný přebytek"
       }
     },
     "number": {
@@ -864,6 +870,21 @@
       },
       "em_p1_smoothing_period": {
         "name": "Perioda vyhlazování P1"
+      },
+      "em_surplus_on_threshold": {
+        "name": "Práh zapnutí přebytku"
+      },
+      "em_surplus_off_threshold": {
+        "name": "Práh vypnutí přebytku"
+      },
+      "em_surplus_on_delay": {
+        "name": "Zpoždění zapnutí přebytku"
+      },
+      "em_surplus_off_delay": {
+        "name": "Zpoždění vypnutí přebytku"
+      },
+      "em_surplus_battery_reserve": {
+        "name": "Rezerva baterie pro přebytek"
       }
     },
     "switch": {

@@ -174,6 +174,9 @@
           "off": "Készenlét",
           "on": "Aktív"
         }
+      },
+      "em_surplus_available": {
+        "name": "Többlet elérhető"
       }
     },
     "sensor": {
@@ -754,6 +757,9 @@
           "6": "Fut",
           "7": "Leállítva"
         }
+      },
+      "em_usable_surplus": {
+        "name": "Felhasználható többlet"
       }
     },
     "number": {
@@ -864,6 +870,21 @@
       },
       "em_p1_smoothing_period": {
         "name": "P1 simítási időszak"
+      },
+      "em_surplus_on_threshold": {
+        "name": "Többlet bekapcsolási küszöb"
+      },
+      "em_surplus_off_threshold": {
+        "name": "Többlet kikapcsolási küszöb"
+      },
+      "em_surplus_on_delay": {
+        "name": "Többlet bekapcsolási késleltetés"
+      },
+      "em_surplus_off_delay": {
+        "name": "Többlet kikapcsolási késleltetés"
+      },
+      "em_surplus_battery_reserve": {
+        "name": "Többlet akkumulátor-tartalék"
       }
     },
     "switch": {

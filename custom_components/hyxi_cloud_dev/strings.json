@@ -175,6 +175,9 @@
           "off": "Standby",
           "on": "Active"
         }
+      },
+      "em_surplus_available": {
+        "name": "Surplus Available"
       }
     },
     "sensor": {
@@ -755,6 +758,9 @@
           "6": "Running",
           "7": "Stopped"
         }
+      },
+      "em_usable_surplus": {
+        "name": "Usable Surplus"
       }
     },
     "number": {
@@ -865,6 +871,21 @@
       },
       "em_p1_smoothing_period": {
         "name": "P1 Smoothing Period"
+      },
+      "em_surplus_on_threshold": {
+        "name": "Surplus On Threshold"
+      },
+      "em_surplus_off_threshold": {
+        "name": "Surplus Off Threshold"
+      },
+      "em_surplus_on_delay": {
+        "name": "Surplus On Delay"
+      },
+      "em_surplus_off_delay": {
+        "name": "Surplus Off Delay"
+      },
+      "em_surplus_battery_reserve": {
+        "name": "Surplus Battery Reserve"
       }
     },
     "switch": {

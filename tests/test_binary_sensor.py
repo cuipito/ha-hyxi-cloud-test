@@ -236,7 +236,11 @@ async def test_async_setup_entry_adds_em_binary_sensors(mock_coordinator, mock_e
 
     entities = async_add_entities.call_args[0][0]
     em_sensors = [e for e in entities if isinstance(e, bs_mod.EMBinarySensor)]
-    assert {e._key for e in em_sensors} == {"night_mode_active", "high_load_detected"}
+    assert {e._key for e in em_sensors} == {
+        "night_mode_active",
+        "high_load_detected",
+        "surplus_available",
+    }
     assert all(e._attr_device_info["name"] == "Energy Manager" for e in em_sensors)
     assert isinstance(entities[1], bs_mod.HyxiDeviceAlarmSensor)
 

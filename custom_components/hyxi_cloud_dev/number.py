@@ -301,6 +301,13 @@ EM_NUMBER_DEFS: list[EMNumberDef] = [
     EMNumberDef("bottomout_cooldown", "s", 60, 900, 30, "mdi:timer-alert"),
     EMNumberDef("p1_smoothing_period", "s", 1, 300, 1, "mdi:chart-timeline-variant"),
     EMNumberDef("max_grid_export", "W", 0, 10000, 100, _ICON_TRANSMISSION_TOWER_EXPORT),
+    EMNumberDef("surplus_on_threshold", "W", 0, 20000, 100, "mdi:solar-power"),
+    EMNumberDef("surplus_off_threshold", "W", -5000, 20000, 100, "mdi:solar-power"),
+    EMNumberDef("surplus_on_delay", "s", 0, 3600, 30, "mdi:timer-play-outline"),
+    EMNumberDef("surplus_off_delay", "s", 0, 3600, 30, "mdi:timer-stop-outline"),
+    EMNumberDef(
+        "surplus_battery_reserve", "W", 0, 15000, 100, "mdi:battery-charging-medium"
+    ),
 ]
 
 

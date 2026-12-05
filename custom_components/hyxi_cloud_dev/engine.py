@@ -63,6 +63,7 @@ from .control import (
     CoalescingRunner,
     NotForwardedPause,
 )
+from .surplus import SurplusTracker
 
 if TYPE_CHECKING:
     from .coordinator import HyxiDataUpdateCoordinator
@@ -211,6 +212,9 @@ class EnergyManagerEngine:
         # Sensor update callbacks
         self._update_callbacks: list[Callable[[], None]] = []
 
+        # Usable surplus for loads outside the battery
+        self.surplus = SurplusTracker(self)
+
     # ── Properties for sensor entities ──────────────────────────────────
 
     @property
@@ -269,6 +273,21 @@ class EnergyManagerEngine:
         if not self._p1_buffer:
             return 0.0
         return sum(v for _, v in self._p1_buffer) / len(self._p1_buffer)
+
+    @property
+    def has_p1_samples(self) -> bool:
+        """Whether the P1 rolling average holds any readings yet."""
+        return bool(self._p1_buffer)
+
+    @property
+    def is_stale(self) -> bool:
+        """Whether the engine is paused on stale coordinator data."""
+        return self._stale
+
+    @property
+    def usable_surplus(self) -> float:
+        """Spare power in W for loads outside the battery."""
+        return self.surplus.usable_w
 
     # ── Lifecycle ───────────────────────────────────────────────────────
 
@@ -1610,6 +1629,8 @@ class EnergyManagerEngine:
         """Decision loop timer callback: take a step, or another once the
         running one finishes."""
         if self._enabled:
+            if self.surplus.update():
+                self._notify_sensors()
             self._decisions.request()
 
     async def _async_step(self) -> None:

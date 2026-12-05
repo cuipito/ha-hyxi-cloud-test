@@ -1598,6 +1598,18 @@ def _em_sensors(entry, coordinator) -> list[SensorEntity]:
                 state_class=SensorStateClass.MEASUREMENT,
             ),
         ),
+        EMSensor(
+            coordinator,
+            em_sn,
+            EMSensorDef(
+                "usable_surplus",
+                em_device_info,
+                unit="W",
+                device_class=SensorDeviceClass.POWER,
+                state_class=SensorStateClass.MEASUREMENT,
+                icon="mdi:solar-power",
+            ),
+        ),
     ]
 
 
@@ -2643,6 +2655,7 @@ class EMSensor(SensorEntity):
         "hours_until_sunrise": "_hours_until_sunrise",
         "hours_until_sunset": "_hours_until_sunset",
         "p1_average": "p1_avg",
+        "usable_surplus": "usable_surplus",
     }
 
     def __init__(

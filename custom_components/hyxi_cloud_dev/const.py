@@ -852,6 +852,11 @@ EM_DEFAULTS: dict[str, int | float] = {
     "bottomout_cooldown": 300,
     "p1_smoothing_period": 60,
     "max_grid_export": 0,
+    "surplus_on_threshold": 1500,
+    "surplus_off_threshold": -200,
+    "surplus_on_delay": 300,
+    "surplus_off_delay": 300,
+    "surplus_battery_reserve": 0,
 }
 EM_LOOP_INTERVAL = 15  # seconds
 

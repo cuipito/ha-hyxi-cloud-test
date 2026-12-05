@@ -174,6 +174,9 @@
           "off": "Standby",
           "on": "Aktiv"
         }
+      },
+      "em_surplus_available": {
+        "name": "Overskudd tilgjengelig"
       }
     },
     "sensor": {
@@ -754,6 +757,9 @@
           "6": "Kjører",
           "7": "Stoppet"
         }
+      },
+      "em_usable_surplus": {
+        "name": "Brukbart overskudd"
       }
     },
     "number": {
@@ -864,6 +870,21 @@
       },
       "em_p1_smoothing_period": {
         "name": "P1-utjevningsperiode"
+      },
+      "em_surplus_on_threshold": {
+        "name": "Overskudd på-terskel"
+      },
+      "em_surplus_off_threshold": {
+        "name": "Overskudd av-terskel"
+      },
+      "em_surplus_on_delay": {
+        "name": "Overskudd på-forsinkelse"
+      },
+      "em_surplus_off_delay": {
+        "name": "Overskudd av-forsinkelse"
+      },
+      "em_surplus_battery_reserve": {
+        "name": "Overskudd batterireserve"
       }
     },
     "switch": {

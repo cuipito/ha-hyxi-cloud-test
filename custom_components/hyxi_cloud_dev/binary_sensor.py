@@ -85,6 +85,9 @@ async def async_setup_entry(
         entities.append(
             EMBinarySensor(coordinator, em_sn, "high_load_detected", em_device_info)
         )
+        entities.append(
+            EMBinarySensor(coordinator, em_sn, "surplus_available", em_device_info)
+        )
 
     async_add_entities(entities)
 
@@ -412,6 +415,7 @@ class EMBinarySensor(BinarySensorEntity):
     _ICONS: ClassVar[dict[str, str]] = {
         "night_mode_active": "mdi:weather-night",
         "high_load_detected": "mdi:flash-alert",
+        "surplus_available": "mdi:solar-power",
     }
 
     _STATE_FUNCS: ClassVar[dict[str, Callable[[Any], bool]]] = {
@@ -419,6 +423,7 @@ class EMBinarySensor(BinarySensorEntity):
         "high_load_detected": lambda engine: (
             engine._get_home_load() > engine._get_param("high_load_threshold")
         ),
+        "surplus_available": lambda engine: engine.surplus.available,
     }
 
     def __init__(
