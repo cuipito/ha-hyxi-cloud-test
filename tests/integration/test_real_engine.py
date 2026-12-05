@@ -2592,3 +2592,259 @@ async def test_a_kw_p1_meter_is_read_in_w(hass: HomeAssistant):
         assert engine._get_ha_power_w("") == 0.0
     finally:
         engine.stop()
+
+
+# ── Large loads (EV chargers, heat pumps) ──────────────────────────────
+
+_LOADS = ("sensor.ev_charger_power", "sensor.heat_pump_kw", "sensor.never_created")
+
+
+def _big_load_engine(hass: HomeAssistant, metrics=None):
+    """_make_engine's engine, with the large loads in _LOADS configured."""
+    _engine, coordinator, entry = _make_engine(hass, metrics=metrics)
+    config = EMEntityConfig(
+        sn="SN123", p1_entity="sensor.p1_meter", big_load_entities=_LOADS
+    )
+    return EnergyManagerEngine(hass, coordinator, config), coordinator, entry
+
+
+def _big_load_state(**overrides):
+    """A DecisionState with a running 7 kW large load, at night."""
+    from custom_components.hyxi_cloud_dev.engine import DecisionState
+
+    values = {
+        "soc": 60,
+        "solar": 0,
+        "p1": 0,
+        "home_load": 7600,
+        "soc_min": 20,
+        "soc_max": 90,
+        "max_charge": 5000,
+        "max_discharge": 5000,
+        "is_night": True,
+        "solar_producing": False,
+        "night_soc_target": 50,
+        "big_load": 7000,
+    }
+    values.update(overrides)
+    return DecisionState(**values)
+
+
+@pytest.mark.asyncio
+async def test_the_large_loads_reading_and_the_base_load(hass: HomeAssistant):
+    """The large loads' power is the sum of their sensors' readings, in W
+    whatever their unit or sign; the base load is the home load without
+    them, never below zero."""
+    engine, coordinator, _entry = _big_load_engine(hass, metrics={"home_load": "9000"})
+    hass.states.async_set(
+        "sensor.ev_charger_power", "7000", {"unit_of_measurement": "W"}
+    )
+    hass.states.async_set("sensor.heat_pump_kw", "-1.5", {"unit_of_measurement": "kW"})
+
+    assert engine._get_big_load() == pytest.approx(8500)
+    assert engine._get_base_load() == pytest.approx(500)
+
+    coordinator.data["SN123"]["metrics"]["home_load"] = "8000"
+    assert engine._get_base_load() == 0.0
+
+    hass.states.async_set("sensor.ev_charger_power", "unavailable")
+    assert engine._get_big_load() == pytest.approx(1500)
+
+    engine_without, _c, _e = _make_engine(hass, metrics={"home_load": "900"})
+    assert engine_without._get_big_load() == 0.0
+    assert engine_without._get_base_load() == 900.0
+
+
+@pytest.mark.asyncio
+async def test_a_large_load_does_not_drain_the_battery(hass: HomeAssistant):
+    """While a large load runs and solar doesn't cover the house, the
+    battery discharges only the rest of the house's load that solar
+    leaves, or holds when it may not spend charge or there's too little
+    left to cover."""
+    engine, _coordinator, _entry = _make_engine(hass)
+    with (
+        patch.object(engine, "_set_mode", new=AsyncMock()) as set_mode,
+        patch.object(engine, "_adjust_power", new=AsyncMock()) as adjust,
+    ):
+        # Not running, or solar covers the whole house -> not handled
+        assert await engine._check_big_load(_big_load_state(big_load=150)) is False
+        assert (
+            await engine._check_big_load(_big_load_state(solar=8000, home_load=7600))
+            is False
+        )
+        set_mode.assert_not_called()
+
+        # Night: discharge the base load (600 W) that solar (0) leaves
+        assert await engine._check_big_load(_big_load_state()) is True
+        assert engine.decision == "big_load_battery_base_only"
+        set_mode.assert_awaited_once_with("discharge", 600)
+
+        # Already discharging: adjust the power, solar covering part of it
+        engine._current_mode = "discharge"
+        assert await engine._check_big_load(_big_load_state(solar=200)) is True
+        adjust.assert_awaited_once_with("discharge", 400)
+
+        # Capped at the battery's max discharge power
+        adjust.reset_mock()
+        state = _big_load_state(home_load=20000, max_discharge=3000)
+        assert await engine._check_big_load(state) is True
+        adjust.assert_awaited_once_with("discharge", 3000)
+
+        # By day above the night target the battery may also cover the base
+        set_mode.reset_mock()
+        engine._current_mode = "self_consume"
+        state = _big_load_state(is_night=False, solar=300, soc=70)
+        assert await engine._check_big_load(state) is True
+        set_mode.assert_awaited_once_with("discharge", 300)
+
+        # By day at or below the night target -> hold for the night
+        set_mode.reset_mock()
+        state = _big_load_state(is_night=False, solar=300, soc=50)
+        assert await engine._check_big_load(state) is True
+        assert engine.decision == "big_load_battery_hold"
+        set_mode.assert_awaited_once_with("idle")
+
+        # Solar covers nearly all of the base load -> hold, already idle
+        set_mode.reset_mock()
+        engine._current_mode = "idle"
+        assert await engine._check_big_load(_big_load_state(solar=550)) is True
+        assert engine.decision == "big_load_battery_hold"
+        set_mode.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_high_load_assist_leaves_the_large_loads_out(hass: HomeAssistant):
+    """High-load battery assist compares the home load without the large
+    loads with its threshold."""
+    engine, _coordinator, _entry = _make_engine(hass)
+    registry = er.async_get(hass)
+    sw_assist = registry.async_get_or_create(
+        "switch",
+        DOMAIN,
+        "hyxi_SN123_em_high_load_battery_assist",
+        suggested_object_id="hyxi_sn123_em_high_load_battery_assist",
+    )
+    hass.states.async_set(sw_assist.entity_id, "on")
+
+    with (
+        patch.object(engine, "_get_param", return_value=6500.0),
+        patch.object(engine, "_set_mode", new=AsyncMock()),
+    ):
+        state = _big_load_state(home_load=9000, big_load=7000, is_night=False)
+        assert await engine._check_high_load(state) is False
+
+        state = _big_load_state(home_load=9000, big_load=0, is_night=False)
+        assert await engine._check_high_load(state) is True
+
+
+@pytest.mark.asyncio
+async def test_a_decision_handles_a_running_large_load(hass: HomeAssistant):
+    """A full decision reads the large loads and puts them ahead of high
+    load, night and solar."""
+    engine, _coordinator, _entry = _big_load_engine(
+        hass, metrics={"home_load": "7600", "batSoc": "60"}
+    )
+    hass.states.async_set("sensor.ev_charger_power", "7000")
+    with (
+        patch.object(engine, "_is_night", return_value=True),
+        patch.object(engine, "_set_mode", new=AsyncMock()) as set_mode,
+    ):
+        await engine._make_decision()
+    assert engine.decision == "big_load_battery_base_only"
+    set_mode.assert_awaited_once_with("discharge", 600)
+
+
+@pytest.mark.asyncio
+async def test_a_large_load_starting_or_stopping_decides_at_once(
+    hass: HomeAssistant,
+):
+    """A large load crossing the running threshold, either way, requests a
+    decision; other changes, or any while stopped, don't."""
+    engine, _coordinator, _entry = _big_load_engine(hass)
+    with patch.object(engine._decisions, "request") as request:
+        hass.states.async_set("sensor.ev_charger_power", "7000")
+        await hass.async_block_till_done()
+        request.assert_not_called()
+
+        engine.start()
+        try:
+            hass.states.async_set("sensor.ev_charger_power", "7100")
+            await hass.async_block_till_done()
+            request.assert_not_called()
+
+            hass.states.async_set("sensor.ev_charger_power", "0")
+            await hass.async_block_till_done()
+            request.assert_called_once()
+
+            # Throttled within 15 s of the last fast path
+            hass.states.async_set("sensor.ev_charger_power", "7000")
+            await hass.async_block_till_done()
+            request.assert_called_once()
+
+            engine._last_fast_path_trigger = 0
+            hass.states.async_set("sensor.ev_charger_power", "unavailable")
+            await hass.async_block_till_done()
+            assert request.call_count == 2
+        finally:
+            engine.stop()
+
+        # A change that arrives after stopping is ignored
+        engine._last_fast_path_trigger = 0
+        hass.states.async_set("sensor.ev_charger_power", "7000")
+        event = MagicMock()
+        event.data = {
+            "old_state": None,
+            "new_state": hass.states.get("sensor.ev_charger_power"),
+        }
+        engine._on_big_load_change(event)
+        assert request.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_the_p1_fast_path_leaves_the_large_loads_out(hass: HomeAssistant):
+    """A home load over the high-load threshold only because of the large
+    loads doesn't trigger the high-load fast path."""
+    engine, _coordinator, _entry = _big_load_engine(hass, metrics={"home_load": "9000"})
+    hass.states.async_set("sensor.ev_charger_power", "7000")
+    engine.start()
+    try:
+        with patch.object(engine._decisions, "request") as request:
+            engine._last_fast_path_trigger = 0
+            event = MagicMock()
+            event.data = {"new_state": MagicMock(state="300.0")}
+            engine._on_p1_change(event)
+            request.assert_not_called()
+    finally:
+        engine.stop()
+
+
+@pytest.mark.asyncio
+async def test_the_night_estimate_leaves_the_large_loads_out(hass: HomeAssistant):
+    """The night consumption estimate samples the grid import without the
+    large loads, and skips a sample they account for entirely."""
+    engine, _coordinator, _entry = _big_load_engine(hass)
+    registry = er.async_get(hass)
+    avg = registry.async_get_or_create(
+        "number",
+        DOMAIN,
+        "hyxi_SN123_em_avg_night_consumption",
+        suggested_object_id="hyxi_SN123_em_avg_night_consumption",
+    )
+    hass.states.async_set(avg.entity_id, "1000")
+    engine.start()
+    try:
+        with patch(
+            "homeassistant.util.dt.now",
+            return_value=dt_util.parse_datetime("2026-06-02T23:00:00"),
+        ):
+            hass.states.async_set("sensor.p1_meter", "7300")
+            hass.states.async_set("sensor.ev_charger_power", "7000")
+            engine._update_night_estimate(None)
+            # 1000 * 0.9 + 300 * 0.1 = 930 -> quantized to 950
+            assert float(hass.states.get(avg.entity_id).state) == 950.0
+
+            hass.states.async_set("sensor.p1_meter", "6000")
+            engine._update_night_estimate(None)
+            assert float(hass.states.get(avg.entity_id).state) == 950.0
+    finally:
+        engine.stop()

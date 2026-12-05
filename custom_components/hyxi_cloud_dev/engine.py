@@ -83,6 +83,12 @@ DECISION_TIMEOUT = RUN_TIMEOUT / 2
 # The sun integration's fixed entity ID, read from in a few places below.
 _SUN_ENTITY_ID = "sun.sun"
 
+# A large load's power reading above which it counts as running.
+BIG_LOAD_ACTIVE_W = 200
+# The least discharge worth sending while a large load runs; below it the
+# battery holds instead.
+BIG_LOAD_MIN_DISCHARGE_W = 100
+
 # Default rolling average window for P1 readings (overridable via p1_smoothing_period param)
 _P1_SMOOTHING_DEFAULT = 60
 
@@ -116,6 +122,7 @@ class EMEntityConfig:
     sn: str
     p1_entity: str
     extra_pv_entities: tuple[str, ...] = ()
+    big_load_entities: tuple[str, ...] = ()
     forecast_entity: str | None = None
 
 
@@ -134,6 +141,14 @@ class DecisionState:
     is_night: bool
     solar_producing: bool
     night_soc_target: float
+    # Power of the configured large loads (EV chargers, heat pumps), which
+    # home_load includes.
+    big_load: float = 0.0
+
+    @property
+    def base_load(self) -> float:
+        """Home load without the large loads."""
+        return max(0.0, self.home_load - self.big_load)
 
 
 @dataclass
@@ -162,6 +177,7 @@ class EnergyManagerEngine:
         self._sn = config.sn
         self._p1_entity = config.p1_entity
         self._extra_pv_entities = config.extra_pv_entities
+        self._big_load_entities = config.big_load_entities
         self._forecast_entity = config.forecast_entity
 
         # State tracking
@@ -322,6 +338,16 @@ class EnergyManagerEngine:
                     self._hass,
                     [self._p1_entity],
                     self._on_p1_change,
+                )
+            )
+
+        # Large-load fast-path: decide as soon as one starts or stops
+        if self._big_load_entities:
+            self._unsub_listeners.append(
+                async_track_state_change_event(
+                    self._hass,
+                    list(self._big_load_entities),
+                    self._on_big_load_change,
                 )
             )
 
@@ -534,6 +560,21 @@ class EnergyManagerEngine:
     def _get_home_load(self) -> float:
         """Get current home load."""
         return self._get_coordinator_metric("home_load", 0)
+
+    def _get_big_load(self) -> float:
+        """Get the large loads' combined power in W.
+
+        Each reading's size is used, since a meter may count consumption
+        as negative; a sensor without a reading adds nothing.
+        """
+        return sum(
+            abs(self._get_ha_power_w(entity_id))
+            for entity_id in self._big_load_entities
+        )
+
+    def _get_base_load(self) -> float:
+        """Get the home load without the large loads, in W."""
+        return max(0.0, self._get_home_load() - self._get_big_load())
 
     def _get_p1(self) -> float:
         """Get current P1 meter reading in W (positive=import, negative=export)."""
@@ -1141,7 +1182,9 @@ class EnergyManagerEngine:
         Priority order:
           1. Safety: SOC below minimum -> emergency charge
           2. Safety: SOC above maximum -> forced discharge
-          3. Sustained high load -> battery assist or idle
+          2b. Export limiting
+          2c. Large load running -> battery covers only the rest of the house
+          3. Sustained high load (without the large loads) -> battery assist or idle
           4. Night -> self_consume until soc_min, then idle
           4b. Night preservation -> idle if SOC <= night target
           5. Solar optimization -> self_consume first, charge on sustained export
@@ -1160,15 +1203,17 @@ class EnergyManagerEngine:
             is_night=self._is_night(),
             solar_producing=solar > 50,
             night_soc_target=self._soc_needed_for_night(),
+            big_load=self._get_big_load(),
         )
 
         _LOGGER.debug(
             "EM TICK: SOC=%.0f%% P1=%.0fW solar=%.0fW load=%.0fW "
-            "night=%s night_target=%.0f%%",
+            "big_load=%.0fW night=%s night_target=%.0f%%",
             s.soc,
             s.p1,
             s.solar,
             s.home_load,
+            s.big_load,
             s.is_night,
             s.night_soc_target,
         )
@@ -1179,6 +1224,10 @@ class EnergyManagerEngine:
 
         # PRIORITY 2b: Export limiting
         if await self._check_export_limit(s):
+            return
+
+        # PRIORITY 2c: Large loads
+        if await self._check_big_load(s):
             return
 
         # PRIORITY 3: Sustained high load
@@ -1324,8 +1373,38 @@ class EnergyManagerEngine:
 
         return False
 
+    async def _check_big_load(self, s: DecisionState) -> bool:
+        """PRIORITY 2c: A large load (EV charger, heat pump) is running and
+        solar doesn't cover the house. Returns True if handled.
+
+        Self-consume would discharge the battery into the large load, so the
+        battery instead discharges only the rest of the house's load that
+        solar leaves, while it may spend charge: at night, or above the
+        night target by day. Otherwise, or when that remainder is too small
+        to send, the battery holds and the grid covers the rest.
+        """
+        if s.big_load < BIG_LOAD_ACTIVE_W or s.solar >= s.home_load:
+            return False
+
+        uncovered_w = s.base_load - s.solar
+        may_discharge = s.is_night or s.soc > s.night_soc_target
+        if may_discharge and uncovered_w >= BIG_LOAD_MIN_DISCHARGE_W:
+            discharge_w = int(min(uncovered_w, s.max_discharge))
+            self._set_decision("big_load_battery_base_only")
+            if self._current_mode != "discharge":
+                await self._set_mode("discharge", discharge_w)
+            else:
+                await self._adjust_power("discharge", discharge_w)
+            return True
+
+        self._set_decision("big_load_battery_hold")
+        if self._current_mode != "idle":
+            await self._set_mode("idle")
+        return True
+
     async def _check_high_load(self, s: DecisionState) -> bool:
-        """PRIORITY 3: Sustained high load. Returns True if handled."""
+        """PRIORITY 3: Sustained high load, not counting the large loads.
+        Returns True if handled."""
         # Check if high load feature is enabled by the user
         high_load_entity = self._find_entity_id("switch", "em_high_load_battery_assist")
         high_load_assist = self._get_ha_state_bool(high_load_entity, False)
@@ -1334,7 +1413,7 @@ class EnergyManagerEngine:
 
         high_load_threshold = self._get_param("high_load_threshold")
 
-        if s.home_load > high_load_threshold:
+        if s.base_load > high_load_threshold:
             high_load_wh = s.max_discharge * 0.5
             capacity = self._get_param("battery_capacity_wh")
             soc_cost = (high_load_wh / capacity) * 100 if capacity > 0 else 100
@@ -1695,17 +1774,33 @@ class EnergyManagerEngine:
         while self._p1_buffer and self._p1_buffer[0][0] < cutoff:
             self._p1_buffer.popleft()
 
-        # High-load fast-path: if home_load exceeds threshold, run decision immediately
+        # High-load fast-path: if the home load without the large loads
+        # exceeds the threshold, run decision immediately
         if not self._enabled:
             return
 
-        home_load = self._get_home_load()
         threshold = self._get_param("high_load_threshold")
-        if home_load > threshold:
-            now = time.monotonic()
-            if now - self._last_fast_path_trigger >= 15:
-                self._last_fast_path_trigger = now
-                self._decisions.request()
+        if self._get_base_load() > threshold:
+            self._request_fast_path()
+
+    def _request_fast_path(self) -> None:
+        """Run a decision now, at most once every 15 s."""
+        now = time.monotonic()
+        if now - self._last_fast_path_trigger >= 15:
+            self._last_fast_path_trigger = now
+            self._decisions.request()
+
+    @callback
+    def _on_big_load_change(self, event) -> None:
+        """Handle a large load's power changes: decide as soon as it starts
+        or stops running."""
+        if not self._enabled:
+            return
+
+        old_w = abs(_power_w(event.data.get("old_state")) or 0.0)
+        new_w = abs(_power_w(event.data.get("new_state")) or 0.0)
+        if (old_w >= BIG_LOAD_ACTIVE_W) != (new_w >= BIG_LOAD_ACTIVE_W):
+            self._request_fast_path()
 
     @callback
     def _on_soc_change(self, event) -> None:
@@ -1719,20 +1814,18 @@ class EnergyManagerEngine:
 
         soc_min = self._get_protection_param("soc_min", 20)
         if soc < soc_min:
-            now = time.monotonic()
-            if now - self._last_fast_path_trigger >= 15:
-                self._last_fast_path_trigger = now
-                self._decisions.request()
+            self._request_fast_path()
 
     @callback
     def _update_night_estimate(self, now) -> None:
-        """Hourly night consumption update — EMA from P1 readings at night."""
+        """Hourly night consumption update — EMA from P1 readings at night,
+        without the large loads."""
         if not self._enabled:
             return
 
         hour = dt_util.now().hour
         if 21 <= hour or hour < 6:
-            current_p1 = self._get_p1()
+            current_p1 = self._get_p1() - self._get_big_load()
             if current_p1 > 0:
                 prev = self._get_param("avg_night_consumption")
                 new_avg = prev * 0.9 + current_p1 * 0.1

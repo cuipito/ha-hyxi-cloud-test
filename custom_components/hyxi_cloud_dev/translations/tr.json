@@ -134,6 +134,7 @@
         "data": {
           "em_p1_entity": "P1 Akıllı Sayaç (güç sensörü)",
           "em_extra_pv_entities": "Güneş invertörlerinin gücü (bu cihaz dışında)",
+          "em_big_load_entities": "Büyük yüklerin gücü (EV şarj cihazı, ısı pompası)",
           "em_forecast_entity": "Bugün Kalan Güneş Tahmini (isteğe bağlı)",
           "em_inverter_sn": "Kontrol Edilecek İnverter",
           "em_battery_capacity_override": "Batarya Kapasitesini Geçersiz Kıl",
@@ -142,7 +143,8 @@
           "em_dry_run": "Deneme Modu (API çağrısı yok)"
         },
         "data_description": {
-          "em_extra_pv_entities": "Bu cihazın ölçmediği güneş invertörlerinin (ör. SolarEdge) güç sensörleri. Enerji Yöneticisi bataryanın güneşten şarj edilip edilmeyeceğine karar verirken bunların üretimi bu cihazın kendi PV'sine eklenir. Birkaç saniyede bir güncellenen sensörler kullanın."
+          "em_extra_pv_entities": "Bu cihazın ölçmediği güneş invertörlerinin (ör. SolarEdge) güç sensörleri. Enerji Yöneticisi bataryanın güneşten şarj edilip edilmeyeceğine karar verirken bunların üretimi bu cihazın kendi PV'sine eklenir. Birkaç saniyede bir güncellenen sensörler kullanın.",
+          "em_big_load_entities": "EV şarj cihazı veya ısı pompası gibi büyük yüklerin güç sensörleri. Enerji Yöneticisi aküyü bunlara boşaltmaz: biri çalışırken ve güneş onu karşılamadığında akü yalnızca evin geri kalanını karşılar ve yüksek yük akü desteği bunları hesaba katmaz. Birkaç saniyede bir güncellenen sensörler kullanın."
         }
       }
     },

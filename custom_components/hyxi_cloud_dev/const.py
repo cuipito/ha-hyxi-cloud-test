@@ -815,6 +815,7 @@ CONF_EM_ENABLED = "em_enabled"
 CONF_EM_INVERTER_SN = "em_inverter_sn"
 CONF_EM_P1_ENTITY = "em_p1_entity"
 CONF_EM_EXTRA_PV_ENTITIES = "em_extra_pv_entities"
+CONF_EM_BIG_LOAD_ENTITIES = "em_big_load_entities"
 CONF_EM_FORECAST_ENTITY = "em_forecast_entity"
 CONF_EM_BATTERY_OVERRIDE = "em_battery_capacity_override"
 CONF_EM_BATTERY_CAPACITY = "em_battery_capacity_wh"
@@ -828,6 +829,7 @@ EM_OPTION_KEYS = (
     CONF_EM_INVERTER_SN,
     CONF_EM_P1_ENTITY,
     CONF_EM_EXTRA_PV_ENTITIES,
+    CONF_EM_BIG_LOAD_ENTITIES,
     CONF_EM_FORECAST_ENTITY,
     CONF_EM_BATTERY_OVERRIDE,
     CONF_EM_BATTERY_CAPACITY,

@@ -134,6 +134,7 @@
         "data": {
           "em_p1_entity": "P1 Slimme Meter (vermogenssensor)",
           "em_extra_pv_entities": "Vermogen Zonne-omvormers (niet dit apparaat)",
+          "em_big_load_entities": "Vermogen Grote Verbruikers (laadpaal, warmtepomp)",
           "em_forecast_entity": "Zonneprognose Resterend Vandaag (optioneel)",
           "em_inverter_sn": "Te Besturen Omvormer",
           "em_battery_capacity_override": "Batterijcapaciteit Overschrijven",
@@ -142,7 +143,8 @@
           "em_dry_run": "Testmodus (geen API-aanroepen)"
         },
         "data_description": {
-          "em_extra_pv_entities": "Vermogenssensoren van zonne-omvormers die dit apparaat niet meet, zoals een SolarEdge. Hun opbrengst wordt opgeteld bij de eigen PV van dit apparaat wanneer Energiebeheer beslist of de batterij met zonne-energie wordt geladen. Gebruik sensoren die om de paar seconden bijwerken."
+          "em_extra_pv_entities": "Vermogenssensoren van zonne-omvormers die dit apparaat niet meet, zoals een SolarEdge. Hun opbrengst wordt opgeteld bij de eigen PV van dit apparaat wanneer Energiebeheer beslist of de batterij met zonne-energie wordt geladen. Gebruik sensoren die om de paar seconden bijwerken.",
+          "em_big_load_entities": "Vermogenssensoren van grote verbruikers zoals een laadpaal of een warmtepomp. Energiebeheer ontlaadt de batterij niet in deze verbruikers: zolang er een draait en de zon die niet dekt, dekt de batterij alleen de rest van het huis, en batterijondersteuning bij hoge belasting laat ze buiten beschouwing. Gebruik sensoren die om de paar seconden bijwerken."
         }
       }
     },

@@ -7,6 +7,7 @@ from homeassistant import data_entry_flow
 from homeassistant.core import HomeAssistant
 
 from custom_components.hyxi_cloud_dev.const import (
+    CONF_EM_BIG_LOAD_ENTITIES,
     CONF_EM_DRY_RUN,
     CONF_EM_EXTRA_PV_ENTITIES,
     CONF_EM_FORECAST_POWER_ENTITY,
@@ -53,13 +54,19 @@ def _suggested(form: dict, field: str):
     )
 
 
-async def _submit_energy_manager(hass: HomeAssistant, form: dict, other_pv: list[str]):
+async def _submit_energy_manager(
+    hass: HomeAssistant,
+    form: dict,
+    other_pv: list[str],
+    big_loads: list[str] | None = None,
+):
     """Submit the Energy Manager's settings, leaving the forecast empty."""
     result = await hass.config_entries.options.async_configure(
         form["flow_id"],
         {
             CONF_EM_P1_ENTITY: "sensor.p1_meter",
             CONF_EM_EXTRA_PV_ENTITIES: other_pv,
+            CONF_EM_BIG_LOAD_ENTITIES: big_loads or [],
             CONF_EM_INVERTER_SN: "SN_HYB",
             CONF_EM_DRY_RUN: True,
         },
@@ -97,6 +104,35 @@ async def test_other_pv_inverters_are_saved_and_reach_the_engine(
 
     assert CONF_EM_EXTRA_PV_ENTITIES not in entry.options
     assert entry.runtime_data.engine._extra_pv_entities == ()
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control")
+async def test_large_loads_are_saved_and_reach_the_engine(hass: HomeAssistant, client):
+    """Large loads chosen in the Energy Manager's options reach its engine,
+    the form suggests them again, and clearing them removes them."""
+    entry = cloud_entry(hass)
+    hass.config_entries.async_update_entry(
+        entry, options={"enable_battery_control": True}
+    )
+    serve_devices(client, {"SN_HYB": HYBRID})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    loads = ["sensor.ev_charger_power", "sensor.heat_pump_power"]
+    form = await _open_energy_manager(hass, entry)
+    assert _suggested(form, CONF_EM_BIG_LOAD_ENTITIES) is None
+    await _submit_energy_manager(hass, form, [], loads)
+
+    assert entry.options[CONF_EM_BIG_LOAD_ENTITIES] == loads
+    assert entry.runtime_data.engine._big_load_entities == tuple(loads)
+
+    form = await _open_energy_manager(hass, entry)
+    assert _suggested(form, CONF_EM_BIG_LOAD_ENTITIES) == loads
+    await _submit_energy_manager(hass, form, [])
+
+    assert CONF_EM_BIG_LOAD_ENTITIES not in entry.options
+    assert entry.runtime_data.engine._big_load_entities == ()
 
 
 @pytest.mark.asyncio

@@ -134,6 +134,7 @@
         "data": {
           "em_p1_entity": "Compteur intelligent P1 (capteur de puissance)",
           "em_extra_pv_entities": "Puissance des onduleurs solaires (hors cet appareil)",
+          "em_big_load_entities": "Puissance des grosses charges (borne VE, pompe à chaleur)",
           "em_forecast_entity": "Prévision solaire restante aujourd'hui (optionnel)",
           "em_inverter_sn": "Onduleur à contrôler",
           "em_battery_capacity_override": "Remplacer la capacité de la batterie",
@@ -142,7 +143,8 @@
           "em_dry_run": "Mode simulation (aucun appel API)"
         },
         "data_description": {
-          "em_extra_pv_entities": "Capteurs de puissance d'onduleurs solaires que cet appareil ne mesure pas, comme un SolarEdge. Leur production s'ajoute au PV propre de cet appareil lorsque le Gestionnaire d'énergie décide de charger la batterie avec le solaire. Utilisez des capteurs mis à jour toutes les quelques secondes."
+          "em_extra_pv_entities": "Capteurs de puissance d'onduleurs solaires que cet appareil ne mesure pas, comme un SolarEdge. Leur production s'ajoute au PV propre de cet appareil lorsque le Gestionnaire d'énergie décide de charger la batterie avec le solaire. Utilisez des capteurs mis à jour toutes les quelques secondes.",
+          "em_big_load_entities": "Capteurs de puissance des grosses charges comme une borne de recharge ou une pompe à chaleur. Le gestionnaire d'énergie ne décharge pas la batterie dans ces charges : tant que l'une fonctionne et que le solaire ne la couvre pas, la batterie ne couvre que le reste de la maison, et l'assistance batterie en charge élevée les exclut. Utilisez des capteurs mis à jour toutes les quelques secondes."
         }
       }
     },

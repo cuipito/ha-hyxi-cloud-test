@@ -134,6 +134,7 @@
         "data": {
           "em_p1_entity": "Smart Meter P1 (sensore di potenza)",
           "em_extra_pv_entities": "Potenza degli inverter solari (non questo dispositivo)",
+          "em_big_load_entities": "Potenza grandi carichi (wallbox, pompa di calore)",
           "em_forecast_entity": "Previsione Solare Rimanente Oggi (opzionale)",
           "em_inverter_sn": "Inverter da Controllare",
           "em_battery_capacity_override": "Sovrascrivi Capacità Batteria",
@@ -142,7 +143,8 @@
           "em_dry_run": "Modalità Simulazione (nessuna chiamata API)"
         },
         "data_description": {
-          "em_extra_pv_entities": "Sensori di potenza di inverter solari che questo dispositivo non misura, come un SolarEdge. La loro produzione viene sommata al FV proprio di questo dispositivo quando il Gestore Energia decide se caricare la batteria dal solare. Usa sensori che si aggiornano ogni pochi secondi."
+          "em_extra_pv_entities": "Sensori di potenza di inverter solari che questo dispositivo non misura, come un SolarEdge. La loro produzione viene sommata al FV proprio di questo dispositivo quando il Gestore Energia decide se caricare la batteria dal solare. Usa sensori che si aggiornano ogni pochi secondi.",
+          "em_big_load_entities": "Sensori di potenza di grandi carichi come una wallbox o una pompa di calore. Il Gestore Energia non scarica la batteria su di essi: mentre uno è in funzione e il solare non lo copre, la batteria copre solo il resto della casa, e l'assistenza batteria per carico elevato li esclude. Usa sensori che si aggiornano ogni pochi secondi."
         }
       }
     },

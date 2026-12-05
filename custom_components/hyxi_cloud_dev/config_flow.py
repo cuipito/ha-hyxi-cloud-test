@@ -19,6 +19,7 @@ from .const import (
     CONF_BACK_DISCOVERY,
     CONF_EM_BATTERY_CAPACITY,
     CONF_EM_BATTERY_OVERRIDE,
+    CONF_EM_BIG_LOAD_ENTITIES,
     CONF_EM_DRY_RUN,
     CONF_EM_ENABLED,
     CONF_EM_EXTRA_PV_ENTITIES,
@@ -264,6 +265,11 @@ def _build_em_schema(
             # when the field is left empty, and "" isn't an entity. The
             # options flow suggests their saved values instead.
             vol.Optional(CONF_EM_EXTRA_PV_ENTITIES): selector.EntitySelector(
+                selector.EntitySelectorConfig(
+                    domain="sensor", device_class="power", multiple=True
+                )
+            ),
+            vol.Optional(CONF_EM_BIG_LOAD_ENTITIES): selector.EntitySelector(
                 selector.EntitySelectorConfig(
                     domain="sensor", device_class="power", multiple=True
                 )
@@ -1310,7 +1316,11 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         self._options[CONF_EM_P1_ENTITY] = user_input[CONF_EM_P1_ENTITY]
         self._options[CONF_EM_INVERTER_SN] = user_input[CONF_EM_INVERTER_SN]
         # A cleared optional entity field is left out of user_input.
-        for key in (CONF_EM_EXTRA_PV_ENTITIES, CONF_EM_FORECAST_ENTITY):
+        for key in (
+            CONF_EM_EXTRA_PV_ENTITIES,
+            CONF_EM_BIG_LOAD_ENTITIES,
+            CONF_EM_FORECAST_ENTITY,
+        ):
             if user_input.get(key):
                 self._options[key] = user_input[key]
             else:

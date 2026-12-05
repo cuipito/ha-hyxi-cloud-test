@@ -134,6 +134,7 @@
         "data": {
           "em_p1_entity": "Medidor Inteligente P1 (sensor de potência)",
           "em_extra_pv_entities": "Potência dos inversores solares (não este dispositivo)",
+          "em_big_load_entities": "Potência de grandes cargas (carregador VE, bomba de calor)",
           "em_forecast_entity": "Previsão Solar Restante Hoje (opcional)",
           "em_inverter_sn": "Inversor para Controlar",
           "em_battery_capacity_override": "Substituir Capacidade da Bateria",
@@ -142,7 +143,8 @@
           "em_dry_run": "Modo de Simulação (sem chamadas de API)"
         },
         "data_description": {
-          "em_extra_pv_entities": "Sensores de potência de inversores solares que este dispositivo não mede, como um SolarEdge. A produção deles é somada ao FV próprio deste dispositivo quando o Gerenciador de Energia decide se carrega a bateria com energia solar. Use sensores que atualizam a cada poucos segundos."
+          "em_extra_pv_entities": "Sensores de potência de inversores solares que este dispositivo não mede, como um SolarEdge. A produção deles é somada ao FV próprio deste dispositivo quando o Gerenciador de Energia decide se carrega a bateria com energia solar. Use sensores que atualizam a cada poucos segundos.",
+          "em_big_load_entities": "Sensores de potência de grandes cargas, como um carregador de veículo elétrico ou uma bomba de calor. O Gerenciador de Energia não descarrega a bateria nelas: enquanto uma está ligada e a energia solar não a cobre, a bateria cobre apenas o restante da casa, e a assistência da bateria em carga alta as exclui. Use sensores que atualizam a cada poucos segundos."
         }
       }
     },

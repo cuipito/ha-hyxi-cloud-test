@@ -134,6 +134,7 @@
         "data": {
           "em_p1_entity": "P1 Smartmåler (effektsensor)",
           "em_extra_pv_entities": "Effekt fra solcelleinvertere (ikke denne enheten)",
+          "em_big_load_entities": "Store forbrukeres effekt (elbillader, varmepumpe)",
           "em_forecast_entity": "Gjenværende Solprognose i Dag (valgfritt)",
           "em_inverter_sn": "Inverter som skal Styres",
           "em_battery_capacity_override": "Overstyr Batterikapasitet",
@@ -142,7 +143,8 @@
           "em_dry_run": "Testmodus (ingen API-kall)"
         },
         "data_description": {
-          "em_extra_pv_entities": "Effektsensorer fra solcelleinvertere som denne enheten ikke måler, for eksempel en SolarEdge. Produksjonen deres legges til denne enhetens egen PV når Energistyringen avgjør om batteriet skal lades fra sol. Bruk sensorer som oppdateres med noen sekunders mellomrom."
+          "em_extra_pv_entities": "Effektsensorer fra solcelleinvertere som denne enheten ikke måler, for eksempel en SolarEdge. Produksjonen deres legges til denne enhetens egen PV når Energistyringen avgjør om batteriet skal lades fra sol. Bruk sensorer som oppdateres med noen sekunders mellomrom.",
+          "em_big_load_entities": "Effektsensorer for store forbrukere som en elbillader eller en varmepumpe. Energistyringen lader ikke ut batteriet til dem: mens en går og solen ikke dekker den, dekker batteriet bare resten av huset, og batteristøtte ved høy last ser bort fra dem. Bruk sensorer som oppdateres med noen få sekunders mellomrom."
         }
       }
     },

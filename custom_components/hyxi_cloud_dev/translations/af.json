@@ -134,6 +134,7 @@
         "data": {
           "em_p1_entity": "P1 Slim Meter (kragsensor)",
           "em_extra_pv_entities": "Sonomsetters se Drywing (nie hierdie toestel nie)",
+          "em_big_load_entities": "Groot Verbruikers se Krag (EV-laaier, hittepomp)",
           "em_forecast_entity": "Sonkragvoorspelling Oorblywend Vandag (opsioneel)",
           "em_inverter_sn": "Omsetter om te Beheer",
           "em_battery_capacity_override": "Oorskryf Batterykapasiteit",
@@ -142,7 +143,8 @@
           "em_dry_run": "Toetsmodus (geen API-oproepe)"
         },
         "data_description": {
-          "em_extra_pv_entities": "Drywingsensors van sonomsetters wat hierdie toestel nie meet nie, soos 'n SolarEdge. Hul uitset word by hierdie toestel se eie PV getel wanneer die Energiebestuurder besluit of die battery uit son gelaai moet word. Gebruik sensors wat elke paar sekondes opdateer."
+          "em_extra_pv_entities": "Drywingsensors van sonomsetters wat hierdie toestel nie meet nie, soos 'n SolarEdge. Hul uitset word by hierdie toestel se eie PV getel wanneer die Energiebestuurder besluit of die battery uit son gelaai moet word. Gebruik sensors wat elke paar sekondes opdateer.",
+          "em_big_load_entities": "Kragsensors van groot verbruikers soos 'n EV-laaier of 'n hittepomp. Die Energiebestuurder ontlaai nie die battery in hulle in nie: terwyl een loop en son dit nie dek nie, dek die battery net die res van die huis, en battery-ondersteuning by hoë las laat hulle uit. Gebruik sensors wat elke paar sekondes opdateer."
         }
       }
     },

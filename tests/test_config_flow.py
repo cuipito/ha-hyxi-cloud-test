@@ -931,6 +931,7 @@ def test_save_energy_manager_input_with_battery_override(mock_ha_environment):
     user_input = {
         config_flow_mod.CONF_EM_P1_ENTITY: "sensor.p1",
         config_flow_mod.CONF_EM_EXTRA_PV_ENTITIES: ["sensor.solaredge_power"],
+        config_flow_mod.CONF_EM_BIG_LOAD_ENTITIES: ["sensor.ev_charger_power"],
         config_flow_mod.CONF_EM_INVERTER_SN: "SN1",
         config_flow_mod.CONF_EM_BATTERY_OVERRIDE: True,
         config_flow_mod.CONF_EM_BATTERY_CAPACITY: 6000,
@@ -944,6 +945,9 @@ def test_save_energy_manager_input_with_battery_override(mock_ha_environment):
     assert options_flow._options[config_flow_mod.CONF_EM_P1_ENTITY] == "sensor.p1"
     assert options_flow._options[config_flow_mod.CONF_EM_EXTRA_PV_ENTITIES] == [
         "sensor.solaredge_power"
+    ]
+    assert options_flow._options[config_flow_mod.CONF_EM_BIG_LOAD_ENTITIES] == [
+        "sensor.ev_charger_power"
     ]
     assert options_flow._options[config_flow_mod.CONF_EM_INVERTER_SN] == "SN1"
     assert options_flow._options[config_flow_mod.CONF_EM_BATTERY_OVERRIDE] is True
@@ -968,6 +972,7 @@ def test_save_energy_manager_input_without_battery_override_pops_capacity(
     options_flow._options = {
         config_flow_mod.CONF_EM_BATTERY_CAPACITY: 9999,
         config_flow_mod.CONF_EM_EXTRA_PV_ENTITIES: ["sensor.solaredge_power"],
+        config_flow_mod.CONF_EM_BIG_LOAD_ENTITIES: ["sensor.ev_charger_power"],
         config_flow_mod.CONF_EM_FORECAST_ENTITY: "sensor.forecast",
     }
 
@@ -980,6 +985,7 @@ def test_save_energy_manager_input_without_battery_override_pops_capacity(
 
     assert config_flow_mod.CONF_EM_BATTERY_CAPACITY not in options_flow._options
     assert config_flow_mod.CONF_EM_EXTRA_PV_ENTITIES not in options_flow._options
+    assert config_flow_mod.CONF_EM_BIG_LOAD_ENTITIES not in options_flow._options
     assert options_flow._options[config_flow_mod.CONF_EM_BATTERY_OVERRIDE] is False
     assert config_flow_mod.CONF_EM_FORECAST_ENTITY not in options_flow._options
     assert options_flow._options[config_flow_mod.CONF_EM_LOOP_INTERVAL] == 15

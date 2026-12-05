@@ -513,7 +513,7 @@ def mock_engine():
     """A mock EnergyManagerEngine for EMBinarySensor tests."""
     engine = MagicMock()
     engine._is_night.return_value = False
-    engine._get_home_load.return_value = 100.0
+    engine._get_base_load.return_value = 100.0
     engine._get_param.return_value = 500.0
     return engine
 
@@ -618,11 +618,11 @@ def test_em_binary_sensor_is_on_high_load(mock_engine, em_device_info):
         coordinator, "SN123", "high_load_detected", em_device_info
     )
 
-    mock_engine._get_home_load.return_value = 900.0
+    mock_engine._get_base_load.return_value = 900.0
     mock_engine._get_param.return_value = 500.0
     assert sensor.is_on is True
 
-    mock_engine._get_home_load.return_value = 100.0
+    mock_engine._get_base_load.return_value = 100.0
     assert sensor.is_on is False
 
 

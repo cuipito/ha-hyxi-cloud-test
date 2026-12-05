@@ -134,6 +134,7 @@
         "data": {
           "em_p1_entity": "P1 Smart Meter (power sensor)",
           "em_extra_pv_entities": "Solar Inverters' Power (not this device)",
+          "em_big_load_entities": "Large Loads' Power (EV charger, heat pump)",
           "em_forecast_entity": "Solar Forecast Remaining Today (optional)",
           "em_inverter_sn": "Inverter to Control",
           "em_battery_capacity_override": "Override Battery Capacity",
@@ -142,7 +143,8 @@
           "em_dry_run": "Dry-Run Mode (no API calls)"
         },
         "data_description": {
-          "em_extra_pv_entities": "Power sensors of solar inverters this device doesn't measure, such as a SolarEdge. Their output is added to this device's own PV when the Energy Manager decides whether to charge the battery from solar. Use sensors that update every few seconds."
+          "em_extra_pv_entities": "Power sensors of solar inverters this device doesn't measure, such as a SolarEdge. Their output is added to this device's own PV when the Energy Manager decides whether to charge the battery from solar. Use sensors that update every few seconds.",
+          "em_big_load_entities": "Power sensors of large loads such as an EV charger or a heat pump. The Energy Manager doesn't discharge the battery into them: while one runs and solar doesn't cover it, the battery covers only the rest of the house, and high-load battery assist leaves them out. Use sensors that update every few seconds."
         }
       }
     },

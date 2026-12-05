@@ -134,6 +134,7 @@
         "data": {
           "em_p1_entity": "Inteligentny licznik P1 (czujnik mocy)",
           "em_extra_pv_entities": "Moc falowników PV (nie tego urządzenia)",
+          "em_big_load_entities": "Moc dużych odbiorników (ładowarka EV, pompa ciepła)",
           "em_forecast_entity": "Pozostała dzisiejsza prognoza słoneczna (opcjonalnie)",
           "em_inverter_sn": "Falownik do sterowania",
           "em_battery_capacity_override": "Zastąp pojemność baterii",
@@ -142,7 +143,8 @@
           "em_dry_run": "Tryb próbny (bez wywołań API)"
         },
         "data_description": {
-          "em_extra_pv_entities": "Czujniki mocy falowników fotowoltaicznych, których to urządzenie nie mierzy, np. SolarEdge. Ich produkcja jest dodawana do własnej produkcji PV tego urządzenia, gdy Menedżer Energii decyduje, czy ładować baterię energią słoneczną. Używaj czujników aktualizowanych co kilka sekund."
+          "em_extra_pv_entities": "Czujniki mocy falowników fotowoltaicznych, których to urządzenie nie mierzy, np. SolarEdge. Ich produkcja jest dodawana do własnej produkcji PV tego urządzenia, gdy Menedżer Energii decyduje, czy ładować baterię energią słoneczną. Używaj czujników aktualizowanych co kilka sekund.",
+          "em_big_load_entities": "Czujniki mocy dużych odbiorników, takich jak ładowarka samochodu elektrycznego lub pompa ciepła. Menedżer energii nie rozładowuje do nich baterii: gdy któryś działa, a słońce go nie pokrywa, bateria pokrywa tylko resztę domu, a wsparcie baterii przy dużym obciążeniu je pomija. Używaj czujników aktualizowanych co kilka sekund."
         }
       }
     },

@@ -26,6 +26,7 @@ from hyxi_cloud_api import __version__ as API_VERSION
 from .const import (
     BASE_URL_DEFAULT,
     CONF_ACCESS_KEY,
+    CONF_EM_BIG_LOAD_ENTITIES,
     CONF_EM_ENABLED,
     CONF_EM_EXTRA_PV_ENTITIES,
     CONF_EM_FORECAST_ENTITY,
@@ -596,6 +597,7 @@ def _async_setup_energy_manager(
         sn=em_sn,
         p1_entity=entry.options.get(CONF_EM_P1_ENTITY, ""),
         extra_pv_entities=tuple(entry.options.get(CONF_EM_EXTRA_PV_ENTITIES, ())),
+        big_load_entities=tuple(entry.options.get(CONF_EM_BIG_LOAD_ENTITIES, ())),
         forecast_entity=entry.options.get(CONF_EM_FORECAST_ENTITY),
     )
     engine = EnergyManagerEngine(hass, coordinator, em_config)

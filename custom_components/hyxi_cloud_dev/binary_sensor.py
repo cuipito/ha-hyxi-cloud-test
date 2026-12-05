@@ -421,7 +421,7 @@ class EMBinarySensor(BinarySensorEntity):
     _STATE_FUNCS: ClassVar[dict[str, Callable[[Any], bool]]] = {
         "night_mode_active": lambda engine: engine._is_night(),
         "high_load_detected": lambda engine: (
-            engine._get_home_load() > engine._get_param("high_load_threshold")
+            engine._get_base_load() > engine._get_param("high_load_threshold")
         ),
         "surplus_available": lambda engine: engine.surplus.available,
     }

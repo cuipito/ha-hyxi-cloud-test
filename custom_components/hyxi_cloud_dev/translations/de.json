@@ -134,6 +134,7 @@
         "data": {
           "em_p1_entity": "P1 Smart Meter (Leistungssensor)",
           "em_extra_pv_entities": "Leistung der Solarwechselrichter (nicht dieses Gerät)",
+          "em_big_load_entities": "Leistung großer Verbraucher (Wallbox, Wärmepumpe)",
           "em_forecast_entity": "Solarprognose für den restlichen Tag (optional)",
           "em_inverter_sn": "Zu steuernder Wechselrichter",
           "em_battery_capacity_override": "Batteriekapazität überschreiben",
@@ -142,7 +143,8 @@
           "em_dry_run": "Testmodus (keine API-Aufrufe)"
         },
         "data_description": {
-          "em_extra_pv_entities": "Leistungssensoren von Solarwechselrichtern, die dieses Gerät nicht misst, z. B. eines SolarEdge. Ihre Leistung wird zur eigenen PV dieses Geräts addiert, wenn der Energie-Manager entscheidet, ob die Batterie mit Solarstrom geladen wird. Verwenden Sie Sensoren, die sich alle paar Sekunden aktualisieren."
+          "em_extra_pv_entities": "Leistungssensoren von Solarwechselrichtern, die dieses Gerät nicht misst, z. B. eines SolarEdge. Ihre Leistung wird zur eigenen PV dieses Geräts addiert, wenn der Energie-Manager entscheidet, ob die Batterie mit Solarstrom geladen wird. Verwenden Sie Sensoren, die sich alle paar Sekunden aktualisieren.",
+          "em_big_load_entities": "Leistungssensoren großer Verbraucher wie einer Wallbox oder einer Wärmepumpe. Der Energie-Manager entlädt die Batterie nicht in diese Verbraucher: Solange einer läuft und Solarstrom ihn nicht deckt, deckt die Batterie nur den Rest des Hauses, und die Batterieunterstützung bei hoher Last lässt sie außen vor. Verwenden Sie Sensoren, die sich alle paar Sekunden aktualisieren."
         }
       }
     },
