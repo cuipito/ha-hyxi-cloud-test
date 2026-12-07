@@ -381,7 +381,7 @@ async def test_ai_task_plan_fills_the_entities(
 
     assert calls[0].data["entity_id"] == "ai_task.claude"
     instructions = calls[0].data["instructions"]
-    assert "Comfort 5/10" in instructions
+    assert "Comfort versus cost is 5/10" in instructions
     assert "Car full by 07:00" in instructions
     data = json.loads(instructions.split("Current data (JSON):\n")[1])
     assert data["battery"]["soc_pct"] == 50
@@ -390,6 +390,8 @@ async def test_ai_task_plan_fills_the_entities(
     assert data["outdoor_forecast"] == [{"start": _iso(1), "temp_c": 3.0}]
     assert data["heating"]["indoor_temp_c"] == 19.5
     assert data["heating"]["target_temp_c"] == 20
+    assert data["heating"]["comfort_floor_c"] == 18.0
+    assert data["heating"]["max_heating_price_eur_kwh"] is None
     assert data["heating"]["heat_pump_cop"] == 3.4
     assert data["loads"][0]["name"] == "EV"
     assert data["loads"][1] == {
@@ -776,6 +778,85 @@ async def test_steering_heating_sets_and_returns_the_thermostat(
     count = len(thermostat)
     await planner.async_apply_heating(NOW)
     assert len(thermostat) == count
+
+
+async def _set_comfort(hass: HomeAssistant, entry, value: float) -> None:
+    await hass.services.async_call(
+        "number",
+        "set_value",
+        {"entity_id": _entity(hass, entry, "number", "ai_comfort"), "value": value},
+        blocking=True,
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_comfort_weighs_the_price_against_warmth(
+    hass: HomeAssistant, client, ai_task, thermostat, aioclient_mock
+):
+    """In an expensive hour the thermostat only keeps the comfort floor,
+    however much the plan wants to preheat; a higher comfort setting heats
+    in more hours, and free energy (negative price or solar surplus) is
+    always worth heating with."""
+    aioclient_mock.get(tariff_manager.ENERGYZERO_URL, status=500)
+    answers, calls = ai_task
+    entry = await _setup(
+        hass,
+        client,
+        AI_TASK
+        | {
+            CONF_EM_AI_WEATHER_ENTITY: "",
+            CONF_EM_AI_MIN_TEMP: 16.5,
+            CONF_EM_TARIFF_SUPPLIER: "other",
+            CONF_EM_TARIFF_SOURCE: PriceSource.DAY_AHEAD.value,
+        },
+    )
+    planner = entry.runtime_data.ai_planner
+    tariff = entry.runtime_data.tariff
+    # Now is the dearest of four hours.
+    prices = [0.40, 0.10, 0.20, 0.30]
+    tariff.import_slots = [
+        PriceSlot(HOUR + timedelta(hours=i), HOUR + timedelta(hours=i + 1), price)
+        for i, price in enumerate(prices)
+    ]
+    answers.append(_plan())
+    await planner.async_run()
+    heating = json.loads(calls[0].data["instructions"].split("JSON):\n")[1])["heating"]
+    # Comfort 5: the cheapest two hours, and down to halfway to the minimum.
+    assert heating["max_heating_price_eur_kwh"] == 0.2
+    assert heating["comfort_floor_c"] == 18.2
+    await _turn_on(hass, entry, "ai_steer_heating")
+
+    await planner.async_apply_heating(NOW)
+    assert thermostat[-1].data["temperature"] == 18.5
+    sensor = _state(hass, entry, "sensor", "ai_heating_action")
+    assert sensor.attributes["worth_heating"] is False
+    assert sensor.attributes["setpoint"] == 18.5
+
+    # Comfort 10: every hour is worth heating in.
+    await _set_comfort(hass, entry, 10)
+    await planner.async_apply_heating(NOW)
+    assert thermostat[-1].data["temperature"] == 22.0
+
+    # Comfort 0: only free energy, otherwise the minimum.
+    await _set_comfort(hass, entry, 0)
+    await planner.async_apply_heating(NOW)
+    assert thermostat[-1].data["temperature"] == 16.5
+    with patch.object(
+        entry.runtime_data.engine,
+        "live_power",
+        return_value={"solar_w": 4000, "home_load_w": 1500, "grid_w": -2500},
+    ):
+        await planner.async_apply_heating(NOW)
+    assert thermostat[-1].data["temperature"] == 22.0
+    tariff.import_slots[0] = PriceSlot(HOUR, HOUR + timedelta(hours=1), -0.01)
+    await planner.async_apply_heating(NOW + timedelta(minutes=1))
+    assert planner.worth_heating_now is True
+
+    # A thermostat without a target gives no floor.
+    await _turn_on(hass, entry, "ai_steer_heating", on=False)
+    hass.states.async_set("climate.heat_pump", "heat", {})
+    assert planner._heating_inputs(NOW)["comfort_floor_c"] is None
 
 
 @pytest.mark.asyncio

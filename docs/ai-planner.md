@@ -54,4 +54,14 @@ The Energy Manager's own limits always win:
 
 ## Comfort vs cost
 
-The setting sets the lowest setpoint the plan can ask for: at 10 never below the target, at 0 down to the minimum temperature, and in between proportionally (at 5, halfway). It is also passed to the model: 10 means reach the target whatever it costs, 0 means heat only with solar, stored solar or free energy.
+The setting (0 to 10, default 5) says what to put first: warmth or cost. It works the same with or without an AI plan, while **AI steers heating** is on.
+
+| Setting | Heats to the target (or preheats) | Otherwise lets the house cool to |
+|---|---|---|
+| 10 | Every hour, whatever the price | (never below the target) |
+| 5 | Solar hours, free hours and the cheapest half of the coming hours | Halfway between the target and the minimum temperature |
+| 0 | Only with free energy: a solar surplus that covers the heat pump, or an import price of zero or less | The minimum temperature |
+
+In between it scales: setting *c* heats in the cheapest *c* × 10% of the coming hours and lets the house cool *(10 − c)* × 10% of the way from the target to the minimum. A solar surplus counts as free when it covers the heat pump's rated power (1000 W when that isn't set). Without price data every hour counts as cheap, except at 0.
+
+The model gets the same numbers (`heating.max_heating_price_eur_kwh`, `heating.comfort_floor_c`) and the weighting (comfort *c* × 10%, cost the rest), so it plans heating and preheating in the right hours. The thermostat follows the rule above even when the plan asks for more: a preheat in an hour that's too expensive becomes the comfort floor. The **AI heating action** sensor shows whether now is worth heating in and the setpoint sent.

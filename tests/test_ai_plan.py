@@ -61,11 +61,23 @@ def _slot(action: BatteryAction, power: float | None = None) -> PlanSlot:
 
 
 @pytest.mark.parametrize(
-    ("level", "text"),
-    [(10, "whatever it costs"), (0, "only heat with solar"), (5, "Comfort 5/10")],
+    ("level", "texts"),
+    [
+        (10, ["temperature 100% and the energy cost 0%", "even at high prices"]),
+        (
+            0,
+            [
+                "temperature 0% and the energy cost 100%",
+                "only heat when the energy is free",
+            ],
+        ),
+        (5, ["is 5/10", "50%", "max_heating_price_eur_kwh", "comfort_floor_c"]),
+    ],
 )
-def test_comfort_guidance(level, text):
-    assert text in ai_plan.comfort_guidance(level)
+def test_comfort_guidance(level, texts):
+    guidance = ai_plan.comfort_guidance(level).lower()
+    for text in texts:
+        assert text.lower() in guidance
 
 
 def test_clamp_comfort():
@@ -80,7 +92,7 @@ def test_build_request_with_heating_and_notes():
     )
     assert "24 hours" in system
     assert "a heat pump" in system
-    assert "Comfort 7/10" in system
+    assert "Comfort versus cost is 7/10" in system
     assert message.startswith("Notes from the home owner:\ncar full at 7")
     data = json.loads(message.split("Current data (JSON):\n")[1])
     assert data == {"heating": {"target_temp_c": 20}}
@@ -342,8 +354,51 @@ def test_charge_stops_when_full():
     ],
 )
 def test_heating_setpoint(action, comfort, expected):
-    assert ai_plan.heating_setpoint(action, 20.5, comfort, 1.5, 16) == expected
+    settings = ai_plan.HeatingSettings(20.5, 16, comfort, 1.5)
+    assert ai_plan.heating_setpoint(action, settings) == expected
+
+
+@pytest.mark.parametrize("comfort", [0, 3, 7, 10])
+def test_hours_not_worth_heating_get_the_comfort_floor(comfort):
+    floor = ai_plan.comfort_floor(20, 16, comfort)
+    setpoint = ai_plan.heating_setpoint(
+        HeatingAction.PREHEAT,
+        ai_plan.HeatingSettings(20, 16, comfort, 1.5),
+        affordable=False,
+    )
+    assert setpoint == round(floor, 1)
+    assert floor == 20 - 4 * (10 - comfort) / 10
+
+
+@pytest.mark.parametrize(
+    ("comfort", "expected"),
+    [(10, None), (0, 0.0), (5, 0.25), (1, 0.10), (9, 0.45), (2.5, 0.15)],
+)
+def test_max_heating_price_ranks_the_cheapest_hours(comfort, expected):
+    # Ten hours; comfort c allows the cheapest c of them.
+    prices = [0.45, 0.10, 0.30, 0.20, 0.25, 0.40, 0.15, 0.35, 0.50, 0.10]
+    assert ai_plan.max_heating_price(prices, comfort) == expected
+
+
+def test_max_heating_price_without_prices():
+    assert ai_plan.max_heating_price([], 5) is None
+    assert ai_plan.max_heating_price([], 0) == 0.0
+
+
+@pytest.mark.parametrize(
+    ("price", "max_price", "free", "expected"),
+    [
+        (0.40, 0.25, True, True),
+        (0.40, None, False, True),
+        (0.20, 0.25, False, True),
+        (0.30, 0.25, False, False),
+        (None, 0.0, False, False),
+    ],
+)
+def test_heating_affordable(price, max_price, free, expected):
+    assert ai_plan.heating_affordable(price, max_price, free) is expected
 
 
 def test_heating_setpoint_minimum_above_target():
-    assert ai_plan.heating_setpoint(HeatingAction.OFF, 15, 0, 1, 18) == 15
+    settings = ai_plan.HeatingSettings(15, 18, 0, 1)
+    assert ai_plan.heating_setpoint(HeatingAction.OFF, settings) == 15

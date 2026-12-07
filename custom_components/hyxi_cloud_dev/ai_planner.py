@@ -76,6 +76,9 @@ RENEW_BEFORE = timedelta(hours=2)
 # The first run waits for the entities and the first prices.
 FIRST_RUN_AFTER = timedelta(minutes=1)
 TASK_NAME = "HYXI Energy Manager plan"
+# The heat pump's draw when its rated power isn't set, for telling whether
+# the solar surplus covers it.
+HEAT_PUMP_DEFAULT_W = 1000.0
 
 STATUS_WAITING = "waiting"
 STATUS_RUNNING = "running"
@@ -140,6 +143,7 @@ class AIPlanner:
         self._started: datetime | None = None
         self._running = False
         self._sent_setpoint: float | None = None
+        self.worth_heating_now: bool | None = None
         self._slot_start: datetime | None = None
         self._callbacks: list[Callable[[], None]] = []
         self._unsub: Callable[[], None] | None = None
@@ -391,7 +395,7 @@ class AIPlanner:
         if self._weather_entity:
             snapshot["outdoor_forecast"] = await self._async_weather(now)
         if self.has_heat_pump:
-            snapshot["heating"] = self._heating_inputs()
+            snapshot["heating"] = self._heating_inputs(now)
         if self._load_entities:
             snapshot["loads"] = self._load_inputs()
         return snapshot
@@ -420,14 +424,21 @@ class AIPlanner:
             self._horizon,
         )
 
-    def _heating_inputs(self) -> dict[str, Any]:
+    def _heating_inputs(self, now: datetime) -> dict[str, Any]:
         climate = self._hass.states.get(self.climate_entity or "")
         indoor = self._number(self._indoor_entity)
         if indoor is None:
             indoor = self._number(self.climate_entity, "current_temperature")
+        target = self.target_temperature()
         return {
             "indoor_temp_c": indoor,
-            "target_temp_c": self.target_temperature(),
+            "target_temp_c": target,
+            "comfort_floor_c": None
+            if target is None
+            else round(
+                ai_plan.comfort_floor(target, self._min_temp, self._comfort()), 1
+            ),
+            "max_heating_price_eur_kwh": self._max_heating_price(now),
             "min_temp_c": self._min_temp,
             "preheat_offset_c": self._preheat_offset,
             "hvac_mode": climate.state if climate else None,
@@ -461,9 +472,44 @@ class AIPlanner:
         slot = self.current_slot(now)
         return slot.heating if slot else None
 
+    def _max_heating_price(self, now: datetime) -> float | None:
+        """The comfort setting's price limit over the coming hours."""
+        prices = (
+            [
+                row["import"]
+                for row in ai_plan.hourly_prices(
+                    self._tariff.import_slots, [], now, self._horizon
+                )
+            ]
+            if self._tariff is not None
+            else []
+        )
+        return ai_plan.max_heating_price(prices, self._comfort())
+
+    def _energy_free(self, now: datetime) -> bool:
+        """Whether heating now costs nothing: the import price is zero or
+        less, or the solar surplus (counting the heat pump's own draw as
+        free) covers the heat pump."""
+        price = self._tariff.current_price(now) if self._tariff is not None else None
+        if price is not None and price <= 0:
+            return True
+        live = self._engine.live_power()
+        heat_pump_w = self._number(self._hp_power_entity) or 0.0
+        surplus = live["solar_w"] - live["home_load_w"] + heat_pump_w
+        return surplus >= (self._hp_rated_w or HEAT_PUMP_DEFAULT_W)
+
+    def worth_heating(self, now: datetime) -> bool:
+        """Whether now is an hour to heat to the target in, by the comfort
+        setting: free energy, or a price within its limit."""
+        price = self._tariff.current_price(now) if self._tariff is not None else None
+        return ai_plan.heating_affordable(
+            price, self._max_heating_price(now), self._energy_free(now)
+        )
+
     async def async_apply_heating(self, now: datetime) -> None:
-        """While Steer heating is on, set the thermostat to the plan's
-        setpoint for now (the target without a plan); when it's turned off,
+        """While Steer heating is on, set the thermostat to the setpoint for
+        now: the plan's heating action (normal without a plan) in hours
+        worth heating in, the comfort floor in others. When it's turned off,
         give the thermostat the target back once."""
         if not self.has_heat_pump:
             return
@@ -477,14 +523,24 @@ class AIPlanner:
             return
         target = float(self._engine.em_param("ai_target_temperature"))
         action = self.heating_action(now) or HeatingAction.NORMAL
+        self.worth_heating_now = self.worth_heating(now)
         setpoint = ai_plan.heating_setpoint(
-            action, target, self._comfort(), self._preheat_offset, self._min_temp
+            action,
+            ai_plan.HeatingSettings(
+                target, self._min_temp, self._comfort(), self._preheat_offset
+            ),
+            self.worth_heating_now,
         )
         if setpoint == self._sent_setpoint:
             return
         if await self._async_set_setpoint(setpoint):
             self._sent_setpoint = setpoint
             self._notify()
+
+    @property
+    def sent_setpoint(self) -> float | None:
+        """The setpoint last given to the thermostat while steering."""
+        return self._sent_setpoint
 
     async def _async_set_setpoint(self, setpoint: float) -> bool:
         try:

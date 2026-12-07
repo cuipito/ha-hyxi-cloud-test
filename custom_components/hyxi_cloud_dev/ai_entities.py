@@ -120,6 +120,15 @@ class AIHeatingActionSensor(AIPlannerEntity, SensorEntity):
         action = self._planner.heating_action()
         return action.value if action else None
 
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Whether now is worth heating in by the comfort setting, and the
+        setpoint the thermostat got, while the AI steers heating."""
+        return {
+            "worth_heating": self._planner.worth_heating_now,
+            "setpoint": self._planner.sent_setpoint,
+        }
+
 
 class AIReplanButton(AIPlannerEntity, ButtonEntity):
     """Asks the model for a new plan now."""

@@ -9,8 +9,10 @@ as a whole, and the Energy Manager keeps its own rules.
 
 Carrying out a slot goes through the same checks every time: battery_command
 keeps the battery within soc_min/soc_max, the power limits, the grid-charge
-and export choices and the grid import limit, and heating_setpoint keeps the
-room between the comfort floor and the user's target plus the preheat offset.
+and export choices and the grid import limit, and heating_setpoint weighs
+comfort against cost: it heats to the target only when the energy is free or
+cheap enough for the comfort setting, and otherwise only keeps the house at
+the comfort floor.
 
 No Home Assistant imports: ai_planner.py gathers the data and passes it in.
 """
@@ -161,24 +163,28 @@ class PlanLimits:
 def comfort_guidance(level: float) -> str:
     """What the comfort-versus-cost setting asks of the model."""
     level = clamp_comfort(level)
+    weighting = (
+        f"Comfort versus cost is {level:g}/10: weigh the indoor temperature "
+        f"{level * 10:g}% and the energy cost {100 - level * 10:g}%. "
+    )
     if level >= COMFORT_MAX:
-        return (
-            "Comfort 10/10: always reach and keep the target indoor temperature, "
-            "whatever it costs. Still pick the cheapest hours to do so and "
-            "preheat ahead of expensive hours."
+        return weighting + (
+            "Run the heat pump whenever it is needed to reach and keep the "
+            "target temperature, even at high prices. Still prefer the cheapest "
+            "and solar hours, and preheat ahead of expensive hours."
         )
     if level <= COMFORT_MIN:
-        return (
-            "Comfort 0/10: only heat with solar energy, stored solar energy or "
-            "free (zero or negative price) grid energy. The house may cool down "
-            "to the minimum temperature otherwise."
+        return weighting + (
+            "Only heat when the energy is free: a solar surplus or an import "
+            "price of zero or less. Otherwise let the house cool, down to "
+            "heating.comfort_floor_c at most."
         )
-    return (
-        f"Comfort {level:g}/10: weigh comfort against cost. Higher means closer "
-        "to always keeping the target temperature, lower means more willing to "
-        "let the house cool down to save money. At 5 accept roughly one degree "
-        "below target in expensive hours and make up for it in cheap or solar "
-        "hours."
+    return weighting + (
+        "Heat to the target (or preheat) in solar hours and in hours whose "
+        "import price is at most heating.max_heating_price_eur_kwh, which are "
+        "the cheapest hours for this setting. In dearer hours only keep the "
+        "house at heating.comfort_floor_c. A higher setting heats in more "
+        "hours and lets the house cool less."
     )
 
 
@@ -549,25 +555,77 @@ def _charge_command(slot: PlanSlot, site: SiteNow) -> BatteryCommand:
     return BatteryCommand("charge", int(power), decision)
 
 
+def comfort_floor(target: float, minimum: float, comfort: float) -> float:
+    """How far the house may cool in hours not worth heating in: at comfort
+    10 not below the target, at 0 down to the minimum, linear in between."""
+    comfort = clamp_comfort(comfort)
+    minimum = min(minimum, target)
+    return target - (target - minimum) * (COMFORT_MAX - comfort) / COMFORT_MAX
+
+
+def max_heating_price(prices: Iterable[float], comfort: float) -> float | None:
+    """The highest import price still worth heating to the target at.
+
+    The comfort setting picks the share of the coming hours, cheapest first:
+    at 10 every hour (None, no limit), at 0 none (0.0: only free energy), at
+    5 the cheapest half. Without prices there's nothing to rank, so no limit
+    above 0.
+    """
+    comfort = clamp_comfort(comfort)
+    if comfort >= COMFORT_MAX:
+        return None
+    if comfort <= COMFORT_MIN:
+        return 0.0
+    ranked = sorted(prices)
+    if not ranked:
+        return None
+    count = max(math.ceil(len(ranked) * comfort / COMFORT_MAX), 1)
+    return ranked[count - 1]
+
+
+def heating_affordable(
+    price: float | None, max_price: float | None, free: bool
+) -> bool:
+    """Whether now is worth heating to the target in: the energy is free
+    (solar surplus, price at or below zero), or the price is within the
+    comfort setting's limit."""
+    if free or max_price is None:
+        return True
+    return price is not None and price <= max_price
+
+
+@dataclass(frozen=True)
+class HeatingSettings:
+    """The user's heating settings a setpoint is worked out from."""
+
+    target: float
+    minimum: float
+    comfort: float
+    preheat_offset: float
+
+    @property
+    def floor(self) -> float:
+        """The comfort floor (comfort_floor)."""
+        return comfort_floor(self.target, self.minimum, self.comfort)
+
+
 def heating_setpoint(
-    action: HeatingAction,
-    target: float,
-    comfort: float,
-    preheat_offset: float,
-    minimum: float,
+    action: HeatingAction, settings: HeatingSettings, affordable: bool = True
 ) -> float:
     """The thermostat setpoint for a heating action.
 
-    The comfort setting sets the floor: at 10 never below the target, at 0
-    down to the minimum, in between proportionally.
+    In an hour worth heating in (heating_affordable) the action's setpoint,
+    never below the comfort floor; in any other hour the comfort floor, so
+    the heat pump only keeps the house from cooling further.
     """
-    comfort = clamp_comfort(comfort)
-    minimum = min(minimum, target)
-    floor = target - (target - minimum) * (COMFORT_MAX - comfort) / COMFORT_MAX
+    floor = settings.floor
+    if not affordable:
+        return round(floor, 1)
+    target, offset = settings.target, settings.preheat_offset
     raw = {
-        HeatingAction.PREHEAT: target + preheat_offset,
+        HeatingAction.PREHEAT: target + offset,
         HeatingAction.NORMAL: target,
-        HeatingAction.ECO: target - preheat_offset,
-        HeatingAction.OFF: minimum,
+        HeatingAction.ECO: target - offset,
+        HeatingAction.OFF: min(settings.minimum, target),
     }[action]
     return round(max(raw, floor), 1)
