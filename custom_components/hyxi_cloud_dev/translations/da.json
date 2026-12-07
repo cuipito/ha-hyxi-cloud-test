@@ -2,75 +2,279 @@
   "config": {
     "step": {
       "user": {
-        "title": "Forbind til HYXI Cloud",
-        "description": "Indtast dine **Developer API-legitimationsoplysninger (AK/SK)**. Du kan generere disse på [HYXIPOWER Developer Platform]({link}).\n\n**Bemærk:** Dette kræver en separat udviklerkonto. Hvis din udvikler-e-mail er forskellig fra din app-e-post, skal du først **Dele dit anlæg** fra appen til udvikler-e-mailen.",
+        "title": "Hvordan skal Home Assistant tilgå dit HYXI-system?",
+        "description": "**HYXI Cloud** fungerer overalt og dækker alle enheder på din konto, men afhænger af HYXI's servere og din internetforbindelse.\n\n**Lokal Modbus** kommunikerer direkte med én vekselretter via RS485. Det kræver kabling og en adapter, men afspørger langt hurtigere, fortsætter med at virke uden internet og kan styre enheder, som cloud-API'et afviser.",
         "data": {
-          "access_key": "Adgangsnøgle (AK)",
-          "secret_key": "Hemmelig nøgle (SK)"
+          "transport": "Forbindelsesmetode"
         }
       },
       "reauth_confirm": {
         "title": "Gen-godkend HYXI Cloud",
-        "description": "Din adgangsnøgle eller hemmelige nøgle er ikke længere gyldig. Indtast venligst dine nye legitimationsoplysninger for at genoptage solcelle-overvågning. Du kan finde disse på [HYXIPOWER Developer Platform]({link}).",
+        "description": "Din adgangsnøgle eller hemmelige nøgle er ikke længere gyldig. Indtast venligst dine nye legitimationsoplysninger for at genoptage solcelle-overvågning. Du kan finde disse på [HYXIPOWER Developer Platform]({link}). Hvis din konto er blevet flyttet til en anden serverregion, kan du rette det nedenfor.",
         "data": {
           "access_key": "Adgangsnøgle (AK)",
-          "secret_key": "Hemmelig nøgle (SK)"
+          "secret_key": "Hemmelig nøgle (SK)",
+          "region": "Serverregion"
+        }
+      },
+      "cloud": {
+        "title": "Forbind til HYXI Cloud",
+        "description": "Indtast dine **Developer API-legitimationsoplysninger (AK/SK)**. Du kan generere disse på [HYXIPOWER Developer Platform]({link}).\n\n**Bemærk:** Dette kræver en separat udviklerkonto. Hvis din udvikler-e-mail er forskellig fra din app-e-post, skal du først **Dele dit anlæg** fra appen til udvikler-e-mailen.",
+        "data": {
+          "access_key": "Adgangsnøgle (AK)",
+          "secret_key": "Hemmelig nøgle (SK)",
+          "region": "Serverregion",
+          "enable_realtime_push": "Aktivér Realtids Webhook Push"
+        },
+        "data_description": {
+          "enable_realtime_push": "Når det er slået til, sender HYXI live-data og alarmer til Home Assistant, efterhånden som de opstår. Det kræver en offentlig HTTPS-URL, som HYXI's cloud kan nå; den næste side spørger hvilken. Slået fra som standard; push-frekvensen kan angives senere i indstillingerne."
+        }
+      },
+      "cloud_push": {
+        "title": "Callback-URL til push",
+        "description": "HYXI's cloud sender push-data til en offentlig HTTPS-adresse for Home Assistant. Lad feltet være tomt for at bruge Home Assistant Cloud eller Home Assistants eksterne URL (Indstillinger → System → Netværk), eller angiv din egen.",
+        "data": {
+          "realtime_push_url": "Brugerdefineret Callback-URL (valgfri, dynamisk standard)"
+        },
+        "data_description": {
+          "realtime_push_url": "Valgfrit. En offentlig HTTPS-adresse, som HYXI's cloud skal sende push-data til, hvis det ikke er Home Assistant Cloud eller Home Assistants eksterne URL. Angiv kun basis-URL'en; webhook-stien tilføjes automatisk."
+        }
+      },
+      "modbus": {
+        "title": "Hvordan er RS485-bussen tilsluttet?",
+        "description": "Vælg, hvordan Home Assistant tilgår vekselretterens RS485-terminaler.\n\nEn **Modbus TCP-gateway** sidder tæt på vekselretteren og tilgås via dit netværk. En **seriel port** er en USB-RS485-adapter, der er sluttet til den maskine, der kører Home Assistant.",
+        "data": {
+          "modbus_type": "Forbindelsestype"
+        }
+      },
+      "modbus_tcp": {
+        "title": "Modbus TCP-gateway",
+        "description": "Indtast adressen på RS485-til-Ethernet-gatewayen.\n\n**Slaveadressen** er vekselretterens Modbus-ID, som er 1, medmindre du har ændret den. Hvis flere enheder deler bussen, skal hver have sin egen.",
+        "data": {
+          "modbus_host": "Gateway-host eller IP-adresse",
+          "modbus_port": "Port",
+          "modbus_unit": "Slaveadresse"
+        }
+      },
+      "modbus_serial": {
+        "title": "Seriel port",
+        "description": "Indtast den serielle enhed for din USB-RS485-adapter, for eksempel `/dev/ttyUSB0`.\n\nBehold fabriksbaudraten, medmindre du har ændret den på vekselretteren. **Slaveadressen** er vekselretterens Modbus-ID, som er 1 som standard.",
+        "data": {
+          "modbus_device": "Seriel enhed",
+          "modbus_baudrate": "Baudrate",
+          "modbus_unit": "Slaveadresse"
+        }
+      },
+      "reconfigure": {
+        "title": "Hvordan er RS485-bussen tilsluttet?",
+        "description": "Skift forbindelsestype, hvis du er skiftet mellem en netværksgateway og en USB-adapter, eller behold den nuværende for at fortsætte.",
+        "data": {
+          "modbus_type": "Forbindelsestype"
+        }
+      },
+      "reconfigure_tcp": {
+        "title": "Modbus TCP-gateway",
+        "description": "Opdater detaljerne for RS485-til-Ethernet-gatewayen. Forbindelsen testes igen, og enheden genidentificeres, før den gemmes.",
+        "data": {
+          "modbus_host": "Gateway-host eller IP-adresse",
+          "modbus_port": "Port",
+          "modbus_unit": "Slaveadresse"
+        }
+      },
+      "reconfigure_serial": {
+        "title": "Seriel port",
+        "description": "Opdater detaljerne for din USB-RS485-adapter. Forbindelsen testes igen, og enheden genidentificeres, før den gemmes.",
+        "data": {
+          "modbus_device": "Seriel enhed",
+          "modbus_baudrate": "Baudrate",
+          "modbus_unit": "Slaveadresse"
         }
       }
     },
     "error": {
       "cannot_connect": "Kunne ikke forbinde til HYXI-servere",
       "invalid_auth": "Ugyldig adgangsnøgle eller hemmelig nøgle",
+      "vpp_keys": "Dette er API-nøgler med VPP-autorisation. Denne integration kræver nøgler med bruger- eller anlægsautorisation: opret dem under din egen udviklerkonto på open.hyxicloud.com.",
       "unknown": "Uventet fejl opstod",
-      "no_devices": "Ingen anlæg eller enheder fundet. Hvis din udvikler-e-mail er forskellig fra din app-e-mail, skal du først dele dit anlæg fra appen til udvikler-e-mailen."
+      "no_devices": "Ingen anlæg eller enheder fundet. Hvis din udvikler-e-mail er forskellig fra din app-e-mail, skal du først dele dit anlæg fra appen til udvikler-e-mailen.",
+      "no_device": "Intet svarede på bussen. Tjek kablingen, slaveadressen og baudraten.",
+      "gateway_unreachable": "Kunne ikke oprette forbindelse til gatewayen. Tjek værten og porten, og at den er tændt og tilgængelig på dit netværk.",
+      "modbus_unavailable": "Modbus-understøttelse er ikke installeret. Genstart Home Assistant, og prøv igen.",
+      "unidentified_family": "En enhed svarede, men kunne ikke bekræftes som en understøttet HALO- eller hybrid-vekselretter. Tjek slaveadressen, eller om dette er en understøttet model.",
+      "no_public_url": "Push kræver en offentlig HTTPS-URL, som HYXI's cloud kan nå. Opsæt Home Assistant Cloud eller en ekstern HTTPS-URL (Indstillinger → System → Netværk), eller angiv en brugerdefineret URL, der starter med https://."
     },
     "abort": {
       "already_configured": "Denne HYXI-konto er allerede konfigureret.",
-      "reauth_successful": "Gen-godkendelse lykkedes"
+      "reauth_successful": "Gen-godkendelse lykkedes",
+      "reconfigure_successful": "Modbus-forbindelsen blev opdateret."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "HYXI Systemkonfiguration",
-        "description": "Juster hvordan din integration kommunikerer med HYXI Cloud.\n\n---",
+        "description": "Juster hvordan din integration kommunikerer med HYXI.",
         "data": {
           "update_interval": "Opdateringsinterval (1-60 minutter, standard: 5)",
+          "update_interval_modbus": "Opdateringsinterval (1-60 sekunder, standard: 15)",
           "back_discovery": "Aktiver opdagelse via alarmer (avanceret)",
           "enable_battery_control": "Aktiver enhedskontrol og -beskyttelse",
-          "enable_energy_manager": "Enable Energy Manager Standalone (Beta)",
-          "rt_enabled": "Enable Real-Time Push (Beta)"
-        }
-      },
-      "real_time_push": {
-        "title": "Real-Time Push",
-        "description": "Configure webhook-based real-time data delivery from the HYXI Cloud. Requires a publicly accessible URL.",
-        "data": {
-          "rt_url_mode": "URL Mode",
-          "rt_external_url": "External URL (for Manual mode)",
-          "rt_push_rate_ms": "Push Interval (ms)"
+          "enable_energy_manager": "Aktivér Energistyring Standalone (Beta)",
+          "enable_realtime_push": "Aktivér Realtids Webhook Push",
+          "realtime_push_rate": "Push-opdateringsfrekvens (millisekunder, interval: 5000-3600000)",
+          "realtime_push_url": "Brugerdefineret Callback-URL (valgfri, dynamisk standard)"
+        },
+        "data_description": {
+          "enable_battery_control": "Aktivér med forsigtighed, hvis din inverter allerede administreres af din energileverandør eller er tilmeldt et Virtuelt Kraftværk (VPP)-program. Afsendelse af kommandoer, mens din leverandør har kontrol, kan komme i konflikt med deres dispatch-plan."
         }
       },
       "energy_manager": {
-        "title": "Energy Manager",
-        "description": "Configure the Energy Manager to optimize battery usage based on solar production, grid meter, and forecast data.",
+        "title": "Energistyring",
+        "description": "Konfigurer Energistyring til at optimere batteriforbrug baseret på solproduktion, netmåler og prognosedata. Et AC-koblet batteri som en HALO har ingen egen solindgang: tilføj dine solcelleinverteres effektsensorer nedenfor, ellers kan Energistyringen ikke oplade det fra solen. Hvis dit batteri ikke rapporterer sin kapacitet (f.eks. en AC-koblet HALO), skal du aktivere tilsidesættelse af batterikapacitet nedenfor.",
         "data": {
-          "em_p1_entity": "P1 Smart Meter (power sensor)",
-          "em_forecast_entity": "Solar Forecast Remaining Today (optional)",
-          "em_forecast_power_entity": "Solar Forecast Current Power (optional)",
-          "em_inverter_sn": "Inverter to Control",
-          "em_battery_capacity_override": "Override Battery Capacity",
-          "em_battery_capacity_wh": "Battery Capacity (Wh)",
-          "em_loop_interval": "Decision Loop Interval (seconds)",
-          "em_dry_run": "Dry-Run Mode (no API calls)"
+          "em_p1_entity": "P1 Smart Måler (effektsensor)",
+          "em_extra_pv_entities": "Solcelleinvertere – effekt (ikke denne enhed)",
+          "em_big_load_entities": "Store forbrugeres effekt (elbillader, varmepumpe)",
+          "em_forecast_entity": "Resterende Solprognose i Dag (valgfri)",
+          "em_inverter_sn": "Inverter der skal Styres",
+          "em_battery_capacity_override": "Tilsidesæt Batterikapacitet",
+          "em_battery_capacity_wh": "Batterikapacitet (Wh)",
+          "em_loop_interval": "Beslutningsloop-interval (sekunder)",
+          "em_dry_run": "Testtilstand (ingen API-kald)",
+          "em_tariff_supplier": "Energileverandør (dynamiske priser)",
+          "em_ai_enabled": "AI-energiplanlægger (valgfri)"
+        },
+        "data_description": {
+          "em_extra_pv_entities": "Effektsensorer fra solcelleinvertere, som denne enhed ikke måler, f.eks. en SolarEdge. Deres produktion lægges til denne enheds egen PV, når Energistyringen afgør, om batteriet skal oplades fra solen. Brug sensorer, der opdateres hvert par sekunder.",
+          "em_big_load_entities": "Effektsensorer for store forbrugere som en elbillader eller en varmepumpe. Energistyringen aflader ikke batteriet til dem: mens en kører, og solen ikke dækker den, dækker batteriet kun resten af huset, og batteriassistance ved høj belastning ser bort fra dem. Brug sensorer, der opdateres med få sekunders mellemrum.",
+          "em_tariff_supplier": "Vælg din leverandør, så Energy Manager kan læse dine dynamiske elpriser. Behold \"No dynamic prices\" ved en fastprisaftale.",
+          "em_ai_enabled": "Lad en AI-model planlægge batteri, varmepumpe og store forbrugere ud fra priser, solprognose og temperaturer. Data sendes til den model, du vælger herefter."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Priskilde for {supplier}",
+        "description": "Hvor skal Energy Manager læse priserne for {supplier}? Disse integrationer udgiver dem:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Prissensor fra en installeret integration (anbefalet)",
+          "em_tariff_enever": "Enever-prisfeed (gratis Enever-token)",
+          "em_tariff_day_ahead": "Day-ahead-markedspris fra EnergyZero (ingen nøgle) plus dine omkostninger",
+          "em_tariff_entsoe": "Day-ahead-markedspris fra ENTSO-E (sikkerhedstoken) plus dine omkostninger"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Prissensor",
+        "description": "⚠️ Installer og opsæt integrationen først, og vælg derefter dens sensor for den aktuelle elpris her. For {supplier}:\n{integrations}\n\nEnergy Manager læser prislisten fra sensorens attributter eller beder integrationen om den, hvis den har en prishandling.",
+        "data": {
+          "em_tariff_price_entity": "Elprissensor"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever-prisfeed",
+        "description": "Enever udgiver de samlede priser for {supplier} og de fleste andre hollandske leverandører. Anmod om et gratis token på enever.nl (Prijzenfeeds). Det gratis token tillader 250 forespørgsler om måneden; Energy Manager bruger omkring tre om dagen.",
+        "data": {
+          "em_tariff_api_key": "API-token"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E day-ahead-priser",
+        "description": "Day-ahead-priser for enhver europæisk budzone. Registrer dig på transparency.entsoe.eu og anmod om API-adgang for at få et sikkerhedstoken. Tilføj din leverandørs omkostninger på næste side.",
+        "data": {
+          "em_tariff_api_key": "Sikkerhedstoken",
+          "em_tariff_area": "Budzone (EIC-kode)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Priser og batterihandel",
+        "description": "Din pris er (kildepris + tillæg + energiafgift) × (1 + moms). Lad dem stå på 0, når kilden allerede giver samlede priser, som leverandørintegrationer og Enever gør. Indfødningsprisen er kildeprisen plus indfødningsjusteringen, medmindre du vælger en indfødningsprissensor.",
+        "data": {
+          "em_tariff_markup": "Leverandørtillæg",
+          "em_tariff_energy_tax": "Energiafgift",
+          "em_tariff_vat_pct": "Moms",
+          "em_tariff_feed_in_adjust": "Indfødningsjustering",
+          "em_tariff_feed_in_entity": "Indfødningsprissensor (valgfri)",
+          "em_tariff_efficiency_pct": "Batteriets samlede virkningsgrad",
+          "em_tariff_wear_cost": "Batteriets slidomkostning",
+          "em_tariff_grid_charge": "Tillad opladning fra nettet i billige timer",
+          "em_tariff_export": "Tillad salg af batterienergi til nettet"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Slået fra som standard. Når den er slået til, kan prisrådet oplade batteriet fra nettet i de billigste timer, hvis dyrere timer følger, som betaler tab og slid tilbage.",
+          "em_tariff_export": "Slået fra som standard. Når den er slået til, kan prisrådet sælge batterienergi, når indfødningsprisen overstiger, hvad det koster at lægge energien tilbage."
+        }
+      },
+      "em_ai_backend": {
+        "title": "AI-model",
+        "description": "Hvordan når Energy Manager modellen? AI-opgaver bruger de AI-integrationer, der er sat op i Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama m.fl.). Brug et OpenAI-kompatibelt endpoint til en lokal llama.cpp-, LM Studio- eller vLLM-server.",
+        "menu_options": {
+          "em_ai_ai_task": "AI-opgave fra en Home Assistant AI-integration (anbefalet)",
+          "em_ai_openai": "OpenAI-kompatibelt endpoint (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "AI-opgave",
+        "description": "Vælg AI-opgaveenheden, eller lad feltet være tomt for standarden under Indstillinger > System > AI.",
+        "data": {
+          "em_ai_task_entity": "AI-opgaveenhed (valgfri)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI-kompatibelt endpoint",
+        "description": "Serverens basis-URL, f.eks. http://192.168.1.10:8080/v1 for llama.cpp eller http://192.168.1.10:11434/v1 for Ollama.",
+        "data": {
+          "em_ai_url": "Basis-URL",
+          "em_ai_model": "Model",
+          "em_ai_api_key": "API-nøgle (valgfri)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Data til planlæggeren",
+        "description": "Hvor ofte og hvor langt frem der planlægges, og hvad planen tager højde for. Priserne kommer fra de dynamiske priser, der blev sat op før.",
+        "data": {
+          "em_ai_interval_min": "Planlæg hver",
+          "em_ai_horizon_h": "Planlæg frem",
+          "em_ai_solar_forecast_entity": "Solprognosesensor (valgfri)",
+          "em_ai_weather_entity": "Vejrudsigt (valgfri)",
+          "em_ai_outdoor_temp_entity": "Udetemperatursensor (valgfri)",
+          "em_ai_load_entities": "Store forbrugere (valgfri)",
+          "em_ai_import_limit_w": "Grænse for netimport under opladning (valgfri)",
+          "em_ai_notes": "Noter til AI'en (valgfri)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "En sensor med en timeprognose i sine attributter, f.eks. Solcasts prognose for i dag.",
+          "em_ai_load_entities": "Sensorer eller kontakter for forbrugere som elbillader, tørretumbler eller ovn. Planen foreslår, hvornår de skal køre.",
+          "em_ai_import_limit_w": "Netopladning holder sig under denne import, f.eks. din hovedsikring. Tom: kun ladeeffekten begrænser.",
+          "em_ai_notes": "Alt modellen bør vide, f.eks.: bilen skal være ladet kl. 07:00."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Varmepumpe",
+        "description": "Kun hvis en varmepumpe opvarmer huset; ellers lad termostaten være tom.",
+        "data": {
+          "em_ai_climate_entity": "Varmepumpens termostat (valgfri)",
+          "em_ai_indoor_temp_entity": "Indetemperatursensor (valgfri)",
+          "em_ai_heat_pump_power_entity": "Varmepumpens effektsensor (valgfri)",
+          "em_ai_heat_pump_cop_entity": "Varmepumpens COP-sensor (valgfri)",
+          "em_ai_heat_pump_rated_w": "Varmepumpens nominelle effekt (valgfri)",
+          "em_ai_preheat_offset": "Forvarmningsmargin",
+          "em_ai_min_temp": "Minimum indetemperatur"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "Hvor meget over målet planen må forvarme, og under det i eco-timer.",
+          "em_ai_min_temp": "Huset køler aldrig under dette. Med komfort 10 bliver det på målet."
         }
       }
+    },
+    "error": {
+      "no_public_url": "Push kræver en offentlig HTTPS-URL, som HYXI's cloud kan nå. Opsæt Home Assistant Cloud eller en ekstern HTTPS-URL (Indstillinger → System → Netværk), eller angiv en brugerdefineret URL, der starter med https://.",
+      "price_entity_missing": "Den sensor findes ikke. Installer og opsæt prisintegrationen først, og vælg derefter dens sensor.",
+      "api_key_required": "Indtast tokenet.",
+      "invalid_url": "Indtast en URL, der starter med http:// eller https://."
     }
   },
   "entity": {
     "binary_sensor": {
       "connectivity": {
-        "name": "Cloud Status"
+        "name": "Forbindelsesstatus"
       },
       "device_alarm": {
         "name": "Aktive problemer",
@@ -79,18 +283,21 @@
           "on": "Problem"
         }
       },
-"vpp_active": {
-        "name": "VPP Control Active",
-        "state": {
-          "off": "Normal Operation",
-          "on": "VPP Dispatch Active"
-        }
-      },
       "em_night_mode_active": {
-        "name": "Night Mode"
+        "name": "Natfunktion"
       },
       "em_high_load_detected": {
-        "name": "High Load Detected"
+        "name": "Høj Belastning Registreret"
+      },
+      "work_mode": {
+        "name": "Arbejdstilstand",
+        "state": {
+          "off": "Standby",
+          "on": "Aktiv"
+        }
+      },
+      "em_surplus_available": {
+        "name": "Overskud tilgængeligt"
       }
     },
     "sensor": {
@@ -102,30 +309,6 @@
       },
       "ppv": {
         "name": "Soleffekt"
-      },
-      "duisoc": {
-        "name": "Batteri SOC"
-      },
-      "cuvolt": {
-        "name": "Batterispænding"
-      },
-      "cucurr": {
-        "name": "Batteristrøm"
-      },
-      "cupower": {
-        "name": "Batterieffekt (EMS)"
-      },
-      "cusoh": {
-        "name": "Batteri SOH"
-      },
-      "cuavgcelltemp": {
-        "name": "Batteripak-temp"
-      },
-      "duichargetoday": {
-        "name": "Daglig opladning"
-      },
-      "duiunchargetoday": {
-        "name": "Daglig afladning"
       },
       "home_load": {
         "name": "Husbelastning"
@@ -144,6 +327,12 @@
       },
       "totale": {
         "name": "Samlet energiudbytte"
+      },
+      "totaleb": {
+        "name": "Samlet energiudbytte B"
+      },
+      "totalec": {
+        "name": "Samlet energiudbytte C"
       },
       "bat_charge_total": {
         "name": "Samlet batteriopladning"
@@ -165,6 +354,14 @@
       },
       "integration_last_updated": {
         "name": "Integrationen sidst opdateret"
+      },
+      "modbus_connection_type": {
+        "name": "Forbindelsestype",
+        "state": {
+          "tcp_rtu": "TCP-gateway (RTU passthrough)",
+          "tcp_socket": "TCP-gateway (indbygget Modbus-TCP)",
+          "serial": "USB-seriel"
+        }
       },
       "batcap": {
         "name": "Batterikapacitet"
@@ -211,6 +408,9 @@
       "etoday": {
         "name": "Energi i dag"
       },
+      "etodayin": {
+        "name": "Netimportenergi i dag"
+      },
       "efpv": {
         "name": "Udbytte i dag (PV)"
       },
@@ -222,6 +422,15 @@
       },
       "ph3loadp": {
         "name": "Fase 3 Belastning"
+      },
+      "ph1loadv": {
+        "name": "Fase 1 Belastningsspænding"
+      },
+      "ph2loadv": {
+        "name": "Fase 2 Belastningsspænding"
+      },
+      "ph3loadv": {
+        "name": "Fase 3 Belastningsspænding"
       },
       "pv1v": {
         "name": "PV1 Spænding"
@@ -295,7 +504,8 @@
           "optimizer": "Optimerer",
           "meter": "Måler",
           "battery": "Batteri",
-          "ac_battery": "AC-batteri"
+          "ac_battery": "AC-batteri",
+          "all_in_one": "Alt-i-Ét"
         }
       },
       "ratedpower": {
@@ -357,8 +567,8 @@
       "gridsts": {
         "name": "Netstatus",
         "state": {
-          "0": "Off-Grid",
-          "1": "On-Grid"
+          "0": "Uden For Nettet",
+          "1": "På Nettet"
         }
       },
       "devicegridconn": {
@@ -375,6 +585,76 @@
           "1": "Tændt"
         }
       },
+      "meteronline": {
+        "name": "Måler online"
+      },
+      "gridmode": {
+        "name": "Nettilstand",
+        "state": {
+          "0": "Uden for nettet",
+          "1": "Nettilslutning"
+        }
+      },
+      "runcommand": {
+        "name": "Kørselskommando",
+        "state": {
+          "0": "Stop",
+          "1": "Start"
+        }
+      },
+      "currentoperatingmode": {
+        "name": "Driftstilstand",
+        "state": {
+          "1": "Eget forbrug",
+          "2": "Backup (grøn)",
+          "3": "Backup (net)",
+          "4": "Nettilførsel",
+          "5": "Off-grid-tilstand",
+          "6": "Batteri SOC-kalibreringstilstand",
+          "7": "Batteri tvungen opladningstilstand",
+          "11": "VPP",
+          "12": "VPP (off-grid)",
+          "13": "VPP (inaktiv)",
+          "14": "VPP (opladning)",
+          "15": "VPP (afladning)",
+          "16": "VPP (eget forbrug, eksport først)",
+          "17": "VPP (backup tvungen opladning)",
+          "18": "VPP (eget forbrug, opladning først)",
+          "31": "Eget forbrug med spidsbelastningsudjævning",
+          "32": "Backup med spidsbelastningsudjævning"
+        }
+      },
+      "vppmode": {
+        "name": "VPP-tilstand",
+        "state": {
+          "off": "Fra",
+          "0": "VPP (inaktiv)",
+          "1": "VPP (opladning)",
+          "2": "VPP (afladning)",
+          "3": "VPP (eget forbrug, eksport først)"
+        }
+      },
+      "insulationresistance": {
+        "name": "Isolationsmodstand"
+      },
+      "leakagecurrent": {
+        "name": "Lækstrøm"
+      },
+      "selfteststatus": {
+        "name": "Selvtest-status",
+        "state": {
+          "0": "Standby",
+          "1": "Selvtest i gang (1)",
+          "2": "Selvtest i gang (2)",
+          "3": "Selvtest i gang (3)",
+          "4": "Selvtest i gang (4)",
+          "5": "Selvtest i gang (5)",
+          "6": "Selvtest i gang (6)",
+          "7": "Selvtest i gang (7)",
+          "8": "Selvtest i gang (8)",
+          "9": "Selvtest fuldført"
+        }
+      },
       "pvpower": {
         "name": "Total PV-effekt"
       },
@@ -386,6 +666,15 @@
       },
       "dcsidetemper": {
         "name": "DC-sidetemperatur"
+      },
+      "ambienttemper": {
+        "name": "Omgivelsestemperatur"
+      },
+      "boosttemper": {
+        "name": "Boost-temperatur"
+      },
+      "dsptemper": {
+        "name": "DSP-temperatur"
       },
       "gridf": {
         "name": "Netfrekvens"
@@ -407,6 +696,12 @@
       },
       "offgridp": {
         "name": "Off-grid-effekt"
+      },
+      "offgridv": {
+        "name": "Off-grid-spænding"
+      },
+      "offgridi": {
+        "name": "Off-grid-strøm"
       },
       "offgridq": {
         "name": "Off-grid reaktiv effekt"
@@ -435,44 +730,200 @@
       "batidm": {
         "name": "Maks afladningsstrøm"
       },
-      "batcharge": {
-        "name": "Daglig opladningsenergi"
+      "bmsstate": {
+        "name": "BMS-status"
       },
-      "batdischarge": {
-        "name": "Daglig afladningsenergi"
+      "batoperatingstatus": {
+        "name": "Batteriets driftsstatus",
+        "state": {
+          "0": "Dvale",
+          "1": "Opladning",
+          "2": "Afladning",
+          "3": "Inaktiv"
+        }
       },
-      "totalechg": {
-        "name": "Total opladningsenergi"
+      "batcapacityah": {
+        "name": "Batterikapacitet (Ah)"
       },
-      "totaledchg": {
-        "name": "Total afladningsenergi"
+      "batnominalcapacity": {
+        "name": "Nominel batterikapacitet"
+      },
+      "llcbusvoltage": {
+        "name": "LLC-busspænding"
+      },
+      "batchargev": {
+        "name": "Batteri ladespænding"
+      },
+      "batchargei": {
+        "name": "Batteri ladestrøm"
+      },
+      "batchargep": {
+        "name": "Batteri ladeeffekt"
+      },
+      "batdischargev": {
+        "name": "Batteri afladningsspænding"
+      },
+      "batdischargei": {
+        "name": "Batteri afladningsstrøm"
+      },
+      "batdischargep": {
+        "name": "Batteri afladningseffekt"
       },
       "ratedfrequency": {
         "name": "Nominel frekvens"
       },
       "last_sent_mode": {
-        "name": "Last Sent Mode"
+        "name": "Sidst Sendte Tilstand"
       },
       "em_current_decision": {
-        "name": "EM Decision"
+        "name": "EM-beslutning"
       },
       "em_last_action": {
-        "name": "EM Last Action"
+        "name": "EM Seneste Handling"
       },
       "em_battery_energy_available": {
-        "name": "Battery Energy Available"
+        "name": "Tilgængelig Batterienergi"
       },
       "em_hours_until_sunrise": {
-        "name": "Hours Until Sunrise"
+        "name": "Timer til Solopgang"
       },
       "em_hours_until_sunset": {
-        "name": "Hours Until Sunset"
+        "name": "Timer til Solnedgang"
       },
       "em_p1_average": {
-        "name": "P1 Average Power"
+        "name": "P1 Gennemsnitseffekt"
       },
       "em_status": {
-        "name": "EM Status"
+        "name": "EM-status"
+      },
+      "realtime_subscription_status": {
+        "name": "Realtidsabonnementsstatus",
+        "state": {
+          "active": "Aktiv",
+          "inactive": "Inaktiv",
+          "error": "Fejl"
+        }
+      },
+      "battmp": {
+        "name": "Batteritemperatur"
+      },
+      "batp": {
+        "name": "Batterieffekt (Raw)"
+      },
+      "totalent": {
+        "name": "Total Netimportenergi"
+      },
+      "totalept": {
+        "name": "Total Neteksportenergi"
+      },
+      "q": {
+        "name": "Reaktiv Effekt"
+      },
+      "micro_ac_power_total": {
+        "name": "Samlet AC-effekt for mikroinvertere"
+      },
+      "micro_daily_yield_total": {
+        "name": "Samlet daglig ydelse for mikroinvertere"
+      },
+      "bat_charge_today": {
+        "name": "Batteriopladning i dag"
+      },
+      "bat_charge_week": {
+        "name": "Batteriopladning denne uge"
+      },
+      "bat_charge_month": {
+        "name": "Batteriopladning denne måned"
+      },
+      "bat_charge_year": {
+        "name": "Batteriopladning i år"
+      },
+      "bat_discharge_today": {
+        "name": "Batteriafladning i dag"
+      },
+      "bat_discharge_week": {
+        "name": "Batteriafladning denne uge"
+      },
+      "bat_discharge_month": {
+        "name": "Batteriafladning denne måned"
+      },
+      "bat_discharge_year": {
+        "name": "Batteriafladning i år"
+      },
+      "grid_import_today": {
+        "name": "Netimport i dag"
+      },
+      "grid_export_today": {
+        "name": "Neteksport i dag"
+      },
+      "home_load_today": {
+        "name": "Husforbrug i dag"
+      },
+      "invsts_hybrid": {
+        "name": "Inverterstatus",
+        "state": {
+          "0": "Initialisering",
+          "1": "Standby",
+          "2": "DC-side opstart",
+          "3": "Selvtest opstart",
+          "4": "Venter på selvtest",
+          "5": "Inverterdrift",
+          "6": "Stabil drift"
+        }
+      },
+      "invsts_halo": {
+        "name": "Inverterstatus",
+        "state": {
+          "1": "Standby",
+          "3": "Selvtest",
+          "6": "Kører",
+          "7": "Stoppet"
+        }
+      },
+      "em_usable_surplus": {
+        "name": "Brugbart overskud"
+      },
+      "em_electricity_price": {
+        "name": "Elpris"
+      },
+      "em_feed_in_price": {
+        "name": "Indfødningspris"
+      },
+      "em_price_advice": {
+        "name": "Prisråd",
+        "state": {
+          "grid_charge": "Oplad fra nettet",
+          "hold": "Behold batteri",
+          "self_consume": "Brug batteri",
+          "export": "Sælg til nettet"
+        }
+      },
+      "em_ai_plan": {
+        "name": "AI-plan",
+        "state": {
+          "waiting": "Venter",
+          "running": "Planlægger",
+          "ok": "Plan klar",
+          "failed": "Mislykkedes",
+          "invalid": "Afvist"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "AI-batterihandling",
+        "state": {
+          "charge": "Oplad",
+          "discharge": "Aflad",
+          "hold": "Hold",
+          "self_consume": "Eget forbrug"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "AI-varmehandling",
+        "state": {
+          "off": "Fra",
+          "eco": "Eco",
+          "normal": "Normal",
+          "preheat": "Forvarm"
+        }
       }
     },
     "number": {
@@ -485,62 +936,125 @@
       "micro_power_limit": {
         "name": "Effektgrænse"
       },
+      "feed_in_power_limit": {
+        "name": "Eksport effektgrænse"
+      },
+      "vpp_min_soc": {
+        "name": "VPP SOC Minimum"
+      },
+      "force_charge_start_soc": {
+        "name": "Tvungen Opladning Start-SOC"
+      },
+      "force_charge_stop_soc": {
+        "name": "Tvungen Opladning Stop-SOC"
+      },
+      "off_grid_min_soc": {
+        "name": "Off-grid Minimum SOC"
+      },
+      "self_use_soc": {
+        "name": "Eget Forbrug Reserve-SOC"
+      },
+      "discharge_min_soc": {
+        "name": "Afladning Minimum SOC"
+      },
+      "backup_soc": {
+        "name": "Backup Reserve-SOC"
+      },
+      "forced_charge_soc": {
+        "name": "Tvungen Opladning SOC"
+      },
+      "feed_in_soc": {
+        "name": "Eksport SOC-tærskel"
+      },
+      "off_grid_soc": {
+        "name": "Off-grid Tilstand SOC-tærskel"
+      },
+      "feed_in_power": {
+        "name": "Eksport effektgrænse"
+      },
+      "max_charge_current": {
+        "name": "Maks Ladestrøm"
+      },
+      "max_discharge_current": {
+        "name": "Maks Afladestrøm"
+      },
       "soc_min": {
         "name": "SOC Minimum"
       },
       "soc_max": {
-        "name": "SOC Maximum"
+        "name": "SOC Maksimum"
       },
       "soc_min_hysteresis_pct": {
-        "name": "SOC Min Hysteresis"
+        "name": "SOC Min-hysterese"
       },
       "soc_max_hysteresis_pct": {
-        "name": "SOC Max Hysteresis"
+        "name": "SOC Maks-hysterese"
       },
       "em_high_load_threshold": {
-        "name": "High Load Threshold"
+        "name": "Høj Belastning Tærskel"
       },
       "em_max_charge_power": {
-        "name": "Max Charge Power"
+        "name": "Maks Ladeeffekt"
       },
       "em_max_discharge_power": {
-        "name": "Max Discharge Power"
+        "name": "Maks Afladeeffekt"
       },
       "em_min_solar_for_charge": {
-        "name": "Min Solar for Charge"
+        "name": "Min Solenergi til Opladning"
       },
       "em_mode_switch_cooldown": {
-        "name": "Mode Switch Cooldown"
+        "name": "Tilstandsskift Nedkølingstid"
       },
       "em_power_change_threshold": {
-        "name": "Power Change Threshold"
+        "name": "Effektændringstærskel"
       },
       "em_power_adjust_cooldown": {
-        "name": "Power Adjust Cooldown"
+        "name": "Effektjustering Nedkølingstid"
       },
       "em_night_buffer_pct": {
-        "name": "Night Buffer"
+        "name": "Natbuffer"
       },
       "em_avg_night_consumption": {
-        "name": "Avg Night Consumption"
+        "name": "Gns. Natforbrug"
       },
       "em_charge_margin": {
-        "name": "Charge Margin"
+        "name": "Opladningsmargin"
       },
       "em_charge_entry_threshold": {
-        "name": "Charge Entry Threshold"
+        "name": "Opladningsstart Tærskel"
       },
       "em_charge_reentry_delay": {
-        "name": "Charge Re-entry Delay"
+        "name": "Genindtrædelsesforsinkelse"
       },
       "em_bottomout_cooldown": {
-        "name": "Bottom-out Cooldown"
+        "name": "Bundpunkt Nedkølingstid"
       },
       "em_max_grid_export": {
-        "name": "Max Grid Export"
+        "name": "Maks Netudledning"
       },
       "em_p1_smoothing_period": {
-        "name": "P1 Smoothing Period"
+        "name": "P1-udjævningsperiode"
+      },
+      "em_surplus_on_threshold": {
+        "name": "Overskud tænd-tærskel"
+      },
+      "em_surplus_off_threshold": {
+        "name": "Overskud sluk-tærskel"
+      },
+      "em_surplus_on_delay": {
+        "name": "Overskud tænd-forsinkelse"
+      },
+      "em_surplus_off_delay": {
+        "name": "Overskud sluk-forsinkelse"
+      },
+      "em_surplus_battery_reserve": {
+        "name": "Overskud batterireserve"
+      },
+      "em_ai_comfort": {
+        "name": "Komfort vs. pris"
+      },
+      "em_ai_target_temperature": {
+        "name": "Ønsket indetemperatur"
       }
     },
     "switch": {
@@ -550,20 +1064,35 @@
       "micro_power": {
         "name": "Strøm"
       },
+      "micro_ess_power": {
+        "name": "Strøm"
+      },
+      "anti_starvation": {
+        "name": "Dybafladningsbeskyttelse"
+      },
       "em_grid_charge_allowed": {
-        "name": "Grid Charge Allowed"
+        "name": "Netopladning Tilladt"
       },
       "em_enabled": {
-        "name": "Energy Manager"
+        "name": "Energistyring"
       },
       "em_high_load_battery_assist": {
-        "name": "High Load Battery Assist"
+        "name": "Batteriassistance ved Høj Belastning"
       },
       "em_night_mode": {
-        "name": "Night Mode"
+        "name": "Natfunktion"
       },
       "em_export_limiting": {
-        "name": "Export Limiting"
+        "name": "Eksportbegrænsning"
+      },
+      "dispatch": {
+        "name": "Batteristyring"
+      },
+      "em_ai_follow_plan": {
+        "name": "Følg AI-plan"
+      },
+      "em_ai_steer_heating": {
+        "name": "AI styrer varmen"
       }
     },
     "button": {
@@ -582,6 +1111,15 @@
       "mode_self_consume": {
         "name": "Tilstand: Egetforbrug"
       },
+      "work_mode_self_use": {
+        "name": "Arbejdstilstand: Egetforbrug"
+      },
+      "work_mode_grid_backup": {
+        "name": "Arbejdstilstand: Netbackup"
+      },
+      "work_mode_tou": {
+        "name": "Arbejdstilstand: Tidsbaseret (TOU)"
+      },
       "peak_shaving_close": {
         "name": "Spidsbelastningsudjævning: Slå fra"
       },
@@ -597,9 +1135,95 @@
       "peak_shaving_hold": {
         "name": "Spidsbelastningsudjævning: Hold"
       },
+      "power_on": {
+        "name": "Tænd"
+      },
+      "power_off": {
+        "name": "Sluk"
+      },
+      "restart": {
+        "name": "Genstart"
+      },
       "clear_alarms": {
         "name": "Ryd aktive alarmer"
+      },
+      "renew_realtime_subscription": {
+        "name": "Forny Push-abonnementer"
+      },
+      "refresh_settings": {
+        "name": "Opdater Indstillinger"
+      },
+      "em_ai_replan": {
+        "name": "Planlæg igen nu"
       }
+    }
+  },
+  "selector": {
+    "battery_mode": {
+      "options": {
+        "idle": "Inaktiv",
+        "charge": "Opladning",
+        "discharge": "Afladning",
+        "self_consume": "Selvforbrug"
+      }
+    }
+  },
+  "services": {
+    "cancel_subscription": {
+      "name": "Annuller abonnement",
+      "description": "Annuller manuelt et aktivt eller forældreløst push/alarm abonnement på HYXI Cloud-serveren.",
+      "fields": {
+        "subscribe_code": {
+          "name": "Abonnementskode",
+          "description": "Den 32 tegn lange abonnementskode. Attributten \"subscriptions\" på sensoren Subscription Status viser alle abonnementer, som HYXI har for dine API-nøgler, med kode og callback-URL."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "The HYXI Cloud entry whose API keys created the subscription. When omitted, the entry whose subscription list holds the code is used, or the only HYXI Cloud entry."
+        }
+      }
+    },
+    "set_battery_mode": {
+      "name": "Indstil batteritilstand",
+      "description": "Send en kommando for batteriets driftstilstand til en HYXI-inverter. Kræver, at \"Enhedsstyring og -beskyttelse\" er aktiveret for den post, og afvises, mens Energistyring styrer målinverteren, medmindre Tving er sat.",
+      "fields": {
+        "mode": {
+          "name": "Tilstand",
+          "description": "Batteriets driftstilstand, der skal skiftes til."
+        },
+        "power": {
+          "name": "Effekt",
+          "description": "Opladnings- eller afladningseffekt i watt. Ignoreres for inaktiv og selvforbrug. Hvis udeladt, bruges inverterens Oplad-/aflad-effekt-tal, eller 100 W hvis det aldrig er sat."
+        },
+        "force": {
+          "name": "Tving",
+          "description": "Send kommandoen, selv mens Energistyring styrer denne inverter. Energistyring tilsidesætter den igen ved sin næste beslutning."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_loaded": {
+      "message": "The chosen entry is not a loaded HYXI Cloud entry."
+    },
+    "entry_is_modbus": {
+      "message": "The chosen entry is a Modbus entry; subscriptions belong to HYXI Cloud entries."
+    },
+    "entry_unknown_for_code": {
+      "message": "No HYXI Cloud entry is known to hold this subscription code. Choose the entry whose API keys created it."
+    },
+    "no_cloud_entry": {
+      "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    }
+  },
+  "issues": {
+    "cloud_battery_control": {
+      "title": "Battery control isn't available over the HYXI Cloud",
+      "description": "HYXI's cloud doesn't accept battery control commands sent with your own API keys, so the battery controls, battery protection and the Energy Manager are no longer offered for {entry}, and the options that turned them on have been switched off where nothing else uses them.\n\nTo control your battery, add a local Modbus (RS485) entry for the inverter. Microinverter power control stays available over the cloud."
+    },
+    "em_stale_data": {
+      "title": "Energy Manager paused: no fresh data",
+      "description": "The Energy Manager for {entry} hasn't received fresh data from the inverter for a while, so it has stopped making decisions and leaves the battery in its last mode rather than act on old readings.\n\nIt resumes on its own once data arrives again. If this persists, check the inverter's connection (the Modbus link, or HYXI's cloud)."
     }
   }
 }

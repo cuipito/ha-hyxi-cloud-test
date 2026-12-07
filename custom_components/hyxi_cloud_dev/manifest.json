@@ -1,10 +1,12 @@
 {
   "domain": "hyxi_cloud_dev",
   "name": "HYXI (Dev)",
+  "after_dependencies": ["cloud", "modbus"],
   "codeowners": [
     "@Veldkornet"
   ],
   "config_flow": true,
+  "dependencies": ["webhook"],
   "documentation": "https://github.com/Veldkornet/ha-hyxi-cloud",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Veldkornet/ha-hyxi-cloud/issues",
@@ -13,8 +15,9 @@
     "hyxi_cloud_api"
   ],
   "requirements": [
-    "aiohttp>=3.13.4",
-    "hyxi-cloud-api>=1.2.7"
+    "hyxi-cloud-api==1.5.6",
+    "modbus-connection[tmodbus]>=4.10.0",
+    "tmodbus[async-serial]>=0.6.2"
   ],
-  "version": "1.7.0-beta.3"
+  "version": "1.7.4"
 }

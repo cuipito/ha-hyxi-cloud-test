@@ -16,39 +16,107 @@ Modes used:
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import math
 import time
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.components import persistent_notification
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, UnitOfPower
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, State, callback
+from homeassistant.helpers import entity_platform
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_interval,
 )
+from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_conversion import PowerConverter
 from hyxi_cloud_api import HyxiApiClient
 
+from . import control_verify
+from .ai_plan import SiteNow, battery_command
 from .const import (
+    AVG_NIGHT_CONSUMPTION_MAX,
+    AVG_NIGHT_CONSUMPTION_MIN,
+    AVG_NIGHT_CONSUMPTION_STEP,
+    CONF_EM_AI_IMPORT_LIMIT,
     CONF_EM_LOOP_INTERVAL,
+    CONF_EM_TARIFF_EXPORT,
     DOMAIN,
     EM_DEFAULTS,
     EM_LOOP_INTERVAL,
     detect_phase_type,
+    device_unique_id,
     get_raw_device_code,
+    is_modbus_entry,
     mask_sn,
     normalize_device_type,
 )
+from .control import (
+    NOT_FORWARDED_PAUSE,
+    NOT_FORWARDED_REASON,
+    RUN_TIMEOUT,
+    CoalescingRunner,
+    NotForwardedPause,
+)
+from .surplus import SurplusTracker
+from .tariff import BatteryView
 
 if TYPE_CHECKING:
     from .coordinator import HyxiDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
+# The EM stops acting on the coordinator's data once its last good poll is
+# this many poll intervals old, and at least STALE_MIN_AGE.
+STALE_POLLS = 4
+STALE_MIN_AGE = timedelta(minutes=2)
+
+# Longest one decision may take, leaving the rest of its run's time limit for
+# the self_consume fallback; a control write still pending by then is
+# abandoned.
+DECISION_TIMEOUT = RUN_TIMEOUT / 2
+
+# The sun integration's fixed entity ID, read from in a few places below.
+_SUN_ENTITY_ID = "sun.sun"
+
+# A large load's power reading above which it counts as running.
+BIG_LOAD_ACTIVE_W = 200
+# The least discharge worth sending while a large load runs; below it the
+# battery holds instead.
+BIG_LOAD_MIN_DISCHARGE_W = 100
+
 # Default rolling average window for P1 readings (overridable via p1_smoothing_period param)
 _P1_SMOOTHING_DEFAULT = 60
+
+
+def _state_float(state: State | None) -> float | None:
+    """A state's numeric reading, or None without a usable (finite) one."""
+    if state is None:
+        return None
+    try:
+        value = float(state.state)
+    except ValueError:
+        return None
+    return value if math.isfinite(value) else None
+
+
+def _power_w(state: State | None) -> float | None:
+    """A power sensor's reading in W, whatever its unit, or None without a
+    usable reading."""
+    if state is None or (power := _state_float(state)) is None:
+        return None
+    unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
+    if unit in PowerConverter.VALID_UNITS:
+        power = PowerConverter.convert(power, unit, UnitOfPower.WATT)
+    return power
 
 
 @dataclass
@@ -57,8 +125,9 @@ class EMEntityConfig:
 
     sn: str
     p1_entity: str
+    extra_pv_entities: tuple[str, ...] = ()
+    big_load_entities: tuple[str, ...] = ()
     forecast_entity: str | None = None
-    forecast_power_entity: str | None = None
 
 
 @dataclass
@@ -76,6 +145,14 @@ class DecisionState:
     is_night: bool
     solar_producing: bool
     night_soc_target: float
+    # Power of the configured large loads (EV chargers, heat pumps), which
+    # home_load includes.
+    big_load: float = 0.0
+
+    @property
+    def base_load(self) -> float:
+        """Home load without the large loads."""
+        return max(0.0, self.home_load - self.big_load)
 
 
 @dataclass
@@ -103,24 +180,47 @@ class EnergyManagerEngine:
         self._coordinator = coordinator
         self._sn = config.sn
         self._p1_entity = config.p1_entity
+        self._extra_pv_entities = config.extra_pv_entities
+        self._big_load_entities = config.big_load_entities
         self._forecast_entity = config.forecast_entity
-        self._forecast_power_entity = config.forecast_power_entity
 
         # State tracking
-        self._last_mode_switch: float = 0
+        self._last_mode_switch: float = -999999.0
         self._last_decision: str = ""
         self._last_action: str = ""
-        self._last_power_adjust: float = 0
+        self._not_forwarded = NotForwardedPause()
+        # Set while the coordinator's data is too old to act on.
+        self._stale: bool = False
+        # When the engine started, standing in for a last good poll until
+        # there is one.
+        self._started_at = dt_util.utcnow()
+        # Set while decisions keep failing, so the traceback is logged once.
+        self._decision_failing: bool = False
+        self._decisions = CoalescingRunner(
+            hass, self._async_step, f"EM {mask_sn(config.sn)}: decision"
+        )
+        self._last_fast_path_trigger: float = 0
+        self._last_power_adjust: float = -999999.0
         self._last_charge_exit: float = 0
-        self._last_bottomout_exit: float = 0
+        self._last_bottomout_exit: float = -999999.0
         self._charge_entry_export_count: int = 0
         self._charge_bottomout_count: int = 0
         self._current_mode: str | None = None
+        # Which in-flight Cloud write's result _current_mode currently
+        # reflects, if any -- see _handle_device_rejected.
+        self._current_mode_trace_id: str | None = None
+        self._pv_curtail_trace_id: str | None = None
+        # Independent WARNING/DEBUG throttle flags: mode and peak-shaving
+        # writes are two unrelated rejection streams, so a success in one
+        # must not silently reset the other's "already warned" state.
+        self._mode_rejected_logged = False
+        self._peak_shaving_rejected_logged = False
+        self._verify_tasks: set[asyncio.Task] = set()
         self._last_sent_power: dict[str, int] = {"charge": 0, "discharge": 0}
 
         # PV curtailment state (peak shaving stop/hold cycling)
         self._pv_curtailed: bool = False
-        self._last_pv_curtail_toggle: float = 0
+        self._last_pv_curtail_toggle: float = -999999.0
 
         # P1 rolling average
         self._p1_buffer: deque[tuple[float, float]] = deque()
@@ -130,28 +230,36 @@ class EnergyManagerEngine:
         self._unsub_listeners: list[CALLBACK_TYPE] = []
 
         # Sensor update callbacks
-        self._update_callbacks: list[callback] = []
+        self._update_callbacks: list[Callable[[], None]] = []
+
+        # Usable surplus for loads outside the battery
+        self.surplus = SurplusTracker(self)
 
     # ── Properties for sensor entities ──────────────────────────────────
 
     @property
     def status(self) -> str:
-        """Engine status: running, stopped, disabled, cooldown, error."""
+        """Engine status: running, stopped, disabled, stale, cooldown, error."""
         if not self._enabled:
             return "stopped"
-        # Check if em_enabled switch is off
-        em_enabled_uid = f"hyxi_{self._sn}_em_enabled"
-        em_entity = self._find_entity_id("switch", em_enabled_uid)
-        if em_entity and not self._get_ha_state_bool(em_entity, True):
+        if self._switched_off():
             return "disabled"
+        if self._stale:
+            return "stale"
         if self._last_decision == "error":
             return "error"
         cooldown = self._get_param("mode_switch_cooldown")
         if (time.monotonic() - self._last_mode_switch) < cooldown:
             return "cooldown"
-        if self._dry_run:
+        if self.dry_run:
             return "dry_run"
         return "running"
+
+    @property
+    def is_managing(self) -> bool:
+        """Whether the engine is driving its inverter: started, switched on
+        and not paused on stale data."""
+        return self._enabled and not self._switched_off() and not self._stale
 
     @property
     def decision(self) -> str:
@@ -165,7 +273,8 @@ class EnergyManagerEngine:
 
     @property
     def current_mode(self) -> str | None:
-        """Last mode set by the engine."""
+        """The battery's mode as last sent by the engine or by battery
+        protection."""
         return self._current_mode
 
     @property
@@ -174,20 +283,44 @@ class EnergyManagerEngine:
         return self._enabled
 
     @property
+    def sn(self) -> str:
+        """Serial number of the inverter this engine manages."""
+        return self._sn
+
+    @property
     def p1_avg(self) -> float:
         """Rolling 1-minute average of P1 readings."""
         if not self._p1_buffer:
             return 0.0
         return sum(v for _, v in self._p1_buffer) / len(self._p1_buffer)
 
+    @property
+    def has_p1_samples(self) -> bool:
+        """Whether the P1 rolling average holds any readings yet."""
+        return bool(self._p1_buffer)
+
+    @property
+    def is_stale(self) -> bool:
+        """Whether the engine is paused on stale coordinator data."""
+        return self._stale
+
+    @property
+    def usable_surplus(self) -> float:
+        """Spare power in W for loads outside the battery."""
+        return self.surplus.usable_w
+
     # ── Lifecycle ───────────────────────────────────────────────────────
 
-    async def async_start(self) -> None:
+    def start(self) -> None:
         """Start the engine loop and state listeners."""
         if self._enabled:
             return
 
         self._enabled = True
+        self._started_at = dt_util.utcnow()
+        # Earlier versions raised this notification when they reloaded on
+        # stale data; the repair issue replaces it.
+        persistent_notification.async_dismiss(self._hass, "hyxi_stale_data")
         _LOGGER.info("Energy Manager started for %s", mask_sn(self._sn))
 
         # Decision loop — interval from options or default
@@ -212,8 +345,18 @@ class EnergyManagerEngine:
                 )
             )
 
+        # Large-load fast-path: decide as soon as one starts or stops
+        if self._big_load_entities:
+            self._unsub_listeners.append(
+                async_track_state_change_event(
+                    self._hass,
+                    list(self._big_load_entities),
+                    self._on_big_load_change,
+                )
+            )
+
         # Low-SOC fast-path: listen for battery SOC changes
-        soc_entity = self._find_entity_id("sensor", f"hyxi_{self._sn}_batsoc")
+        soc_entity = self._find_entity_id("sensor", "batSoc")
         if soc_entity:
             self._unsub_listeners.append(
                 async_track_state_change_event(
@@ -234,7 +377,7 @@ class EnergyManagerEngine:
 
         self._notify_sensors()
 
-    async def async_stop(self) -> None:
+    def stop(self) -> None:
         """Stop the engine loop and all listeners."""
         if not self._enabled:
             return
@@ -243,14 +386,17 @@ class EnergyManagerEngine:
         for unsub in self._unsub_listeners:
             unsub()
         self._unsub_listeners.clear()
+        control_verify.cancel_pending(self._verify_tasks)
+        self._decisions.cancel()
+        self._clear_stale()
         _LOGGER.info("Energy Manager stopped for %s", mask_sn(self._sn))
         self._notify_sensors()
 
-    def register_update_callback(self, cb: callback) -> None:
+    def register_update_callback(self, cb: Callable[[], None]) -> None:
         """Register a callback for sensor updates after each decision."""
         self._update_callbacks.append(cb)
 
-    def unregister_update_callback(self, cb: callback) -> None:
+    def unregister_update_callback(self, cb: Callable[[], None]) -> None:
         """Remove a sensor update callback."""
         if cb in self._update_callbacks:
             self._update_callbacks.remove(cb)
@@ -262,8 +408,9 @@ class EnergyManagerEngine:
 
     # ── State reading helpers ───────────────────────────────────────────
 
-    def _find_entity_id(self, domain: str, unique_id: str) -> str | None:
-        """Look up an entity_id by unique_id via the entity registry."""
+    def _find_entity_id(self, domain: str, key: str) -> str | None:
+        """Look up this inverter's `key` entity via the entity registry."""
+        unique_id = device_unique_id(self._coordinator.entry, self._sn, key)
         registry = er.async_get(self._hass)
         return registry.async_get_entity_id(domain, DOMAIN, unique_id)
 
@@ -287,13 +434,14 @@ class EnergyManagerEngine:
         """Get a float value from an HA entity state."""
         if not entity_id:
             return default
-        state = self._hass.states.get(entity_id)
-        if state is None or state.state in ("unknown", "unavailable", ""):
-            return default
-        try:
-            return float(state.state)
-        except ValueError, TypeError:
-            return default
+        value = _state_float(self._hass.states.get(entity_id))
+        return default if value is None else value
+
+    def _get_ha_power_w(self, entity_id: str | None) -> float:
+        """Get a power sensor's reading in W, or 0 without a reading."""
+        if not entity_id:
+            return 0.0
+        return _power_w(self._hass.states.get(entity_id)) or 0.0
 
     def _get_ha_state_bool(self, entity_id: str | None, default: bool = False) -> bool:
         """Get a boolean from an HA switch entity state."""
@@ -315,6 +463,7 @@ class EnergyManagerEngine:
             try:
                 return float(cap)
             except ValueError, TypeError:
+                # Ignore invalid battery capacity override value
                 pass
         api_cap = self._get_coordinator_metric("batCap", 0)
         if api_cap > 0:
@@ -327,15 +476,44 @@ class EnergyManagerEngine:
             return self._get_battery_capacity()
 
         default = EM_DEFAULTS.get(key, 0)
-        unique_id = f"hyxi_{self._sn}_em_{key}"
-        entity_id = self._find_entity_id("number", unique_id)
+        entity_id = self._find_entity_id("number", f"em_{key}")
         if not entity_id:
             # Try switch domain for boolean params
-            entity_id = self._find_entity_id("switch", unique_id)
+            entity_id = self._find_entity_id("switch", f"em_{key}")
             if entity_id:
                 return 1.0 if self._get_ha_state_bool(entity_id) else 0.0
             return float(default)
         return self._get_ha_state_float(entity_id, float(default))
+
+    def _set_param(self, key: str, value: float) -> None:
+        """Persist an engine-computed value back to its EM number entity.
+
+        Used for adaptive parameters the engine updates itself (e.g. the
+        hourly night-consumption EMA in _update_night_estimate) rather than
+        the user via the UI. Prefers the live entity object's own
+        set_computed_value() when it's already added to hass, which keeps
+        its _attr_native_value in sync with the write -- should_poll=False
+        stops *automatic* polling from reverting a raw state-machine write,
+        but a manually forced update (e.g. the homeassistant.update_entity
+        service) bypasses should_poll and would still republish the
+        entity's stale in-memory value otherwise. Falls back to a direct
+        state-machine write, mirroring how _get_param/_get_ha_state_float
+        read it, if the entity object can't be found (e.g. not yet added).
+        """
+        entity_id = self._find_entity_id("number", f"em_{key}")
+        if not entity_id:
+            return
+
+        for platform in entity_platform.async_get_platforms(self._hass, DOMAIN):
+            entity = platform.entities.get(entity_id)
+            set_computed_value = getattr(entity, "set_computed_value", None)
+            if callable(set_computed_value):
+                set_computed_value(value)
+                return
+
+        current = self._hass.states.get(entity_id)
+        attributes = dict(current.attributes) if current else {}
+        self._hass.states.async_set(entity_id, str(value), attributes)
 
     def _has_peak_shaving(self) -> bool:
         """Check if device supports peak shaving (controlId 1021).
@@ -358,8 +536,7 @@ class EnergyManagerEngine:
 
     def _get_protection_param(self, key: str, default: float) -> float:
         """Read a value from the existing protection number entities."""
-        unique_id = f"hyxi_{self._sn}_{key}"
-        entity_id = self._find_entity_id("number", unique_id)
+        entity_id = self._find_entity_id("number", key)
         if not entity_id:
             return default
         return self._get_ha_state_float(entity_id, default)
@@ -369,23 +546,50 @@ class EnergyManagerEngine:
         return self._get_coordinator_metric("batSoc", 50)
 
     def _get_solar(self) -> float:
-        """Get current solar power."""
-        return self._get_coordinator_metric("ppv", 0)
+        """Get current solar power: the inverter's own PV plus any other PV
+        inverters' power sensors."""
+        return self._get_coordinator_metric("ppv", 0) + sum(
+            self._get_pv_sensor_power(entity_id)
+            for entity_id in self._extra_pv_entities
+        )
+
+    def _get_pv_sensor_power(self, entity_id: str) -> float:
+        """Get a PV power sensor's output in W, or 0 without a reading.
+
+        The reading's size is used, since meters on a PV feed may count
+        production as negative.
+        """
+        return abs(self._get_ha_power_w(entity_id))
 
     def _get_home_load(self) -> float:
         """Get current home load."""
         return self._get_coordinator_metric("home_load", 0)
 
+    def _get_big_load(self) -> float:
+        """Get the large loads' combined power in W.
+
+        Each reading's size is used, since a meter may count consumption
+        as negative; a sensor without a reading adds nothing.
+        """
+        return sum(
+            abs(self._get_ha_power_w(entity_id))
+            for entity_id in self._big_load_entities
+        )
+
+    def _get_base_load(self) -> float:
+        """Get the home load without the large loads, in W."""
+        return max(0.0, self._get_home_load() - self._get_big_load())
+
     def _get_p1(self) -> float:
-        """Get current P1 meter reading (positive=import, negative=export)."""
-        return self._get_ha_state_float(self._p1_entity, 0)
+        """Get current P1 meter reading in W (positive=import, negative=export)."""
+        return self._get_ha_power_w(self._p1_entity)
 
     def _is_night(self) -> bool:
         """Check if it's nighttime (no solar and sun below horizon)."""
         solar = self._get_solar()
         if solar > 50:
             return False
-        sun_state = self._hass.states.get("sun.sun")
+        sun_state = self._hass.states.get(_SUN_ENTITY_ID)
         if sun_state is None:
             return solar < 50
         elevation = sun_state.attributes.get("elevation", 0)
@@ -393,13 +597,12 @@ class EnergyManagerEngine:
 
     def _hours_until_sunrise(self) -> float:
         """Calculate hours until next sunrise from sun.sun attributes."""
-        sun_state = self._hass.states.get("sun.sun")
+        sun_state = self._hass.states.get(_SUN_ENTITY_ID)
         if sun_state is None:
             return 12.0
         next_rising = sun_state.attributes.get("next_rising")
         if next_rising is None:
             return 12.0
-        from homeassistant.util import dt as dt_util
 
         now = dt_util.utcnow()
         if isinstance(next_rising, str):
@@ -411,13 +614,12 @@ class EnergyManagerEngine:
 
     def _hours_until_sunset(self) -> float:
         """Calculate hours until next sunset from sun.sun attributes."""
-        sun_state = self._hass.states.get("sun.sun")
+        sun_state = self._hass.states.get(_SUN_ENTITY_ID)
         if sun_state is None:
             return 12.0
         next_setting = sun_state.attributes.get("next_setting")
         if next_setting is None:
             return 12.0
-        from homeassistant.util import dt as dt_util
 
         now = dt_util.utcnow()
         if isinstance(next_setting, str):
@@ -433,17 +635,168 @@ class EnergyManagerEngine:
         """Get the existing battery protection controller for this SN."""
         return self._coordinator.protection_controllers.get(self._sn)
 
-    def _notify_protection(self, mode: str) -> None:
-        """Notify the protection controller about a mode change."""
+    def _notify_protection(self, mode: str, seq: int | None = None) -> None:
+        """Notify the protection controller about a mode change.
+
+        `seq`, reserved via the controller's begin_send() before this
+        write was issued (see _set_mode/_adjust_power), guards against
+        this write racing with protection's own automatic send or
+        another manual/EM one -- see
+        HyxiBatteryProtectionController.begin_send().
+        """
         if controller := self._get_protection_controller():
-            controller.note_manual_mode(mode)
+            controller.note_manual_mode(mode, seq=seq)
+
+    def note_protection_mode(self, mode: str) -> None:
+        """Battery protection sent `mode` itself: track it as the current
+        mode, so decisions start from what the battery is actually doing."""
+        if mode == self._current_mode:
+            return
+        self._current_mode = mode
+        self._current_mode_trace_id = None
+        self._notify_sensors()
+
+    def _should_return_to_self_consume(self) -> bool:
+        """Whether the current mode goes back to self_consume, the
+        battery's normal mode, when no decision applies or the EM is
+        switched off. Idle does only once battery protection's low-SOC hold
+        no longer needs it."""
+        if self._current_mode == "idle":
+            return not self._protection_holds_low_soc()
+        return self._current_mode in ("charge", "discharge")
+
+    def _protection_holds_low_soc(self) -> bool:
+        """Whether battery protection's low-SOC hold is active: SOC reached
+        the minimum and hasn't recovered past its resume threshold yet."""
+        protection = self._get_protection_controller()
+        return protection is not None and protection.holds_low_soc
+
+    # ── Control-result verification ──────────────────────────────────────
+    #
+    # set_mode_*/set_peak_shaving over Cloud are fire-and-forget: a
+    # success response only confirms HYXI's cloud accepted the write, not
+    # that the device applied it. See control_verify and protection.py's
+    # own equivalent for the shared polling logic this wraps.
+
+    def _maybe_verify_control_result(self, mode: str, trace_id: str | None) -> None:
+        """Schedule a background check that the device actually applied
+        `mode`, for a Cloud write with a traceId to look up."""
+        if is_modbus_entry(self._coordinator.entry) or trace_id is None:
+            return
+        task = self._hass.async_create_task(
+            control_verify.verify_control_result(
+                self._coordinator.client,
+                self._sn,
+                "EM",
+                mode,
+                trace_id,
+                lambda result: self._on_verify_result(mode, trace_id, result),
+            )
+        )
+        self._verify_tasks.add(task)
+        task.add_done_callback(self._verify_tasks.discard)
+
+    def _on_verify_result(self, mode: str, trace_id: str, result: str | None) -> None:
+        """Handle the outcome control_verify.verify_control_result reports
+        for one Cloud write; it already logged the confirm/timeout cases,
+        so this only reacts to a confirmed outcome.
+
+        A success only clears the throttle when it's still for the
+        currently-tracked send -- a stale, superseded trace resolving
+        successfully after a newer one has already been rejected must not
+        reset the "already warned" flag for that newer, still-relevant
+        rejection.
+        """
+        if result == control_verify.RESULT_SUCCESS:
+            if self._current_mode_trace_id == trace_id:
+                self._mode_rejected_logged = False
+        elif result == control_verify.RESULT_FAILURE:
+            self._handle_device_rejected(mode, trace_id)
+
+    def _handle_device_rejected(self, mode: str, trace_id: str) -> None:
+        """HYXI's cloud accepted the write but the device itself rejected
+        it. `trace_id` identifies which send this is confirming: if a
+        newer command has since replaced it, this rejection is stale news
+        about a mode nothing relies on anymore, so _current_mode is left
+        alone. Otherwise, undo the optimistic record -- EM's own cooldown
+        already rate-limits how often it re-decides a mode, so the next
+        decision tick naturally retries once _current_mode no longer looks
+        like the (never actually applied) target.
+
+        Throttled the same way as protection.py's equivalent: WARNING the
+        first time, then quietly at DEBUG while the same condition
+        persists, so a device that keeps rejecting the same retried mode
+        doesn't spam the log once per cooldown interval indefinitely.
+        """
+        if self._current_mode_trace_id != trace_id:
+            _LOGGER.debug(
+                "EM %s: mode '%s' was rejected by the device, but a newer "
+                "command has since been sent -- no action needed.",
+                mask_sn(self._sn),
+                mode,
+            )
+            return
+
+        _LOGGER.log(
+            logging.DEBUG if self._mode_rejected_logged else logging.WARNING,
+            "EM %s: mode '%s' was accepted by HYXI's cloud but rejected by the device.",
+            mask_sn(self._sn),
+            mode,
+        )
+        self._mode_rejected_logged = True
+        self._current_mode = None
+        self._current_mode_trace_id = None
 
     # ── Control methods: direct API calls matching stateless button controls ──
 
     @property
-    def _dry_run(self) -> bool:
+    def dry_run(self) -> bool:
         """Check if dry-run mode is enabled in options."""
         return bool(self._coordinator.entry.options.get("em_dry_run", False))
+
+    async def _send_mode_control(self, mode: str, power_w: int | None) -> dict | None:
+        """Dispatch to the client method for `mode`, or None if `mode`
+        isn't one of the four EM writes -- split out of _set_mode to keep
+        the mode-command dispatch separate from that method's own
+        cooldown/tracking/notification logic (mirroring protection.py's
+        own _send_control)."""
+        client: HyxiApiClient = self._coordinator.client
+        if mode == "idle":
+            return await client.set_mode_idle(self._sn)
+        if mode == "charge":
+            return await client.set_mode_charge(self._sn, power_w)
+        if mode == "discharge":
+            return await client.set_mode_discharge(self._sn, power_w)
+        if mode == "self_consume":
+            return await client.set_mode_self_consume(self._sn)
+        return None
+
+    def _record_dry_run_mode(self, mode: str, power_w: int | None) -> None:
+        """Log and track the mode a dry run would have sent, and fire the
+        mode-changed event for it."""
+        action = f"{mode} @ {power_w}W" if power_w else mode
+        _LOGGER.info(
+            "EM DRY-RUN: Would set mode -> %s for %s", action, mask_sn(self._sn)
+        )
+        self._last_mode_switch = time.monotonic()
+        prev_mode = self._current_mode
+        self._current_mode = mode
+        # A dry run sends nothing, so any trace_id from an earlier
+        # real send no longer describes what _current_mode reflects.
+        self._current_mode_trace_id = None
+        self._last_action = f"[dry-run] {action}"
+        self._hass.bus.async_fire(
+            "hyxi_em_mode_changed",
+            {
+                "sn": self._sn,
+                "mode": mode,
+                "power": power_w,
+                "previous_mode": prev_mode,
+                "decision": self._last_decision,
+                "dry_run": True,
+            },
+        )
+        self._notify_sensors()
 
     async def _set_mode(self, mode: str, power_w: int | None = None) -> bool:
         """Set operating mode via direct API call with cooldown enforcement."""
@@ -451,50 +804,39 @@ class EnergyManagerEngine:
         if (time.monotonic() - self._last_mode_switch) < cooldown:
             _LOGGER.debug("EM: Mode switch to %s blocked by cooldown", mode)
             return False
+        if self._not_forwarded_paused("mode"):
+            return False
 
         if mode in ("charge", "discharge"):
             power_w = int(max(1, min(power_w or 100, 10000)))
 
-        if self._dry_run:
-            action = f"{mode} @ {power_w}W" if power_w else mode
-            _LOGGER.info(
-                "EM DRY-RUN: Would set mode -> %s for %s", action, mask_sn(self._sn)
-            )
-            self._last_mode_switch = time.monotonic()
-            prev_mode = self._current_mode
-            self._current_mode = mode
-            self._last_action = f"[dry-run] {action}"
-            self._hass.bus.async_fire(
-                "hyxi_em_mode_changed",
-                {
-                    "sn": self._sn,
-                    "mode": mode,
-                    "power": power_w,
-                    "previous_mode": prev_mode,
-                    "decision": self._last_decision,
-                    "dry_run": True,
-                },
-            )
-            self._notify_sensors()
+        if self.dry_run:
+            self._record_dry_run_mode(mode, power_w)
             return True
 
-        client: HyxiApiClient = self._coordinator.client
+        protection = self._get_protection_controller()
+        # Reserved before the write below, not after -- see
+        # HyxiBatteryProtectionController.begin_send() for why completion
+        # order isn't a safe stand-in for issue order.
+        seq = protection.begin_send() if protection else None
         try:
-            if mode == "idle":
-                await client.set_mode_idle(self._sn)
-            elif mode == "charge":
-                await client.set_mode_charge(self._sn, power_w)
-            elif mode == "discharge":
-                await client.set_mode_discharge(self._sn, power_w)
-            elif mode == "self_consume":
-                await client.set_mode_self_consume(self._sn)
-            else:
+            response = await self._send_mode_control(mode, power_w)
+            if response is None:
                 _LOGGER.error("EM: Unknown mode: %s", mode)
                 return False
 
             self._last_mode_switch = time.monotonic()
+            self._not_forwarded.forwarded("mode")
+            if protection is not None and protection.superseded(seq):
+                # A newer protection send landed first and has already
+                # told the engine its mode.
+                return False
             prev_mode = self._current_mode
             self._current_mode = mode
+            self._current_mode_trace_id = control_verify.extract_trace_id(
+                response, self._sn, "EM"
+            )
+            self._maybe_verify_control_result(mode, self._current_mode_trace_id)
             if power_w and mode in ("charge", "discharge"):
                 self._last_sent_power[mode] = power_w
             action = f"{mode} @ {power_w}W" if power_w else mode
@@ -514,18 +856,55 @@ class EnergyManagerEngine:
             )
 
             # Notify protection controller about the mode change
-            self._notify_protection(mode)
+            self._notify_protection(mode, seq)
 
             return True
 
-        except HyxiApiClient.ControlError as err:
-            _LOGGER.error("EM: Failed to set mode %s: %s", mode, err)
+        except asyncio.CancelledError:
+            # Cut off by a time limit or a stop, the write may still have
+            # reached the inverter.
+            self._current_mode = None
+            self._current_mode_trace_id = None
+            raise
+        except HyxiApiClient.ControlNotForwardedError as err:
+            self._control_not_forwarded("mode", mode, err)
             return False
+        except HyxiApiClient.ControlError as err:
+            _LOGGER.exception("EM: Failed to set mode %s: %s", mode, err)
+            return False
+
+    def _not_forwarded_paused(self, kind: str) -> bool:
+        """Whether commands of this kind are paused after HYXI did not
+        forward the last one."""
+        if self._not_forwarded.paused(kind):
+            _LOGGER.debug("EM: %s commands paused, HYXI does not forward them", kind)
+            return True
+        return False
+
+    def _control_not_forwarded(self, kind: str, action: str, err: Exception) -> None:
+        """Record a command HYXI accepted but did not forward to the device.
+
+        Commands of this kind then pause; the first refusal of a kind is
+        logged as a WARNING and repeats at DEBUG, until one gets through.
+        """
+        _LOGGER.log(
+            logging.WARNING if self._not_forwarded.refused(kind) else logging.DEBUG,
+            "EM: %s for %s was not sent to the device: %s. %s; retrying in %d minutes",
+            action,
+            mask_sn(self._sn),
+            err,
+            NOT_FORWARDED_REASON,
+            NOT_FORWARDED_PAUSE // 60,
+        )
+        self._last_action = f"{action} not forwarded by HYXI"
+        self._notify_sensors()
 
     async def _adjust_power(self, direction: str, target_w: int) -> bool:
         """Adjust charge/discharge power and resend command to inverter."""
         adjust_cooldown = self._get_param("power_adjust_cooldown")
         if (time.monotonic() - self._last_power_adjust) < adjust_cooldown:
+            return False
+        if self._not_forwarded_paused("mode"):
             return False
 
         target_w = int(max(1, min(target_w, 10000)))
@@ -536,7 +915,7 @@ class EnergyManagerEngine:
         if abs(target_w - current_power) <= threshold and target_w > 100:
             return False
 
-        if self._dry_run:
+        if self.dry_run:
             _LOGGER.info(
                 "EM DRY-RUN: Would adjust %s power -> %dW for %s",
                 direction,
@@ -545,29 +924,47 @@ class EnergyManagerEngine:
             )
             self._last_power_adjust = time.monotonic()
             self._current_mode = direction
+            # A dry run sends nothing, so any trace_id from an earlier
+            # real send no longer describes what _current_mode reflects.
+            self._current_mode_trace_id = None
             return True
 
+        protection = self._get_protection_controller()
+        # Reserved before the write below, not after -- see
+        # HyxiBatteryProtectionController.begin_send() for why completion
+        # order isn't a safe stand-in for issue order.
+        seq = protection.begin_send() if protection else None
         client: HyxiApiClient = self._coordinator.client
         try:
             if direction == "charge":
-                await client.set_mode_charge(self._sn, target_w)
+                response = await client.set_mode_charge(self._sn, target_w)
             else:
-                await client.set_mode_discharge(self._sn, target_w)
+                response = await client.set_mode_discharge(self._sn, target_w)
 
             self._last_power_adjust = time.monotonic()
+            self._not_forwarded.forwarded("mode")
+            if protection is not None and protection.superseded(seq):
+                return False
             self._current_mode = direction
+            self._current_mode_trace_id = control_verify.extract_trace_id(
+                response, self._sn, "EM"
+            )
+            self._maybe_verify_control_result(direction, self._current_mode_trace_id)
             self._last_sent_power[direction] = target_w
             self._last_action = f"{direction} @ {target_w}W"
             _LOGGER.debug("EM: %s power -> %dW", direction, target_w)
 
             # Notify protection controller about the mode change
-            self._notify_protection(direction)
+            self._notify_protection(direction, seq)
             self._notify_sensors()
 
             return True
 
+        except HyxiApiClient.ControlNotForwardedError as err:
+            self._control_not_forwarded("mode", f"{direction} @ {target_w}W", err)
+            return False
         except HyxiApiClient.ControlError as err:
-            _LOGGER.error("EM: Failed to adjust %s power: %s", direction, err)
+            _LOGGER.exception("EM: Failed to adjust %s power: %s", direction, err)
             return False
 
     async def _set_peak_shaving(self, option: str) -> bool:
@@ -581,8 +978,10 @@ class EnergyManagerEngine:
         if (time.monotonic() - self._last_pv_curtail_toggle) < pv_curtail_cooldown:
             _LOGGER.debug("EM: Peak shaving '%s' blocked by curtail cooldown", option)
             return False
+        if self._not_forwarded_paused("peak_shaving"):
+            return False
 
-        if self._dry_run:
+        if self.dry_run:
             _LOGGER.info(
                 "EM DRY-RUN: Would set peak shaving -> %s for %s",
                 option,
@@ -590,30 +989,113 @@ class EnergyManagerEngine:
             )
             self._last_pv_curtail_toggle = time.monotonic()
             self._pv_curtailed = option == "stop"
+            # A dry run sends nothing, so any trace_id from an earlier
+            # real send no longer describes what _pv_curtailed reflects.
+            self._pv_curtail_trace_id = None
             self._last_action = f"[dry-run] peak_shaving_{option}"
             self._notify_sensors()
             return True
 
         client: HyxiApiClient = self._coordinator.client
         try:
-            await client.set_peak_shaving(self._sn, option)
+            response = await client.set_peak_shaving(self._sn, option)
             self._last_pv_curtail_toggle = time.monotonic()
+            self._not_forwarded.forwarded("peak_shaving")
             self._pv_curtailed = option == "stop"
+            self._pv_curtail_trace_id = control_verify.extract_trace_id(
+                response, self._sn, "EM"
+            )
+            self._maybe_verify_peak_shaving_result(option, self._pv_curtail_trace_id)
             self._last_action = f"peak_shaving_{option}"
             _LOGGER.info("EM: Peak shaving -> %s for %s", option, mask_sn(self._sn))
             self._notify_sensors()
             return True
-        except HyxiApiClient.ControlError as err:
-            _LOGGER.error("EM: Failed to set peak shaving '%s': %s", option, err)
+        except HyxiApiClient.ControlNotForwardedError as err:
+            self._control_not_forwarded("peak_shaving", f"peak_shaving_{option}", err)
             return False
+        except HyxiApiClient.ControlError as err:
+            _LOGGER.exception("EM: Failed to set peak shaving '%s': %s", option, err)
+            return False
+
+    def _maybe_verify_peak_shaving_result(
+        self, option: str, trace_id: str | None
+    ) -> None:
+        """Schedule a background check that the device actually applied
+        peak-shaving `option`, for a Cloud write with a traceId to look up."""
+        if is_modbus_entry(self._coordinator.entry) or trace_id is None:
+            return
+        task = self._hass.async_create_task(
+            control_verify.verify_control_result(
+                self._coordinator.client,
+                self._sn,
+                "EM",
+                f"peak_shaving_{option}",
+                trace_id,
+                lambda result: self._on_peak_shaving_verify_result(
+                    option, trace_id, result
+                ),
+            )
+        )
+        self._verify_tasks.add(task)
+        task.add_done_callback(self._verify_tasks.discard)
+
+    def _on_peak_shaving_verify_result(
+        self, option: str, trace_id: str, result: str | None
+    ) -> None:
+        """Handle the outcome control_verify.verify_control_result reports
+        for one peak-shaving Cloud write.
+
+        A success only clears the throttle when it's still for the
+        currently-tracked send -- see _on_verify_result's equivalent
+        guard for the mode stream.
+        """
+        if result == control_verify.RESULT_SUCCESS:
+            if self._pv_curtail_trace_id == trace_id:
+                self._peak_shaving_rejected_logged = False
+        elif result == control_verify.RESULT_FAILURE:
+            self._handle_peak_shaving_rejected(option, trace_id)
+
+    def _handle_peak_shaving_rejected(self, option: str, trace_id: str) -> None:
+        """HYXI's cloud accepted the peak-shaving write but the device
+        itself rejected it -- same trace_id-staleness and WARNING/DEBUG
+        throttling as _handle_device_rejected, but correcting
+        _pv_curtailed (a plain bool, so "undo the optimistic flip" rather
+        than "clear to unknown") instead of _current_mode.
+        """
+        if self._pv_curtail_trace_id != trace_id:
+            _LOGGER.debug(
+                "EM %s: peak shaving '%s' was rejected by the device, but a "
+                "newer command has since been sent -- no action needed.",
+                mask_sn(self._sn),
+                option,
+            )
+            return
+
+        _LOGGER.log(
+            logging.DEBUG if self._peak_shaving_rejected_logged else logging.WARNING,
+            "EM %s: peak shaving '%s' was accepted by HYXI's cloud but "
+            "rejected by the device.",
+            mask_sn(self._sn),
+            option,
+        )
+        self._peak_shaving_rejected_logged = True
+        self._pv_curtailed = not self._pv_curtailed
+        self._pv_curtail_trace_id = None
 
     async def _release_pv_curtailment(self) -> None:
         """Resume PV production after curtailment by sending peak shaving 'hold'."""
         if not self._pv_curtailed:
             return
         _LOGGER.info("EM: Releasing PV curtailment — resuming production")
+        # _set_peak_shaving already sets _pv_curtailed (and its trace_id)
+        # on an actual send -- don't also set it here unconditionally.
+        # This call can return False without sending anything (blocked by
+        # its own cooldown, or a raised ControlError), and previously this
+        # still forced _pv_curtailed False in that case: state claimed
+        # "released" with nothing sent and _pv_curtail_trace_id still
+        # pointing at the earlier "stop", so that stop's rejection could
+        # later flip _pv_curtailed back on top of the wrong baseline.
         await self._set_peak_shaving("hold")
-        self._pv_curtailed = False
 
     def _get_current_power_setting(self, direction: str) -> float:
         """Get the last-sent power for the given direction.
@@ -624,8 +1106,7 @@ class EnergyManagerEngine:
         tracked = self._last_sent_power.get(direction, 0)
         if tracked > 0:
             return tracked
-        unique_id = f"hyxi_{self._sn}_{direction}_power"
-        entity_id = self._find_entity_id("number", unique_id)
+        entity_id = self._find_entity_id("number", f"{direction}_power")
         if entity_id:
             return self._get_ha_state_float(entity_id, 0)
         return 0
@@ -696,15 +1177,44 @@ class EnergyManagerEngine:
         usable_pct = max(0, soc - soc_min)
         return capacity * usable_pct / 100
 
+    def battery_view(self) -> BatteryView:
+        """The battery as the price advice sees it (tariff.py)."""
+        return BatteryView(
+            soc=self._get_soc(),
+            soc_min=self._get_protection_param("soc_min", 20),
+            soc_max=self._get_protection_param("soc_max", 90),
+            capacity_wh=self._get_param("battery_capacity_wh"),
+            max_charge_w=self._get_param("max_charge_power"),
+            max_discharge_w=self._get_param("max_discharge_power"),
+            load_w=self._get_param("avg_night_consumption"),
+            solar_remaining_wh=self._get_forecast_remaining_wh(),
+        )
+
+    def em_param(self, key: str) -> float:
+        """One of the Energy Manager's number or switch parameters."""
+        return self._get_param(key)
+
+    def live_power(self) -> dict[str, float]:
+        """Solar production, house load and grid power (import positive), W."""
+        return {
+            "solar_w": round(self._get_solar()),
+            "home_load_w": round(self._get_home_load()),
+            "grid_w": round(self._get_p1()),
+        }
+
     # ── Main decision engine ────────────────────────────────────────────
 
     async def _make_decision(self) -> None:
-        """Core decision logic. Called every EM_LOOP_INTERVAL seconds.
+        """Core decision logic, run by the loop every EM_LOOP_INTERVAL seconds
+        and by the fast paths.
 
         Priority order:
           1. Safety: SOC below minimum -> emergency charge
           2. Safety: SOC above maximum -> forced discharge
-          3. Sustained high load -> battery assist or idle
+          2b. Export limiting
+          2c. AI plan, while followed -> the plan's battery action, checked
+          2d. Large load running -> battery covers only the rest of the house
+          3. Sustained high load (without the large loads) -> battery assist or idle
           4. Night -> self_consume until soc_min, then idle
           4b. Night preservation -> idle if SOC <= night target
           5. Solar optimization -> self_consume first, charge on sustained export
@@ -723,15 +1233,17 @@ class EnergyManagerEngine:
             is_night=self._is_night(),
             solar_producing=solar > 50,
             night_soc_target=self._soc_needed_for_night(),
+            big_load=self._get_big_load(),
         )
 
         _LOGGER.debug(
             "EM TICK: SOC=%.0f%% P1=%.0fW solar=%.0fW load=%.0fW "
-            "night=%s night_target=%.0f%%",
+            "big_load=%.0fW night=%s night_target=%.0f%%",
             s.soc,
             s.p1,
             s.solar,
             s.home_load,
+            s.big_load,
             s.is_night,
             s.night_soc_target,
         )
@@ -742,6 +1254,14 @@ class EnergyManagerEngine:
 
         # PRIORITY 2b: Export limiting
         if await self._check_export_limit(s):
+            return
+
+        # PRIORITY 2c: The AI plan, when the user follows it
+        if await self._check_ai_plan(s):
+            return
+
+        # PRIORITY 2d: Large loads
+        if await self._check_big_load(s):
             return
 
         # PRIORITY 3: Sustained high load
@@ -758,41 +1278,49 @@ class EnergyManagerEngine:
 
         # ── DEFAULT: self_consume as safe fallback ─────────────────────
         self._set_decision("idle_default")
-        if self._current_mode in ("charge", "discharge"):
+        if self._should_return_to_self_consume():
             await self._set_mode("self_consume")
 
-    async def _check_soc_limits(self, s: DecisionState) -> bool:
-        """PRIORITY 1 & 2: SOC safety limits. Returns True if handled."""
-        if s.soc <= s.soc_min:
-            if s.solar_producing:
-                charge_target = min(s.solar - 50, s.max_charge)
-                charge_target = max(charge_target, 300)
-                # Absorb grid export: if P1 negative, increase charge to
-                # capture excess solar instead of wasting it to grid
-                if s.p1 < 0:
-                    charge_target = min(
-                        charge_target + abs(int(s.p1)), int(s.max_charge)
-                    )
-                self._set_decision("emergency_solar_charge")
-                if self._current_mode != "charge":
-                    await self._set_mode("charge", int(charge_target))
-                else:
-                    await self._adjust_power("charge", int(charge_target))
-                return True
+    async def _handle_low_soc(self, s: DecisionState) -> None:
+        """SOC at/below minimum: emergency solar charge, grid-charge
+        fallback, or idle.
+        """
+        if s.solar_producing:
+            charge_target = min(s.solar - 50, s.max_charge)
+            charge_target = max(charge_target, 300)
+            # Absorb grid export: if P1 negative, increase charge to
+            # capture excess solar instead of wasting it to grid
+            if s.p1 < 0:
+                charge_target = min(charge_target + abs(int(s.p1)), int(s.max_charge))
+            self._set_decision("emergency_solar_charge")
+            if self._current_mode != "charge":
+                await self._set_mode("charge", int(charge_target))
+            else:
+                await self._adjust_power("charge", int(charge_target))
+            return
 
-            grid_charge_uid = f"hyxi_{self._sn}_em_grid_charge_allowed"
-            grid_entity = self._find_entity_id("switch", grid_charge_uid)
-            if self._get_ha_state_bool(grid_entity):
-                grid_charge_w = min(2000, int(s.max_charge))
-                self._set_decision("grid_charge_emergency")
-                if self._current_mode != "charge":
-                    await self._set_mode("charge", grid_charge_w)
-                else:
-                    await self._adjust_power("charge", grid_charge_w)
-                return True
-            self._set_decision("low_soc_idle")
-            if self._current_mode != "idle":
-                await self._set_mode("idle")
+        grid_entity = self._find_entity_id("switch", "em_grid_charge_allowed")
+        if self._get_ha_state_bool(grid_entity):
+            grid_charge_w = min(2000, int(s.max_charge))
+            self._set_decision("grid_charge_emergency")
+            if self._current_mode != "charge":
+                await self._set_mode("charge", grid_charge_w)
+            else:
+                await self._adjust_power("charge", grid_charge_w)
+            return
+
+        self._set_decision("low_soc_idle")
+        if self._current_mode != "idle":
+            await self._set_mode("idle")
+
+    async def _check_soc_limits(self, s: DecisionState) -> bool:
+        """PRIORITY 1 & 2: SOC safety limits. Returns True if handled.
+
+        SOC counts as low until battery protection's low-SOC hold ends, so
+        both recover at the same threshold.
+        """
+        if s.soc <= s.soc_min or self._protection_holds_low_soc():
+            await self._handle_low_soc(s)
             return True
 
         if s.soc > s.soc_max:
@@ -807,6 +1335,31 @@ class EnergyManagerEngine:
 
         return False
 
+    async def _handle_export_exceeded(
+        self, s: DecisionState, max_export: float
+    ) -> None:
+        """Export exceeds the configured limit: charge to absorb excess if
+        the battery has room, else curtail PV via peak shaving stop.
+        """
+        if s.soc < s.soc_max:
+            # Battery has room — charge to absorb excess
+            if self._pv_curtailed:
+                await self._release_pv_curtailment()
+            excess = abs(s.p1) - max_export
+            charge_target = min(excess, s.max_charge)
+            charge_target = max(charge_target, 300)
+            self._set_decision("export_limit_charge")
+            if self._current_mode != "charge":
+                await self._set_mode("charge", int(charge_target))
+            else:
+                await self._adjust_power("charge", int(charge_target))
+            return
+
+        # Battery full — curtail PV via peak shaving stop
+        self._set_decision("export_limit_pv_curtail")
+        if not self._pv_curtailed:
+            await self._set_peak_shaving("stop")
+
     async def _check_export_limit(self, s: DecisionState) -> bool:
         """PRIORITY 2b: Export limiting (single-phase only). Returns True if handled.
 
@@ -818,8 +1371,7 @@ class EnergyManagerEngine:
         if not self._has_peak_shaving():
             return False
 
-        export_limit_uid = f"hyxi_{self._sn}_em_export_limiting"
-        export_limit_entity = self._find_entity_id("switch", export_limit_uid)
+        export_limit_entity = self._find_entity_id("switch", "em_export_limiting")
         if not self._get_ha_state_bool(export_limit_entity, False):
             if self._pv_curtailed:
                 await self._release_pv_curtailment()
@@ -833,24 +1385,7 @@ class EnergyManagerEngine:
 
         # P1 negative = exporting; check if export exceeds limit
         if s.p1 < -max_export:
-            if s.soc < s.soc_max:
-                # Battery has room — charge to absorb excess
-                if self._pv_curtailed:
-                    await self._release_pv_curtailment()
-                excess = abs(s.p1) - max_export
-                charge_target = min(excess, s.max_charge)
-                charge_target = max(charge_target, 300)
-                self._set_decision("export_limit_charge")
-                if self._current_mode != "charge":
-                    await self._set_mode("charge", int(charge_target))
-                else:
-                    await self._adjust_power("charge", int(charge_target))
-                return True
-
-            # Battery full — curtail PV via peak shaving stop
-            self._set_decision("export_limit_pv_curtail")
-            if not self._pv_curtailed:
-                await self._set_peak_shaving("stop")
+            await self._handle_export_exceeded(s, max_export)
             return True
 
         # Export within limit — release curtailment if active
@@ -859,30 +1394,96 @@ class EnergyManagerEngine:
             await self._release_pv_curtailment()
             return True
 
-        # Were charging due to export limit but export is now within limit
+        # Were charging due to export limit but export is now within limit.
+        # (Reaching this point already proves s.p1 >= -max_export — the
+        # `s.p1 < -max_export` branch above always returns.)
         if (
             self._current_mode == "charge"
             and self._last_decision == "export_limit_charge"
         ):
-            if s.p1 >= -max_export:
-                self._set_decision("export_limit_ok")
-                await self._set_mode("self_consume")
-                return True
+            self._set_decision("export_limit_ok")
+            await self._set_mode("self_consume")
+            return True
 
         return False
 
+    async def _check_ai_plan(self, s: DecisionState) -> bool:
+        """PRIORITY 2c: carry out the AI plan's battery action for now, within
+        the safety limits, while Follow AI plan is on and the plan covers
+        now. Returns True if handled; otherwise the rules below decide."""
+        planner = getattr(self._coordinator, "ai_planner", None)
+        if planner is None or not self._get_param("ai_follow_plan"):
+            return False
+        slot = planner.current_slot()
+        if slot is None:
+            return False
+        options = self._coordinator.entry.options
+        limit = options.get(CONF_EM_AI_IMPORT_LIMIT)
+        command = battery_command(
+            slot,
+            SiteNow(
+                soc=s.soc,
+                soc_min=s.soc_min,
+                soc_max=s.soc_max,
+                max_charge_w=s.max_charge,
+                max_discharge_w=s.max_discharge,
+                solar_w=s.solar,
+                home_load_w=s.home_load,
+                grid_charge_allowed=self._get_ha_state_bool(
+                    self._find_entity_id("switch", "em_grid_charge_allowed")
+                ),
+                export_allowed=bool(options.get(CONF_EM_TARIFF_EXPORT, False)),
+                import_limit_w=float(limit) if limit else None,
+            ),
+        )
+        self._set_decision(command.decision)
+        if self._current_mode != command.mode:
+            await self._set_mode(command.mode, command.power_w)
+        elif command.power_w is not None:
+            await self._adjust_power(command.mode, command.power_w)
+        return True
+
+    async def _check_big_load(self, s: DecisionState) -> bool:
+        """PRIORITY 2d: A large load (EV charger, heat pump) is running and
+        solar doesn't cover the house. Returns True if handled.
+
+        Self-consume would discharge the battery into the large load, so the
+        battery instead discharges only the rest of the house's load that
+        solar leaves, while it may spend charge: at night, or above the
+        night target by day. Otherwise, or when that remainder is too small
+        to send, the battery holds and the grid covers the rest.
+        """
+        if s.big_load < BIG_LOAD_ACTIVE_W or s.solar >= s.home_load:
+            return False
+
+        uncovered_w = s.base_load - s.solar
+        may_discharge = s.is_night or s.soc > s.night_soc_target
+        if may_discharge and uncovered_w >= BIG_LOAD_MIN_DISCHARGE_W:
+            discharge_w = int(min(uncovered_w, s.max_discharge))
+            self._set_decision("big_load_battery_base_only")
+            if self._current_mode != "discharge":
+                await self._set_mode("discharge", discharge_w)
+            else:
+                await self._adjust_power("discharge", discharge_w)
+            return True
+
+        self._set_decision("big_load_battery_hold")
+        if self._current_mode != "idle":
+            await self._set_mode("idle")
+        return True
+
     async def _check_high_load(self, s: DecisionState) -> bool:
-        """PRIORITY 3: Sustained high load. Returns True if handled."""
+        """PRIORITY 3: Sustained high load, not counting the large loads.
+        Returns True if handled."""
         # Check if high load feature is enabled by the user
-        high_load_assist_uid = f"hyxi_{self._sn}_em_high_load_battery_assist"
-        high_load_entity = self._find_entity_id("switch", high_load_assist_uid)
+        high_load_entity = self._find_entity_id("switch", "em_high_load_battery_assist")
         high_load_assist = self._get_ha_state_bool(high_load_entity, False)
         if not high_load_assist:
             return False
 
         high_load_threshold = self._get_param("high_load_threshold")
 
-        if s.home_load > high_load_threshold:
+        if s.base_load > high_load_threshold:
             high_load_wh = s.max_discharge * 0.5
             capacity = self._get_param("battery_capacity_wh")
             soc_cost = (high_load_wh / capacity) * 100 if capacity > 0 else 100
@@ -902,8 +1503,7 @@ class EnergyManagerEngine:
     async def _check_night(self, s: DecisionState) -> bool:
         """PRIORITY 4 & 4b: Night mode. Returns True if handled."""
         # Check if night mode feature is enabled by the user
-        night_mode_uid = f"hyxi_{self._sn}_em_night_mode"
-        night_mode_entity = self._find_entity_id("switch", night_mode_uid)
+        night_mode_entity = self._find_entity_id("switch", "em_night_mode")
         if not self._get_ha_state_bool(night_mode_entity, False):
             return False
 
@@ -919,20 +1519,24 @@ class EnergyManagerEngine:
             return True
 
         # Night battery preservation during daytime
-        p1_avg = self.p1_avg
-        if (
-            not s.is_night
-            and s.soc <= s.night_soc_target
-            and s.p1 > 0
-            and p1_avg > 0
-            and not self._solar_will_cover_charge(s.night_soc_target)
-        ):
+        if self._should_preserve_night_battery(s):
             self._set_decision("night_preserve_idle")
             if self._current_mode != "idle":
                 await self._set_mode("idle")
             return True
 
         return False
+
+    def _should_preserve_night_battery(self, s: DecisionState) -> bool:
+        """Whether daytime SOC should be preserved for the coming night."""
+        p1_avg = self.p1_avg
+        return (
+            not s.is_night
+            and s.soc <= s.night_soc_target
+            and s.p1 > 0
+            and p1_avg > 0
+            and not self._solar_will_cover_charge(s.night_soc_target)
+        )
 
     async def _check_solar(self, s: DecisionState) -> bool:
         """PRIORITY 5: Solar optimization. Returns True if handled."""
@@ -992,31 +1596,39 @@ class EnergyManagerEngine:
         """Handle charge entry decision when not currently charging."""
         if s.solar < sc.min_solar_for_charge:
             self._set_decision("solar_self_consume")
-            if self._current_mode not in ("self_consume", "idle"):
+            if self._current_mode != "self_consume":
                 await self._set_mode("self_consume")
             self._charge_entry_export_count = 0
 
         elif s.p1 < -sc.charge_entry_threshold:
-            self._charge_entry_export_count += 1
-            if (
-                self._charge_entry_export_count >= sc.readings_needed
-                and s.solar >= sc.min_solar_for_charge
-            ):
-                charge_target = min(abs(s.p1) - sc.charge_margin - 100, s.solar - 500)
-                charge_target = min(charge_target, s.max_charge)
-                charge_target = max(charge_target, 300)
-                decision = "pre_night_charge" if sc.sunset_urgent else "solar_charge"
-                self._set_decision(decision)
-                if await self._set_mode("charge", int(charge_target)):
-                    self._charge_entry_export_count = 0
-            else:
-                self._set_decision("solar_export_waiting")
-                if self._current_mode not in ("self_consume", "idle"):
-                    await self._set_mode("self_consume")
+            await self._handle_solar_export_threshold(s, sc)
         else:
             self._charge_entry_export_count = 0
             self._set_decision("solar_self_consume")
-            if self._current_mode not in ("self_consume", "idle"):
+            if self._current_mode != "self_consume":
+                await self._set_mode("self_consume")
+
+    async def _handle_solar_export_threshold(
+        self, s: DecisionState, sc: SolarConfig
+    ) -> None:
+        """Export has exceeded the charge-entry threshold: charge once
+        enough consecutive readings confirm it, else wait.
+        """
+        self._charge_entry_export_count += 1
+        if (
+            self._charge_entry_export_count >= sc.readings_needed
+            and s.solar >= sc.min_solar_for_charge
+        ):
+            charge_target = min(abs(s.p1) - sc.charge_margin - 100, s.solar - 500)
+            charge_target = min(charge_target, s.max_charge)
+            charge_target = max(charge_target, 300)
+            decision = "pre_night_charge" if sc.sunset_urgent else "solar_charge"
+            self._set_decision(decision)
+            if await self._set_mode("charge", int(charge_target)):
+                self._charge_entry_export_count = 0
+        else:
+            self._set_decision("solar_export_waiting")
+            if self._current_mode != "self_consume":
                 await self._set_mode("self_consume")
 
     async def _solar_tune_logic(
@@ -1094,43 +1706,91 @@ class EnergyManagerEngine:
 
     def _set_decision(self, decision: str) -> None:
         """Update the current decision label."""
+        if decision != self._last_decision:
+            _LOGGER.debug(
+                "EM %s: Decision %s -> %s",
+                mask_sn(self._sn),
+                self._last_decision,
+                decision,
+            )
         self._last_decision = decision
         self._notify_sensors()
 
     # ── Callbacks ───────────────────────────────────────────────────────
 
-    async def _loop_tick(self, now) -> None:
-        """15-second timer callback."""
-        if not self._enabled:
-            return
+    @property
+    def _stale_issue_id(self) -> str:
+        return f"em_stale_data_{self._coordinator.entry.entry_id}"
 
-        # Staleness guard: auto-reload integration if data hasn't refreshed
-        from homeassistant.util import dt as dt_util
+    def _stale_after(self) -> timedelta:
+        """How old the last good poll may be before the EM stops acting on it:
+        STALE_POLLS poll intervals, and at least STALE_MIN_AGE."""
+        interval = self._coordinator.update_interval or STALE_MIN_AGE
+        return max(interval * STALE_POLLS, STALE_MIN_AGE)
 
-        last_success = self._coordinator.hyxi_metadata.get("last_success")
-        if last_success is not None:
-            stale_seconds = (dt_util.utcnow() - last_success).total_seconds()
-            if stale_seconds > 600:  # 10 minutes
-                _LOGGER.warning(
-                    "EM: Coordinator data stale (%.0f min) — reloading integration",
-                    stale_seconds / 60,
-                )
-                self._hass.components.persistent_notification.async_create(
-                    f"Energy Manager detected stale data ({stale_seconds / 60:.0f} min). "
-                    "Auto-reloading integration to restore updates.",
-                    title="HYXI Cloud: Stale Data",
-                    notification_id="hyxi_stale_data",
-                )
-                await self._hass.config_entries.async_reload(
-                    self._coordinator.entry.entry_id
-                )
-                return
+    def _data_age(self) -> timedelta:
+        """How old the last good poll is; since the engine started, until
+        there is one."""
+        last_success = (
+            self._coordinator.hyxi_metadata.get("last_success") or self._started_at
+        )
+        return dt_util.utcnow() - last_success
 
-        # Check em_enabled switch — force self_consume on disable
-        em_enabled_uid = f"hyxi_{self._sn}_em_enabled"
-        em_entity = self._find_entity_id("switch", em_enabled_uid)
-        if em_entity and not self._get_ha_state_bool(em_entity, True):
-            if self._current_mode in ("charge", "discharge"):
+    def _clear_stale(self) -> None:
+        """Leave the stale state and remove its repair issue."""
+        self._stale = False
+        ir.async_delete_issue(self._hass, DOMAIN, self._stale_issue_id)
+
+    def _check_stale(self) -> bool:
+        """Whether the coordinator's data is too old to act on. Raises a repair
+        issue when it becomes stale and removes it once data is fresh again."""
+        age = self._data_age()
+        stale = age > self._stale_after()
+        if stale and not self._stale:
+            _LOGGER.warning(
+                "EM %s: no fresh data for %.0f min; pausing until it returns",
+                mask_sn(self._sn),
+                age.total_seconds() / 60,
+            )
+            ir.async_create_issue(
+                self._hass,
+                DOMAIN,
+                self._stale_issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="em_stale_data",
+                translation_placeholders={"entry": self._coordinator.entry.title},
+            )
+            self._set_decision("stale")
+        elif not stale and self._stale:
+            _LOGGER.info("EM %s: fresh data again; resuming", mask_sn(self._sn))
+            self._clear_stale()
+        self._stale = stale
+        return stale
+
+    def _switched_off(self) -> bool:
+        """Whether the EM's own em_enabled switch is off."""
+        em_entity = self._find_entity_id("switch", "em_enabled")
+        return bool(em_entity) and not self._get_ha_state_bool(em_entity, True)
+
+    @callback
+    def _loop_tick(self, now) -> None:
+        """Decision loop timer callback: take a step, or another once the
+        running one finishes."""
+        if self._enabled:
+            if self.surplus.update():
+                self._notify_sensors()
+            self._decisions.request()
+
+    async def _async_step(self) -> None:
+        """Force self_consume if switched off, pause on stale data, or
+        decide."""
+        # Switched off: force self_consume, whether or not data is fresh.
+        if self._switched_off():
+            if self._stale:
+                self._clear_stale()
+            self._set_decision("disabled")
+            if self._should_return_to_self_consume():
                 _LOGGER.info(
                     "EM: Disabled — forcing self_consume from %s for %s",
                     self._current_mode,
@@ -1138,32 +1798,41 @@ class EnergyManagerEngine:
                 )
                 try:
                     await self._set_mode("self_consume")
-                except OSError, ValueError, TypeError, HyxiApiClient.ControlError:
+                except Exception:  # pylint: disable=broad-exception-caught
                     _LOGGER.debug("EM: Failed to force self_consume on disable")
-                self._set_decision("disabled")
             return
 
+        if self._check_stale():
+            return
+        await self._async_decide_or_fall_back()
+
+    async def _async_decide_or_fall_back(self) -> None:
+        """Make a decision; on any failure, fall back to self_consume."""
         try:
-            await self._make_decision()
-        except OSError, ValueError, TypeError, HyxiApiClient.ControlError:
-            _LOGGER.exception("EM: Decision loop error")
+            async with asyncio.timeout(DECISION_TIMEOUT):
+                await self._make_decision()
+        except Exception:  # pylint: disable=broad-exception-caught
+            if self._decision_failing:
+                _LOGGER.debug("EM: Decision loop error", exc_info=True)
+            else:
+                _LOGGER.exception("EM: Decision loop error")
+            self._decision_failing = True
             self._set_decision("error")
+            if self._current_mode == "self_consume":
+                return
             # Safe fallback
             try:
                 await self._set_mode("self_consume")
-            except OSError, ValueError, TypeError, HyxiApiClient.ControlError:
+            except Exception:  # pylint: disable=broad-exception-caught
                 _LOGGER.debug("EM: Fallback self_consume also failed")
+        else:
+            self._decision_failing = False
 
     @callback
     def _on_p1_change(self, event) -> None:
         """Handle P1 state changes — update rolling average and high-load fast-path."""
-        new_state = event.data.get("new_state")
-        if new_state is None or new_state.state in ("unknown", "unavailable"):
-            return
-
-        try:
-            value = float(new_state.state)
-        except ValueError, TypeError:
+        value = _power_w(event.data.get("new_state"))
+        if value is None:
             return
 
         now = time.monotonic()
@@ -1175,14 +1844,33 @@ class EnergyManagerEngine:
         while self._p1_buffer and self._p1_buffer[0][0] < cutoff:
             self._p1_buffer.popleft()
 
-        # High-load fast-path: if home_load exceeds threshold, run decision immediately
+        # High-load fast-path: if the home load without the large loads
+        # exceeds the threshold, run decision immediately
         if not self._enabled:
             return
 
-        home_load = self._get_home_load()
         threshold = self._get_param("high_load_threshold")
-        if home_load > threshold:
-            self._hass.async_create_task(self._make_decision())
+        if self._get_base_load() > threshold:
+            self._request_fast_path()
+
+    def _request_fast_path(self) -> None:
+        """Run a decision now, at most once every 15 s."""
+        now = time.monotonic()
+        if now - self._last_fast_path_trigger >= 15:
+            self._last_fast_path_trigger = now
+            self._decisions.request()
+
+    @callback
+    def _on_big_load_change(self, event) -> None:
+        """Handle a large load's power changes: decide as soon as it starts
+        or stops running."""
+        if not self._enabled:
+            return
+
+        old_w = abs(_power_w(event.data.get("old_state")) or 0.0)
+        new_w = abs(_power_w(event.data.get("new_state")) or 0.0)
+        if (old_w >= BIG_LOAD_ACTIVE_W) != (new_w >= BIG_LOAD_ACTIVE_W):
+            self._request_fast_path()
 
     @callback
     def _on_soc_change(self, event) -> None:
@@ -1190,32 +1878,38 @@ class EnergyManagerEngine:
         if not self._enabled:
             return
 
-        new_state = event.data.get("new_state")
-        if new_state is None or new_state.state in ("unknown", "unavailable"):
-            return
-
-        try:
-            soc = float(new_state.state)
-        except ValueError, TypeError:
+        soc = _state_float(event.data.get("new_state"))
+        if soc is None:
             return
 
         soc_min = self._get_protection_param("soc_min", 20)
         if soc < soc_min:
-            self._hass.async_create_task(self._make_decision())
+            self._request_fast_path()
 
-    async def _update_night_estimate(self, now) -> None:
-        """Hourly night consumption update — EMA from P1 readings at night."""
+    @callback
+    def _update_night_estimate(self, now) -> None:
+        """Hourly night consumption update — EMA from P1 readings at night,
+        without the large loads."""
         if not self._enabled:
             return
 
-        from datetime import datetime as dt
-
-        hour = dt.now().hour
+        hour = dt_util.now().hour
         if 21 <= hour or hour < 6:
-            current_p1 = self._get_p1()
+            current_p1 = self._get_p1() - self._get_big_load()
             if current_p1 > 0:
                 prev = self._get_param("avg_night_consumption")
                 new_avg = prev * 0.9 + current_p1 * 0.1
+                # Clamp to and quantize onto the entity's own declared
+                # range/step -- an unbounded P1 spike (e.g. a large
+                # appliance) shouldn't push the stored estimate outside
+                # what the number entity's slider (and a human editing it)
+                # could ever produce.
+                new_avg = round(new_avg / AVG_NIGHT_CONSUMPTION_STEP)
+                new_avg *= AVG_NIGHT_CONSUMPTION_STEP
+                new_avg = max(
+                    AVG_NIGHT_CONSUMPTION_MIN, min(new_avg, AVG_NIGHT_CONSUMPTION_MAX)
+                )
+                self._set_param("avg_night_consumption", new_avg)
                 _LOGGER.info(
                     "EM: Night consumption estimate: %.0fW (sample: %.0fW)",
                     new_avg,

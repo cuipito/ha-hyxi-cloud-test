@@ -2,75 +2,279 @@
   "config": {
     "step": {
       "user": {
-        "title": "连接到 HYXI Cloud",
-        "description": "请输入您的 **开发者 API 凭据 (AK/SK)**。您可以在 [HYXIPOWER 开发者平台]({link}) 生成这些凭据。\n\n**注意：** 这需要一个单独的开发者账号。如果您的开发者邮箱与应用邮箱不同，您必须先通过应用将您的 **电站分享** 给开发者邮箱。",
+        "title": "Home Assistant 应如何连接到您的 HYXI 系统？",
+        "description": "**HYXI Cloud** 可在任何地方使用，覆盖您账户下的所有设备，但依赖于 HYXI 的服务器和您的网络连接。\n\n**本地 Modbus** 通过 RS485 直接与一台逆变器通信。它需要布线和一个适配器，但轮询速度快得多，即使没有网络也能继续工作，并且可以控制云 API 拒绝控制的设备。",
         "data": {
-          "access_key": "访问密钥 (AK)",
-          "secret_key": "加密密钥 (SK)"
+          "transport": "连接方式"
         }
       },
       "reauth_confirm": {
         "title": "重新认证 HYXI Cloud",
-        "description": "您的访问密钥或加密密钥已过期。请输入新的凭据以恢复光伏监控。您可以在 [HYXIPOWER 开发者平台]({link}) 找到这些信息。",
+        "description": "您的访问密钥或加密密钥已过期。请输入新的凭据以恢复光伏监控。您可以在 [HYXIPOWER 开发者平台]({link}) 找到这些信息。 如果您的账户已迁移到其他服务器区域,您可以在下方进行更正。",
         "data": {
           "access_key": "访问密钥 (AK)",
-          "secret_key": "加密密钥 (SK)"
+          "secret_key": "加密密钥 (SK)",
+          "region": "服务器区域"
+        }
+      },
+      "cloud": {
+        "title": "连接到 HYXI Cloud",
+        "description": "请输入您的 **开发者 API 凭据 (AK/SK)**。您可以在 [HYXIPOWER 开发者平台]({link}) 生成这些凭据。\n\n**注意：** 这需要一个单独的开发者账号。如果您的开发者邮箱与应用邮箱不同，您必须先通过应用将您的 **电站分享** 给开发者邮箱。",
+        "data": {
+          "access_key": "访问密钥 (AK)",
+          "secret_key": "加密密钥 (SK)",
+          "region": "服务器区域",
+          "enable_realtime_push": "启用实时 Webhook 推送"
+        },
+        "data_description": {
+          "enable_realtime_push": "开启后，HYXI 会在实时数据和告警产生时立即发送到 Home Assistant。这需要一个 HYXI 云可以访问的公网 HTTPS 地址；下一页会询问使用哪个地址。默认关闭；推送频率可稍后在选项中设置。"
+        }
+      },
+      "cloud_push": {
+        "title": "推送回调 URL",
+        "description": "HYXI 云会将推送数据发送到 Home Assistant 的公网 HTTPS 地址。留空则使用 Home Assistant Cloud 或 Home Assistant 的外部 URL（设置 → 系统 → 网络），也可以填写你自己的地址。",
+        "data": {
+          "realtime_push_url": "自定义回调 URL（可选，动态默认值）"
+        },
+        "data_description": {
+          "realtime_push_url": "可选。如果不使用 Home Assistant Cloud 或 Home Assistant 的外部 URL，请填写 HYXI 云发送推送数据的公网 HTTPS 地址。只需填写基础 URL，Webhook 路径会自动添加。"
+        }
+      },
+      "modbus": {
+        "title": "RS485 总线是如何连接的？",
+        "description": "选择 Home Assistant 如何连接到逆变器的 RS485 端子。\n\n**Modbus TCP 网关**安装在逆变器附近，通过您的网络访问。**串口**是通过 USB-RS485 适配器连接到运行 Home Assistant 的主机。",
+        "data": {
+          "modbus_type": "连接类型"
+        }
+      },
+      "modbus_tcp": {
+        "title": "Modbus TCP 网关",
+        "description": "输入 RS485 转以太网网关的地址。\n\n**从站地址**是逆变器的 Modbus ID，如果未更改，则为 1。如果多台设备共用总线，每台设备都需要各自独立的地址。",
+        "data": {
+          "modbus_host": "网关主机或 IP 地址",
+          "modbus_port": "端口",
+          "modbus_unit": "从站地址"
+        }
+      },
+      "modbus_serial": {
+        "title": "串口",
+        "description": "输入您的 USB-RS485 适配器对应的串行设备，例如 `/dev/ttyUSB0`。\n\n除非您已在逆变器上更改过波特率，否则请保持出厂波特率不变。**从站地址**是逆变器的 Modbus ID，默认值为 1。",
+        "data": {
+          "modbus_device": "串行设备",
+          "modbus_baudrate": "波特率",
+          "modbus_unit": "从站地址"
+        }
+      },
+      "reconfigure": {
+        "title": "RS485 总线是如何连接的？",
+        "description": "如果您在网络网关和 USB 适配器之间进行了切换，请更改连接类型；否则保留当前设置以继续。",
+        "data": {
+          "modbus_type": "连接类型"
+        }
+      },
+      "reconfigure_tcp": {
+        "title": "Modbus TCP 网关",
+        "description": "更新 RS485 转以太网网关的详细信息。保存前将重新测试连接并重新识别设备。",
+        "data": {
+          "modbus_host": "网关主机或 IP 地址",
+          "modbus_port": "端口",
+          "modbus_unit": "从站地址"
+        }
+      },
+      "reconfigure_serial": {
+        "title": "串口",
+        "description": "更新您的 USB-RS485 适配器的详细信息。保存前将重新测试连接并重新识别设备。",
+        "data": {
+          "modbus_device": "串行设备",
+          "modbus_baudrate": "波特率",
+          "modbus_unit": "从站地址"
         }
       }
     },
     "error": {
       "cannot_connect": "连接 HYXI 服务器失败",
       "invalid_auth": "无效的访问密钥或加密密钥",
+      "vpp_keys": "这些是 VPP 授权的 API 密钥。此集成需要用户授权或电站授权的密钥：请在 open.hyxicloud.com 上您自己的开发者账号中创建。",
       "unknown": "发生未知错误",
-      "no_devices": "未找到电站或设备。如果您的开发者邮箱与应用邮箱不同，您必须先在应用中将电站分享给开发者邮箱。"
+      "no_devices": "未找到电站或设备。如果您的开发者邮箱与应用邮箱不同，您必须先在应用中将电站分享给开发者邮箱。",
+      "no_device": "总线上没有任何响应。请检查布线、从站地址和波特率。",
+      "gateway_unreachable": "无法连接到网关。请检查主机和端口，确认设备已开启且可在您的网络中访问。",
+      "modbus_unavailable": "未安装 Modbus 支持。请重启 Home Assistant 后重试。",
+      "unidentified_family": "设备已响应，但无法确认其为受支持的 HALO 或混合逆变器。请检查从站地址，或确认这是否为受支持的型号。",
+      "no_public_url": "推送需要一个 HYXI 云可以访问的公网 HTTPS 地址。请设置 Home Assistant Cloud 或外部 HTTPS 地址（设置 → 系统 → 网络），或填写以 https:// 开头的自定义 URL。"
     },
     "abort": {
       "already_configured": "该 HYXI 账号已配置。",
-      "reauth_successful": "重新认证成功"
+      "reauth_successful": "重新认证成功",
+      "reconfigure_successful": "Modbus 连接已成功更新。"
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "HYXI 系统配置",
-        "description": "调整插件与 HYXI Cloud 的通信方式。\n\n---",
+        "description": "调整插件与 HYXI 的通信方式。",
         "data": {
           "update_interval": "轮询间隔 (1-60 分钟, 默认: 5)",
+          "update_interval_modbus": "轮询间隔 (1-60 秒, 默认: 15)",
           "back_discovery": "启用通过报警发现设备 (高级)",
           "enable_battery_control": "启用设备控制与保护",
-          "enable_energy_manager": "Enable Energy Manager Standalone (Beta)",
-          "rt_enabled": "Enable Real-Time Push (Beta)"
-        }
-      },
-      "real_time_push": {
-        "title": "Real-Time Push",
-        "description": "Configure webhook-based real-time data delivery from the HYXI Cloud. Requires a publicly accessible URL.",
-        "data": {
-          "rt_url_mode": "URL Mode",
-          "rt_external_url": "External URL (for Manual mode)",
-          "rt_push_rate_ms": "Push Interval (ms)"
+          "enable_energy_manager": "启用独立能源管理器 (Beta)",
+          "enable_realtime_push": "启用实时 Webhook 推送",
+          "realtime_push_rate": "推送更新频率（毫秒，范围：5000-3600000）",
+          "realtime_push_url": "自定义回调 URL（可选，动态默认值）"
+        },
+        "data_description": {
+          "enable_battery_control": "如果您的逆变器已由您的电力供应商管理，或已加入虚拟电厂（VPP）计划，请谨慎启用。在供应商掌控期间发送命令可能与其调度计划冲突。"
         }
       },
       "energy_manager": {
-        "title": "Energy Manager",
-        "description": "Configure the Energy Manager to optimize battery usage based on solar production, grid meter, and forecast data.",
+        "title": "能源管理器",
+        "description": "配置能源管理器，根据光伏发电量、电网电表和预测数据优化电池使用。HALO 等交流耦合电池没有自己的光伏输入：请在下方添加光伏逆变器的功率传感器，否则能源管理器无法用太阳能为其充电。如果您的电池不报告其容量（例如交流耦合的 HALO），请在下方启用“覆盖电池容量”。",
         "data": {
-          "em_p1_entity": "P1 Smart Meter (power sensor)",
-          "em_forecast_entity": "Solar Forecast Remaining Today (optional)",
-          "em_forecast_power_entity": "Solar Forecast Current Power (optional)",
-          "em_inverter_sn": "Inverter to Control",
-          "em_battery_capacity_override": "Override Battery Capacity",
-          "em_battery_capacity_wh": "Battery Capacity (Wh)",
-          "em_loop_interval": "Decision Loop Interval (seconds)",
-          "em_dry_run": "Dry-Run Mode (no API calls)"
+          "em_p1_entity": "P1 智能电表（功率传感器）",
+          "em_extra_pv_entities": "光伏逆变器功率（非本设备）",
+          "em_big_load_entities": "大功率负载功率（电动汽车充电桩、热泵）",
+          "em_forecast_entity": "今日剩余太阳能预测（可选）",
+          "em_inverter_sn": "要控制的逆变器",
+          "em_battery_capacity_override": "覆盖电池容量",
+          "em_battery_capacity_wh": "电池容量 (Wh)",
+          "em_loop_interval": "决策循环间隔（秒）",
+          "em_dry_run": "演练模式（不调用 API）",
+          "em_tariff_supplier": "电力供应商（动态电价）",
+          "em_ai_enabled": "AI 能源规划器（可选）"
+        },
+        "data_description": {
+          "em_extra_pv_entities": "本设备未计量的光伏逆变器（如 SolarEdge）的功率传感器。能源管理器决定是否用太阳能为电池充电时，会将它们的输出与本设备自身的光伏发电相加。请使用每隔几秒更新一次的传感器。",
+          "em_big_load_entities": "电动汽车充电桩或热泵等大功率负载的功率传感器。能源管理器不会让电池向它们放电：当其中之一运行且太阳能无法覆盖时，电池只供应房屋其余部分，高负载电池辅助也会将其排除。请使用每隔几秒更新一次的传感器。",
+          "em_tariff_supplier": "选择你的供应商，让 Energy Manager 能读取你的动态电价。固定电价合同请保留 \"No dynamic prices\"。",
+          "em_ai_enabled": "让 AI 模型根据电价、光伏预测和温度规划电池、热泵和大功率负载。数据会发送到下一步选择的模型。"
+        }
+      },
+      "em_tariff_source": {
+        "title": "{supplier} 的电价来源",
+        "description": "Energy Manager 应从哪里读取 {supplier} 的电价？以下集成会发布电价：\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "已安装集成的电价传感器（推荐）",
+          "em_tariff_enever": "Enever 电价源（免费 Enever 令牌）",
+          "em_tariff_day_ahead": "EnergyZero 日前市场电价（无需密钥）加上你的费用",
+          "em_tariff_entsoe": "ENTSO-E 日前市场电价（安全令牌）加上你的费用"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "电价传感器",
+        "description": "⚠️ 请先安装并设置该集成，然后在此选择其当前电价传感器。{supplier} 可用：\n{integrations}\n\nEnergy Manager 会从传感器属性中读取电价列表；如果集成提供电价操作，则向其请求。",
+        "data": {
+          "em_tariff_price_entity": "电价传感器"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever 电价源",
+        "description": "Enever 发布 {supplier} 及大多数其他荷兰供应商的含税总价。请在 enever.nl（Prijzenfeeds）申请免费令牌。免费令牌每月可请求 250 次；Energy Manager 每天约使用三次。",
+        "data": {
+          "em_tariff_api_key": "API 令牌"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E 日前电价",
+        "description": "任意欧洲竞价区的日前电价。请在 transparency.entsoe.eu 注册并申请 API 访问以获取安全令牌。在下一页填写供应商的费用。",
+        "data": {
+          "em_tariff_api_key": "安全令牌",
+          "em_tariff_area": "竞价区（EIC 代码）"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "电价与电池交易",
+        "description": "你的电价 = (来源价格 + 加价 + 能源税) × (1 + 增值税)。如果来源已提供含税总价（如供应商集成和 Enever），请保持为 0。上网电价为来源价格加上上网调整，除非你选择了上网电价传感器。",
+        "data": {
+          "em_tariff_markup": "供应商加价",
+          "em_tariff_energy_tax": "能源税",
+          "em_tariff_vat_pct": "增值税",
+          "em_tariff_feed_in_adjust": "上网电价调整",
+          "em_tariff_feed_in_entity": "上网电价传感器（可选）",
+          "em_tariff_efficiency_pct": "电池往返效率",
+          "em_tariff_wear_cost": "电池损耗成本",
+          "em_tariff_grid_charge": "允许在低价时段从电网充电",
+          "em_tariff_export": "允许将电池电量卖给电网"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "默认关闭。开启后，如果之后有能抵消损耗和磨损的高价时段，电价建议可在最便宜的时段从电网为电池充电。",
+          "em_tariff_export": "默认关闭。开启后，当上网电价高于重新充入该电量的成本时，电价建议可出售电池电量。"
+        }
+      },
+      "em_ai_backend": {
+        "title": "AI 模型",
+        "description": "Energy Manager 如何访问模型？AI 任务使用 Home Assistant 中已设置的 AI 集成（OpenAI、Google Gemini、Anthropic Claude、Ollama 等）。本地 llama.cpp、LM Studio 或 vLLM 服务器请使用 OpenAI 兼容端点。",
+        "menu_options": {
+          "em_ai_ai_task": "Home Assistant AI 集成的 AI 任务（推荐）",
+          "em_ai_openai": "OpenAI 兼容端点（llama.cpp、LM Studio、vLLM 等）"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "AI 任务",
+        "description": "选择 AI 任务实体，或留空以使用 设置 > 系统 > AI 中的默认实体。",
+        "data": {
+          "em_ai_task_entity": "AI 任务实体（可选）"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI 兼容端点",
+        "description": "服务器的基础 URL，例如 llama.cpp 为 http://192.168.1.10:8080/v1，Ollama 为 http://192.168.1.10:11434/v1。",
+        "data": {
+          "em_ai_url": "基础 URL",
+          "em_ai_model": "模型",
+          "em_ai_api_key": "API 密钥（可选）"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "规划器数据",
+        "description": "规划频率和时长，以及计划考虑的内容。电价来自之前设置的动态电价。",
+        "data": {
+          "em_ai_interval_min": "规划间隔",
+          "em_ai_horizon_h": "规划时长",
+          "em_ai_solar_forecast_entity": "光伏预测传感器（可选）",
+          "em_ai_weather_entity": "天气预报（可选）",
+          "em_ai_outdoor_temp_entity": "室外温度传感器（可选）",
+          "em_ai_load_entities": "大功率负载（可选）",
+          "em_ai_import_limit_w": "充电时的电网取电上限（可选）",
+          "em_ai_notes": "给 AI 的备注（可选）"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "属性中含逐小时预测的传感器，例如 Solcast 的今日预测。",
+          "em_ai_load_entities": "电动车充电桩、烘干机或烤箱等负载的传感器或开关。计划会建议运行时间。",
+          "em_ai_import_limit_w": "从电网充电时取电不超过此值，例如总开关额定值。留空：仅受充电功率限制。",
+          "em_ai_notes": "模型需要知道的任何事项，例如：车辆需在 07:00 前充满。"
+        }
+      },
+      "em_ai_heating": {
+        "title": "热泵",
+        "description": "仅当房屋由热泵供暖时填写；否则将恒温器留空。",
+        "data": {
+          "em_ai_climate_entity": "热泵恒温器（可选）",
+          "em_ai_indoor_temp_entity": "室内温度传感器（可选）",
+          "em_ai_heat_pump_power_entity": "热泵功率传感器（可选）",
+          "em_ai_heat_pump_cop_entity": "热泵 COP 传感器（可选）",
+          "em_ai_heat_pump_rated_w": "热泵额定功率（可选）",
+          "em_ai_preheat_offset": "预热幅度",
+          "em_ai_min_temp": "最低室内温度"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "计划可高于目标预热的幅度，以及在节能时段低于目标的幅度。",
+          "em_ai_min_temp": "房屋温度不会低于此值。舒适度为 10 时保持目标温度。"
         }
       }
+    },
+    "error": {
+      "no_public_url": "推送需要一个 HYXI 云可以访问的公网 HTTPS 地址。请设置 Home Assistant Cloud 或外部 HTTPS 地址（设置 → 系统 → 网络），或填写以 https:// 开头的自定义 URL。",
+      "price_entity_missing": "该传感器不存在。请先安装并设置电价集成，然后选择其传感器。",
+      "api_key_required": "请输入令牌。",
+      "invalid_url": "请输入以 http:// 或 https:// 开头的 URL。"
     }
   },
   "entity": {
     "binary_sensor": {
       "connectivity": {
-        "name": "云端状态"
+        "name": "连接状态"
       },
       "device_alarm": {
         "name": "当前故障",
@@ -79,18 +283,21 @@
           "on": "有故障"
         }
       },
-"vpp_active": {
-        "name": "VPP Control Active",
-        "state": {
-          "off": "Normal Operation",
-          "on": "VPP Dispatch Active"
-        }
-      },
       "em_night_mode_active": {
-        "name": "Night Mode"
+        "name": "夜间模式"
       },
       "em_high_load_detected": {
-        "name": "High Load Detected"
+        "name": "检测到高负载"
+      },
+      "work_mode": {
+        "name": "工作模式",
+        "state": {
+          "off": "待机",
+          "on": "活动"
+        }
+      },
+      "em_surplus_available": {
+        "name": "有余电可用"
       }
     },
     "sensor": {
@@ -102,30 +309,6 @@
       },
       "ppv": {
         "name": "太阳能功率"
-      },
-      "duisoc": {
-        "name": "电池 SOC"
-      },
-      "cuvolt": {
-        "name": "电池电压"
-      },
-      "cucurr": {
-        "name": "电池电流"
-      },
-      "cupower": {
-        "name": "电池功率 (EMS)"
-      },
-      "cusoh": {
-        "name": "电池 SOH"
-      },
-      "cuavgcelltemp": {
-        "name": "电池包温度"
-      },
-      "duichargetoday": {
-        "name": "当日充电量"
-      },
-      "duiunchargetoday": {
-        "name": "当日放电量"
       },
       "home_load": {
         "name": "家庭负载"
@@ -144,6 +327,12 @@
       },
       "totale": {
         "name": "总生成能量"
+      },
+      "totaleb": {
+        "name": "总生成能量B"
+      },
+      "totalec": {
+        "name": "总生成能量C"
       },
       "bat_charge_total": {
         "name": "总累计充电"
@@ -165,6 +354,14 @@
       },
       "integration_last_updated": {
         "name": "插件最后更新"
+      },
+      "modbus_connection_type": {
+        "name": "连接类型",
+        "state": {
+          "tcp_rtu": "TCP 网关（RTU 透传）",
+          "tcp_socket": "TCP 网关（原生 Modbus-TCP）",
+          "serial": "USB 串行"
+        }
       },
       "batcap": {
         "name": "电池容量"
@@ -211,6 +408,9 @@
       "etoday": {
         "name": "今日能量"
       },
+      "etodayin": {
+        "name": "今日电网输入电量"
+      },
       "efpv": {
         "name": "今日PV发电量"
       },
@@ -222,6 +422,15 @@
       },
       "ph3loadp": {
         "name": "第三相负载"
+      },
+      "ph1loadv": {
+        "name": "第一相负载电压"
+      },
+      "ph2loadv": {
+        "name": "第二相负载电压"
+      },
+      "ph3loadv": {
+        "name": "第三相负载电压"
       },
       "pv1v": {
         "name": "PV1 电压"
@@ -295,7 +504,8 @@
           "optimizer": "优化器",
           "meter": "电表",
           "battery": "电池",
-          "ac_battery": "交流电池"
+          "ac_battery": "交流电池",
+          "all_in_one": "一体机"
         }
       },
       "ratedpower": {
@@ -375,6 +585,76 @@
           "1": "开机"
         }
       },
+      "meteronline": {
+        "name": "电表在线"
+      },
+      "gridmode": {
+        "name": "电网模式",
+        "state": {
+          "0": "离网",
+          "1": "并网"
+        }
+      },
+      "runcommand": {
+        "name": "运行命令",
+        "state": {
+          "0": "停止",
+          "1": "启动"
+        }
+      },
+      "currentoperatingmode": {
+        "name": "运行模式",
+        "state": {
+          "1": "自发自用",
+          "2": "备电（绿色）",
+          "3": "备电（电网）",
+          "4": "馈网",
+          "5": "离网模式",
+          "6": "电池SOC校准模式",
+          "7": "电池强制充电模式",
+          "11": "VPP",
+          "12": "VPP（离网）",
+          "13": "VPP（待机）",
+          "14": "VPP（充电）",
+          "15": "VPP（放电）",
+          "16": "VPP（自发自用，优先上网）",
+          "17": "VPP（备电强制充电）",
+          "18": "VPP（自发自用，优先充电）",
+          "31": "自发自用（削峰）",
+          "32": "备电（削峰）"
+        }
+      },
+      "vppmode": {
+        "name": "VPP 模式",
+        "state": {
+          "off": "关闭",
+          "0": "VPP（待机）",
+          "1": "VPP（充电）",
+          "2": "VPP（放电）",
+          "3": "VPP（自发自用，优先上网）"
+        }
+      },
+      "insulationresistance": {
+        "name": "绝缘电阻"
+      },
+      "leakagecurrent": {
+        "name": "漏电流"
+      },
+      "selfteststatus": {
+        "name": "自检状态",
+        "state": {
+          "0": "待机",
+          "1": "自检中（1）",
+          "2": "自检中（2）",
+          "3": "自检中（3）",
+          "4": "自检中（4）",
+          "5": "自检中（5）",
+          "6": "自检中（6）",
+          "7": "自检中（7）",
+          "8": "自检中（8）",
+          "9": "自检完成"
+        }
+      },
       "pvpower": {
         "name": "光伏总功率"
       },
@@ -386,6 +666,15 @@
       },
       "dcsidetemper": {
         "name": "直流侧温度"
+      },
+      "ambienttemper": {
+        "name": "环境温度"
+      },
+      "boosttemper": {
+        "name": "升压温度"
+      },
+      "dsptemper": {
+        "name": "DSP温度"
       },
       "gridf": {
         "name": "并网频率"
@@ -407,6 +696,12 @@
       },
       "offgridp": {
         "name": "离网功率"
+      },
+      "offgridv": {
+        "name": "离网电压"
+      },
+      "offgridi": {
+        "name": "离网电流"
       },
       "offgridq": {
         "name": "离网无功功率"
@@ -435,44 +730,200 @@
       "batidm": {
         "name": "最大放电电流"
       },
-      "batcharge": {
-        "name": "日充电量"
+      "bmsstate": {
+        "name": "BMS状态"
       },
-      "batdischarge": {
-        "name": "日放电量"
+      "batoperatingstatus": {
+        "name": "电池运行状态",
+        "state": {
+          "0": "休眠",
+          "1": "充电",
+          "2": "放电",
+          "3": "待机"
+        }
       },
-      "totalechg": {
-        "name": "总充电量"
+      "batcapacityah": {
+        "name": "电池容量 (Ah)"
       },
-      "totaledchg": {
-        "name": "总放电量"
+      "batnominalcapacity": {
+        "name": "电池标称容量"
+      },
+      "llcbusvoltage": {
+        "name": "LLC母线电压"
+      },
+      "batchargev": {
+        "name": "电池充电电压"
+      },
+      "batchargei": {
+        "name": "电池充电电流"
+      },
+      "batchargep": {
+        "name": "电池充电功率"
+      },
+      "batdischargev": {
+        "name": "电池放电电压"
+      },
+      "batdischargei": {
+        "name": "电池放电电流"
+      },
+      "batdischargep": {
+        "name": "电池放电功率"
       },
       "ratedfrequency": {
         "name": "额定频率"
       },
       "last_sent_mode": {
-        "name": "Last Sent Mode"
+        "name": "最后发送的模式"
       },
       "em_current_decision": {
-        "name": "EM Decision"
+        "name": "EM 决策"
       },
       "em_last_action": {
-        "name": "EM Last Action"
+        "name": "EM 最后动作"
       },
       "em_battery_energy_available": {
-        "name": "Battery Energy Available"
+        "name": "可用电池能量"
       },
       "em_hours_until_sunrise": {
-        "name": "Hours Until Sunrise"
+        "name": "距日出小时数"
       },
       "em_hours_until_sunset": {
-        "name": "Hours Until Sunset"
+        "name": "距日落小时数"
       },
       "em_p1_average": {
-        "name": "P1 Average Power"
+        "name": "P1 平均功率"
       },
       "em_status": {
-        "name": "EM Status"
+        "name": "EM 状态"
+      },
+      "realtime_subscription_status": {
+        "name": "实时订阅状态",
+        "state": {
+          "active": "活动",
+          "inactive": "非活动",
+          "error": "错误"
+        }
+      },
+      "battmp": {
+        "name": "电池温度"
+      },
+      "batp": {
+        "name": "电池功率 (Raw)"
+      },
+      "totalent": {
+        "name": "电网总输入电量"
+      },
+      "totalept": {
+        "name": "电网总输出电量"
+      },
+      "q": {
+        "name": "无功功率"
+      },
+      "micro_ac_power_total": {
+        "name": "微型逆变器总交流功率"
+      },
+      "micro_daily_yield_total": {
+        "name": "微型逆变器今日总发电量"
+      },
+      "bat_charge_today": {
+        "name": "今日电池充电量"
+      },
+      "bat_charge_week": {
+        "name": "本周电池充电量"
+      },
+      "bat_charge_month": {
+        "name": "本月电池充电量"
+      },
+      "bat_charge_year": {
+        "name": "今年电池充电量"
+      },
+      "bat_discharge_today": {
+        "name": "今日电池放电量"
+      },
+      "bat_discharge_week": {
+        "name": "本周电池放电量"
+      },
+      "bat_discharge_month": {
+        "name": "本月电池放电量"
+      },
+      "bat_discharge_year": {
+        "name": "今年电池放电量"
+      },
+      "grid_import_today": {
+        "name": "今日电网购电量"
+      },
+      "grid_export_today": {
+        "name": "今日电网售电量"
+      },
+      "home_load_today": {
+        "name": "今日家庭用电量"
+      },
+      "invsts_hybrid": {
+        "name": "逆变器状态",
+        "state": {
+          "0": "初始化",
+          "1": "待机",
+          "2": "直流侧启动",
+          "3": "自检启动",
+          "4": "自检等待",
+          "5": "逆变器运行",
+          "6": "稳态运行"
+        }
+      },
+      "invsts_halo": {
+        "name": "逆变器状态",
+        "state": {
+          "1": "待机",
+          "3": "自检",
+          "6": "运行中",
+          "7": "已停止"
+        }
+      },
+      "em_usable_surplus": {
+        "name": "可用余电"
+      },
+      "em_electricity_price": {
+        "name": "电价"
+      },
+      "em_feed_in_price": {
+        "name": "上网电价"
+      },
+      "em_price_advice": {
+        "name": "电价建议",
+        "state": {
+          "grid_charge": "从电网充电",
+          "hold": "保留电池",
+          "self_consume": "使用电池",
+          "export": "卖给电网"
+        }
+      },
+      "em_ai_plan": {
+        "name": "AI 计划",
+        "state": {
+          "waiting": "等待中",
+          "running": "规划中",
+          "ok": "计划就绪",
+          "failed": "失败",
+          "invalid": "已拒绝"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "AI 电池动作",
+        "state": {
+          "charge": "充电",
+          "discharge": "放电",
+          "hold": "保持",
+          "self_consume": "自用"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "AI 供暖动作",
+        "state": {
+          "off": "关闭",
+          "eco": "节能",
+          "normal": "正常",
+          "preheat": "预热"
+        }
       }
     },
     "number": {
@@ -485,62 +936,125 @@
       "micro_power_limit": {
         "name": "功率限制"
       },
+      "feed_in_power_limit": {
+        "name": "上网功率限制"
+      },
+      "vpp_min_soc": {
+        "name": "VPP最小SOC"
+      },
+      "force_charge_start_soc": {
+        "name": "强制充电起始SOC"
+      },
+      "force_charge_stop_soc": {
+        "name": "强制充电结束SOC"
+      },
+      "off_grid_min_soc": {
+        "name": "离网最小SOC"
+      },
+      "self_use_soc": {
+        "name": "自用备用SOC"
+      },
+      "discharge_min_soc": {
+        "name": "放电最小SOC"
+      },
+      "backup_soc": {
+        "name": "备用电源备用SOC"
+      },
+      "forced_charge_soc": {
+        "name": "强制充电SOC"
+      },
+      "feed_in_soc": {
+        "name": "上网SOC阈值"
+      },
+      "off_grid_soc": {
+        "name": "离网模式SOC阈值"
+      },
+      "feed_in_power": {
+        "name": "上网功率限制"
+      },
+      "max_charge_current": {
+        "name": "最大充电电流"
+      },
+      "max_discharge_current": {
+        "name": "最大放电电流"
+      },
       "soc_min": {
-        "name": "SOC Minimum"
+        "name": "SOC 最小值"
       },
       "soc_max": {
-        "name": "SOC Maximum"
+        "name": "SOC 最大值"
       },
       "soc_min_hysteresis_pct": {
-        "name": "SOC Min Hysteresis"
+        "name": "SOC 最小滞环"
       },
       "soc_max_hysteresis_pct": {
-        "name": "SOC Max Hysteresis"
+        "name": "SOC 最大滞环"
       },
       "em_high_load_threshold": {
-        "name": "High Load Threshold"
+        "name": "高负载阈值"
       },
       "em_max_charge_power": {
-        "name": "Max Charge Power"
+        "name": "最大充电功率"
       },
       "em_max_discharge_power": {
-        "name": "Max Discharge Power"
+        "name": "最大放电功率"
       },
       "em_min_solar_for_charge": {
-        "name": "Min Solar for Charge"
+        "name": "充电所需最小太阳能"
       },
       "em_mode_switch_cooldown": {
-        "name": "Mode Switch Cooldown"
+        "name": "模式切换冷却时间"
       },
       "em_power_change_threshold": {
-        "name": "Power Change Threshold"
+        "name": "功率变化阈值"
       },
       "em_power_adjust_cooldown": {
-        "name": "Power Adjust Cooldown"
+        "name": "功率调整冷却时间"
       },
       "em_night_buffer_pct": {
-        "name": "Night Buffer"
+        "name": "夜间缓冲"
       },
       "em_avg_night_consumption": {
-        "name": "Avg Night Consumption"
+        "name": "平均夜间消耗"
       },
       "em_charge_margin": {
-        "name": "Charge Margin"
+        "name": "充电裕度"
       },
       "em_charge_entry_threshold": {
-        "name": "Charge Entry Threshold"
+        "name": "充电启动阈值"
       },
       "em_charge_reentry_delay": {
-        "name": "Charge Re-entry Delay"
+        "name": "充电重新进入延迟"
       },
       "em_bottomout_cooldown": {
-        "name": "Bottom-out Cooldown"
+        "name": "触底冷却时间"
       },
       "em_max_grid_export": {
-        "name": "Max Grid Export"
+        "name": "最大电网输出"
       },
       "em_p1_smoothing_period": {
-        "name": "P1 Smoothing Period"
+        "name": "P1 平滑周期"
+      },
+      "em_surplus_on_threshold": {
+        "name": "余电开启阈值"
+      },
+      "em_surplus_off_threshold": {
+        "name": "余电关闭阈值"
+      },
+      "em_surplus_on_delay": {
+        "name": "余电开启延迟"
+      },
+      "em_surplus_off_delay": {
+        "name": "余电关闭延迟"
+      },
+      "em_surplus_battery_reserve": {
+        "name": "余电电池预留"
+      },
+      "em_ai_comfort": {
+        "name": "舒适与成本"
+      },
+      "em_ai_target_temperature": {
+        "name": "目标室内温度"
       }
     },
     "switch": {
@@ -550,20 +1064,35 @@
       "micro_power": {
         "name": "电源"
       },
+      "micro_ess_power": {
+        "name": "电源"
+      },
+      "anti_starvation": {
+        "name": "防过放保护"
+      },
       "em_grid_charge_allowed": {
-        "name": "Grid Charge Allowed"
+        "name": "允许电网充电"
       },
       "em_enabled": {
-        "name": "Energy Manager"
+        "name": "能源管理器"
       },
       "em_high_load_battery_assist": {
-        "name": "High Load Battery Assist"
+        "name": "高负载电池辅助"
       },
       "em_night_mode": {
-        "name": "Night Mode"
+        "name": "夜间模式"
       },
       "em_export_limiting": {
-        "name": "Export Limiting"
+        "name": "输出限制"
+      },
+      "dispatch": {
+        "name": "电池调度控制"
+      },
+      "em_ai_follow_plan": {
+        "name": "执行 AI 计划"
+      },
+      "em_ai_steer_heating": {
+        "name": "AI 控制供暖"
       }
     },
     "button": {
@@ -582,6 +1111,15 @@
       "mode_self_consume": {
         "name": "模式：自发自用"
       },
+      "work_mode_self_use": {
+        "name": "工作模式：自发自用"
+      },
+      "work_mode_grid_backup": {
+        "name": "工作模式：电网备电"
+      },
+      "work_mode_tou": {
+        "name": "工作模式：TOU 模式"
+      },
       "peak_shaving_close": {
         "name": "削峰填谷：关闭"
       },
@@ -597,9 +1135,95 @@
       "peak_shaving_hold": {
         "name": "削峰填谷：保持"
       },
+      "power_on": {
+        "name": "开机"
+      },
+      "power_off": {
+        "name": "关机"
+      },
+      "restart": {
+        "name": "重启"
+      },
       "clear_alarms": {
         "name": "清除活动告警"
+      },
+      "renew_realtime_subscription": {
+        "name": "续订推送订阅"
+      },
+      "refresh_settings": {
+        "name": "刷新设置"
+      },
+      "em_ai_replan": {
+        "name": "立即重新规划"
       }
+    }
+  },
+  "selector": {
+    "battery_mode": {
+      "options": {
+        "idle": "空闲",
+        "charge": "充电",
+        "discharge": "放电",
+        "self_consume": "自用"
+      }
+    }
+  },
+  "services": {
+    "cancel_subscription": {
+      "name": "取消订阅",
+      "description": "手动取消HYXI Cloud服务器上活动的或孤立的推送/告警订阅。",
+      "fields": {
+        "subscribe_code": {
+          "name": "订阅代码",
+          "description": "32 位订阅代码。Subscription Status 传感器的“subscriptions”属性会列出 HYXI 为你的 API 密钥保存的所有订阅，包括其代码和回调 URL。"
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "The HYXI Cloud entry whose API keys created the subscription. When omitted, the entry whose subscription list holds the code is used, or the only HYXI Cloud entry."
+        }
+      }
+    },
+    "set_battery_mode": {
+      "name": "设置电池模式",
+      "description": "向 HYXI 逆变器发送电池运行模式命令。需要为该条目启用“设备控制与保护”，并且在能源管理器正在管理目标逆变器时会被拒绝，除非设置了强制。",
+      "fields": {
+        "mode": {
+          "name": "模式",
+          "description": "要切换到的电池运行模式。"
+        },
+        "power": {
+          "name": "功率",
+          "description": "充电或放电功率（瓦）。空闲和自用时忽略。省略时使用逆变器的充电/放电功率数值，若从未设置则为 100 W。"
+        },
+        "force": {
+          "name": "强制",
+          "description": "即使能源管理器正在管理此逆变器也发送命令。能源管理器将在下一次决策时再次覆盖它。"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_loaded": {
+      "message": "The chosen entry is not a loaded HYXI Cloud entry."
+    },
+    "entry_is_modbus": {
+      "message": "The chosen entry is a Modbus entry; subscriptions belong to HYXI Cloud entries."
+    },
+    "entry_unknown_for_code": {
+      "message": "No HYXI Cloud entry is known to hold this subscription code. Choose the entry whose API keys created it."
+    },
+    "no_cloud_entry": {
+      "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    }
+  },
+  "issues": {
+    "cloud_battery_control": {
+      "title": "Battery control isn't available over the HYXI Cloud",
+      "description": "HYXI's cloud doesn't accept battery control commands sent with your own API keys, so the battery controls, battery protection and the Energy Manager are no longer offered for {entry}, and the options that turned them on have been switched off where nothing else uses them.\n\nTo control your battery, add a local Modbus (RS485) entry for the inverter. Microinverter power control stays available over the cloud."
+    },
+    "em_stale_data": {
+      "title": "Energy Manager paused: no fresh data",
+      "description": "The Energy Manager for {entry} hasn't received fresh data from the inverter for a while, so it has stopped making decisions and leaves the battery in its last mode rather than act on old readings.\n\nIt resumes on its own once data arrives again. If this persists, check the inverter's connection (the Modbus link, or HYXI's cloud)."
     }
   }
 }

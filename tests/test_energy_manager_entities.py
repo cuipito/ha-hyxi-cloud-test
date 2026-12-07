@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-_CONST_PATH = Path(__file__).parent / "../custom_components/hyxi_cloud/const.py"
+_CONST_PATH = Path(__file__).parent / "../custom_components/hyxi_cloud_dev/const.py"
 
 
 def _read_const() -> str:
@@ -45,7 +45,7 @@ def _parse_em_number_defs():
 
     Returns list of dicts with keys: key, unit, min_val, max_val, step, icon.
     """
-    path = Path(__file__).parent / "../custom_components/hyxi_cloud/number.py"
+    path = Path(__file__).parent / "../custom_components/hyxi_cloud_dev/number.py"
     content = path.read_text(encoding="utf-8")
 
     # Find the EM_NUMBER_DEFS list block
@@ -132,9 +132,12 @@ class TestEMConstants:
     def test_conf_keys_are_strings(self):
         """Config option keys should be non-empty strings."""
         conf_em_enabled, conf_em_inverter_sn, conf_em_p1_entity = _get_conf_keys()
-        assert isinstance(conf_em_enabled, str) and conf_em_enabled
-        assert isinstance(conf_em_inverter_sn, str) and conf_em_inverter_sn
-        assert isinstance(conf_em_p1_entity, str) and conf_em_p1_entity
+        assert isinstance(conf_em_enabled, str)
+        assert conf_em_enabled
+        assert isinstance(conf_em_inverter_sn, str)
+        assert conf_em_inverter_sn
+        assert isinstance(conf_em_p1_entity, str)
+        assert conf_em_p1_entity
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -195,7 +198,9 @@ class TestEMTranslationCoverage:
 
     @staticmethod
     def _load_strings():
-        path = Path(__file__).parent / "../custom_components/hyxi_cloud/strings.json"
+        path = (
+            Path(__file__).parent / "../custom_components/hyxi_cloud_dev/strings.json"
+        )
         with path.open(encoding="utf-8") as f:
             return json.load(f)
 

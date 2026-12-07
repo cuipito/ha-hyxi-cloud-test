@@ -208,7 +208,7 @@ class FakeEngine:
         pass
 
     # ── Decision logic — 1:1 copy from engine.py ────────────────────────
-    # Keep in sync with custom_components/hyxi_cloud/engine.py
+    # Keep in sync with custom_components/hyxi_cloud_dev/engine.py
 
     async def _make_decision(self) -> None:
         solar = self._get_solar()
@@ -825,3 +825,114 @@ class TestChargeBottomout:
         await run_decision(engine)
         assert engine._last_decision == "solar_self_consume"
         assert engine.mode_calls[0][0] == "self_consume"
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# HA State Utilities
+# ═══════════════════════════════════════════════════════════════════════
+
+
+class TestHAStateUtilities:
+    """Test helper functions that read from HA state."""
+
+    def test_get_ha_state_float(self):
+        """Test getting float from HA state handles valid, invalid and missing states."""
+        from unittest.mock import MagicMock
+
+        from custom_components.hyxi_cloud_dev.engine import EnergyManagerEngine
+
+        # We need to mock HA just enough to test the float getter
+        hass_mock = MagicMock()
+
+        def mock_get(entity_id):
+            if entity_id == "sensor.valid":
+                state = MagicMock()
+                state.state = "42.5"
+                return state
+            if entity_id == "sensor.invalid":
+                state = MagicMock()
+                state.state = "not_a_float"
+                return state
+            if entity_id == "sensor.unknown":
+                state = MagicMock()
+                state.state = "unknown"
+                return state
+            if entity_id == "sensor.unavailable":
+                state = MagicMock()
+                state.state = "unavailable"
+                return state
+            return None
+
+        hass_mock.states.get = mock_get
+
+        # Create minimal engine instance without triggering __init__ logic
+        engine = object.__new__(EnergyManagerEngine)
+        engine._hass = hass_mock
+
+        # Test valid float string
+        assert engine._get_ha_state_float("sensor.valid") == 42.5
+        assert engine._get_ha_state_float("sensor.valid", default=10.0) == 42.5
+
+        # Test invalid float string (testing the except block)
+        assert engine._get_ha_state_float("sensor.invalid") == 0.0
+        assert engine._get_ha_state_float("sensor.invalid", default=10.0) == 10.0
+
+        # Test HA specific missing states
+        assert engine._get_ha_state_float("sensor.unknown") == 0.0
+        assert engine._get_ha_state_float("sensor.unavailable") == 0.0
+
+        # Test completely missing entity
+        assert engine._get_ha_state_float("sensor.missing") == 0.0
+        assert engine._get_ha_state_float("sensor.missing", default=5.0) == 5.0
+
+        # Test None entity_id
+        assert engine._get_ha_state_float(None) == 0.0
+        assert engine._get_ha_state_float(None, default=7.0) == 7.0
+
+
+class TestHasPeakShaving:
+    """Test Peak Shaving detection logic."""
+
+    def test_has_peak_shaving(self):
+        """Test _has_peak_shaving logic."""
+        from unittest.mock import MagicMock
+
+        from custom_components.hyxi_cloud_dev.engine import EnergyManagerEngine
+
+        # Create minimal engine instance without triggering __init__ logic
+        engine = object.__new__(EnergyManagerEngine)
+        engine._sn = "test_sn"
+        engine._coordinator = MagicMock()
+
+        # 1. Test missing coordinator data
+        engine._coordinator.data = None
+        assert engine._has_peak_shaving() is False
+
+        # 2. Test missing device data for the specific SN
+        engine._coordinator.data = {"other_sn": {}}
+        assert engine._has_peak_shaving() is False
+
+        # 3. Test valid single phase hybrid inverter
+        # "1" normalizes to hybrid_inverter according to const.py
+        engine._coordinator.data = {
+            "test_sn": {
+                "deviceCode": "1",
+                "model": "H5K-LS",  # -LS detects as single_phase
+            }
+        }
+        assert engine._has_peak_shaving() is True
+
+        # 4. Test valid single phase all-in-one inverter
+        engine._coordinator.data["test_sn"]["deviceCode"] = "ALL_IN_ONE"
+        assert engine._has_peak_shaving() is True
+
+        # 5. Test valid phase but wrong device type
+        engine._coordinator.data["test_sn"]["deviceCode"] = "MICRO_INVERTER"
+        assert engine._has_peak_shaving() is False
+
+        # 6. Test valid device type but wrong phase (three-phase)
+        engine._coordinator.data["test_sn"]["deviceCode"] = "1"
+        engine._coordinator.data["test_sn"]["model"] = (
+            "H10K-HT"  # -HT detects as three_phase
+        )
+        assert engine._has_peak_shaving() is False

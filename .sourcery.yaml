@@ -1,0 +1,9 @@
+version: '1'
+
+rule_settings:
+  enable:
+    - default
+  disable:
+    # Disable any default rules that try to group or modify exception syntax
+    # to prevent conflicts with your custom hook and PEP 758.
+    - catch-multiple-exceptions

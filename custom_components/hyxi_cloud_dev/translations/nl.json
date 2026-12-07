@@ -2,75 +2,279 @@
   "config": {
     "step": {
       "user": {
-        "title": "Verbinden met HYXI Cloud",
-        "description": "Voer uw **Developer API-gegevens (AK/SK)** in. U kunt deze genereren op het [HYXIPOWER Developer Platform]({link}).\n\n**Opmerking:** Dit vereist een apart ontwikkelaarsaccount. Als uw e-mailadres voor ontwikkelaars afwijkt van uw app-e-mailadres, moet u eerst uw installatie vanuit de app **delen** met het e-mailadres voor ontwikkelaars.",
+        "title": "Hoe moet Home Assistant uw HYXI-systeem bereiken?",
+        "description": "**HYXI Cloud** werkt overal en dekt elk apparaat in uw account, maar is afhankelijk van de HYXI-servers en uw internetverbinding.\n\n**Lokale Modbus** communiceert rechtstreeks met één omvormer via RS485. Het vereist bekabeling en een adapter, maar bevraagt veel sneller, blijft werken zonder internet en kan apparaten aansturen die de cloud-API weigert.",
         "data": {
-          "access_key": "Access Key (AK)",
-          "secret_key": "Secret Key (SK)"
+          "transport": "Verbindingsmethode"
         }
       },
       "reauth_confirm": {
         "title": "HYXI Cloud opnieuw verifiëren",
-        "description": "Uw Access Key of Secret Key is niet meer geldig. Voer uw nieuwe inloggegevens in om de zonnemonitoring te hervatten. U kunt deze vinden op het [HYXIPOWER Developer Platform]({link}).",
+        "description": "Uw Access Key of Secret Key is niet meer geldig. Voer uw nieuwe inloggegevens in om de zonnemonitoring te hervatten. U kunt deze vinden op het [HYXIPOWER Developer Platform]({link}). Als uw account naar een andere serverregio is verplaatst, kunt u dit hieronder corrigeren.",
         "data": {
-          "access_key": "Access Key (AK)",
-          "secret_key": "Secret Key (SK)"
+          "access_key": "Toegangssleutel (AK)",
+          "secret_key": "Geheime Sleutel (SK)",
+          "region": "Serverregio"
+        }
+      },
+      "cloud": {
+        "title": "Verbinden met HYXI Cloud",
+        "description": "Voer uw **Developer API-gegevens (AK/SK)** in. U kunt deze genereren op het [HYXIPOWER Developer Platform]({link}).\n\n**Opmerking:** Dit vereist een apart ontwikkelaarsaccount. Als uw e-mailadres voor ontwikkelaars afwijkt van uw app-e-mailadres, moet u eerst uw installatie vanuit de app **delen** met het e-mailadres voor ontwikkelaars.",
+        "data": {
+          "access_key": "Toegangssleutel (AK)",
+          "secret_key": "Geheime Sleutel (SK)",
+          "region": "Serverregio",
+          "enable_realtime_push": "Realtime webhook-push inschakelen"
+        },
+        "data_description": {
+          "enable_realtime_push": "Als dit aan staat, stuurt HYXI live gegevens en alarmen naar Home Assistant zodra ze optreden. Daarvoor is een openbare HTTPS-URL nodig die de HYXI-cloud kan bereiken; de volgende pagina vraagt welke. Standaard uit; de push-frequentie kun je later in de opties instellen."
+        }
+      },
+      "cloud_push": {
+        "title": "Callback-URL voor push",
+        "description": "De HYXI-cloud stuurt pushgegevens naar een openbaar HTTPS-adres van Home Assistant. Laat het veld leeg om Home Assistant Cloud of de externe URL van Home Assistant te gebruiken (Instellingen → Systeem → Netwerk), of vul je eigen URL in.",
+        "data": {
+          "realtime_push_url": "Aangepaste Callback-URL (optioneel, dynamische standaardwaarde)"
+        },
+        "data_description": {
+          "realtime_push_url": "Optioneel. Een openbaar HTTPS-adres waar de HYXI-cloud pushgegevens naartoe stuurt, als dat niet Home Assistant Cloud of de externe URL van Home Assistant is. Vul alleen de basis-URL in; het webhook-pad wordt automatisch toegevoegd."
+        }
+      },
+      "modbus": {
+        "title": "Hoe is de RS485-bus aangesloten?",
+        "description": "Kies hoe Home Assistant de RS485-aansluitingen van de omvormer bereikt.\n\nEen **Modbus TCP-gateway** bevindt zich dicht bij de omvormer en is bereikbaar via uw netwerk. Een **seriële poort** is een USB-RS485-adapter die is aangesloten op de machine waarop Home Assistant draait.",
+        "data": {
+          "modbus_type": "Verbindingstype"
+        }
+      },
+      "modbus_tcp": {
+        "title": "Modbus TCP-gateway",
+        "description": "Voer het adres van de RS485-naar-Ethernet-gateway in.\n\nHet **slave-adres** is de Modbus-ID van de omvormer, standaard 1 tenzij u dit heeft gewijzigd. Als meerdere apparaten de bus delen, heeft elk apparaat een eigen adres nodig.",
+        "data": {
+          "modbus_host": "Gateway-host of IP-adres",
+          "modbus_port": "Poort",
+          "modbus_unit": "Slave-adres"
+        }
+      },
+      "modbus_serial": {
+        "title": "Seriële poort",
+        "description": "Voer het seriële apparaat voor uw USB-RS485-adapter in, bijvoorbeeld `/dev/ttyUSB0`.\n\nBehoud de fabrieksbaudrate tenzij u deze op de omvormer heeft gewijzigd. Het **slave-adres** is de Modbus-ID van de omvormer, standaard 1.",
+        "data": {
+          "modbus_device": "Serieel apparaat",
+          "modbus_baudrate": "Baudrate",
+          "modbus_unit": "Slave-adres"
+        }
+      },
+      "reconfigure": {
+        "title": "Hoe is de RS485-bus aangesloten?",
+        "description": "Wijzig het verbindingstype als u bent overgestapt tussen een netwerkgateway en een USB-adapter, of behoud het huidige type om door te gaan.",
+        "data": {
+          "modbus_type": "Verbindingstype"
+        }
+      },
+      "reconfigure_tcp": {
+        "title": "Modbus TCP-gateway",
+        "description": "Werk de gegevens van de RS485-naar-Ethernet-gateway bij. De verbinding wordt opnieuw getest en het apparaat opnieuw geïdentificeerd voordat het wordt opgeslagen.",
+        "data": {
+          "modbus_host": "Gateway-host of IP-adres",
+          "modbus_port": "Poort",
+          "modbus_unit": "Slave-adres"
+        }
+      },
+      "reconfigure_serial": {
+        "title": "Seriële poort",
+        "description": "Werk de gegevens van uw USB-RS485-adapter bij. De verbinding wordt opnieuw getest en het apparaat opnieuw geïdentificeerd voordat het wordt opgeslagen.",
+        "data": {
+          "modbus_device": "Serieel apparaat",
+          "modbus_baudrate": "Baudrate",
+          "modbus_unit": "Slave-adres"
         }
       }
     },
     "error": {
       "cannot_connect": "Kan geen verbinding maken met de HYXI servers",
       "invalid_auth": "Ongeldige Access Key of Secret Key",
+      "vpp_keys": "Dit zijn API-sleutels met VPP-autorisatie. Deze integratie heeft sleutels met gebruikers- of installatie-autorisatie nodig: maak die aan in je eigen ontwikkelaarsaccount op open.hyxicloud.com.",
       "unknown": "Er is een onverwachte fout opgetreden",
-      "no_devices": "Geen installaties of apparaten gevonden. Als je ontwikkelaars-e-mailadres verschilt van je app-e-mailadres, moet je eerst je installatie vanuit de app delen met het ontwikkelaars-e-mailadres."
+      "no_devices": "Geen installaties of apparaten gevonden. Als je ontwikkelaars-e-mailadres verschilt van je app-e-mailadres, moet je eerst je installatie vanuit de app delen met het ontwikkelaars-e-mailadres.",
+      "no_device": "Niets antwoordde op de bus. Controleer de bekabeling, het slave-adres en de baudrate.",
+      "gateway_unreachable": "Kan geen verbinding maken met de gateway. Controleer het host-adres en de poort, en of deze is ingeschakeld en bereikbaar op uw netwerk.",
+      "modbus_unavailable": "Modbus-ondersteuning is niet geïnstalleerd. Start Home Assistant opnieuw en probeer het opnieuw.",
+      "unidentified_family": "Een apparaat heeft geantwoord, maar kon niet worden bevestigd als een ondersteunde HALO- of hybride omvormer. Controleer het slave-adres, of dat dit een ondersteund model is.",
+      "no_public_url": "Push heeft een openbare HTTPS-URL nodig die de HYXI-cloud kan bereiken. Stel Home Assistant Cloud of een externe HTTPS-URL in (Instellingen → Systeem → Netwerk), of vul een eigen URL in die met https:// begint."
     },
     "abort": {
       "already_configured": "Dit HYXI account is al geconfigureerd.",
-      "reauth_successful": "Herauthenticatie was succesvol"
+      "reauth_successful": "Herauthenticatie was succesvol",
+      "reconfigure_successful": "De Modbus-verbinding is succesvol bijgewerkt."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "HYXI Systeemconfiguratie",
-        "description": "Pas aan hoe uw integratie communiceert met de HYXI Cloud.\n\n---",
+        "description": "Pas aan hoe uw integratie communiceert met HYXI.",
         "data": {
           "update_interval": "Update-interval (1-60 minuten, Standaard: 5)",
+          "update_interval_modbus": "Update-interval (1-60 seconden, Standaard: 15)",
           "back_discovery": "Ontdekking via alarmen inschakelen (Geavanceerd)",
           "enable_battery_control": "Apparaatcontrole en -bescherming inschakelen",
-          "enable_energy_manager": "Enable Energy Manager Standalone (Beta)",
-          "rt_enabled": "Enable Real-Time Push (Beta)"
-        }
-      },
-      "real_time_push": {
-        "title": "Real-Time Push",
-        "description": "Configure webhook-based real-time data delivery from the HYXI Cloud. Requires a publicly accessible URL.",
-        "data": {
-          "rt_url_mode": "URL Mode",
-          "rt_external_url": "External URL (for Manual mode)",
-          "rt_push_rate_ms": "Push Interval (ms)"
+          "enable_energy_manager": "Energiebeheer Standalone inschakelen (Beta)",
+          "enable_realtime_push": "Realtime webhook-push inschakelen",
+          "realtime_push_rate": "Push-updatefrequentie (milliseconden, bereik: 5000-3600000)",
+          "realtime_push_url": "Aangepaste Callback-URL (optioneel, dynamische standaardwaarde)"
+        },
+        "data_description": {
+          "enable_battery_control": "Schakel dit voorzichtig in als uw omvormer al wordt beheerd door uw energieleverancier of is aangemeld voor een Virtual Power Plant (VPP)-programma. Het verzenden van commando's terwijl uw leverancier de controle heeft, kan in strijd zijn met hun dispatch-schema."
         }
       },
       "energy_manager": {
-        "title": "Energy Manager",
-        "description": "Configure the Energy Manager to optimize battery usage based on solar production, grid meter, and forecast data.",
+        "title": "Energiebeheer",
+        "description": "Configureer Energiebeheer om het batterijgebruik te optimaliseren op basis van zonne-energieproductie, netmeter en voorspellingsgegevens. Een AC-gekoppelde batterij zoals een HALO heeft geen eigen zonne-invoer: voeg hieronder de vermogenssensoren van je zonne-omvormers toe, anders kan Energiebeheer hem niet met zonne-energie laden. Als je batterij zijn capaciteit niet doorgeeft (zoals een AC-gekoppelde HALO), schakel dan hieronder het overschrijven van de batterijcapaciteit in.",
         "data": {
-          "em_p1_entity": "P1 Smart Meter (power sensor)",
-          "em_forecast_entity": "Solar Forecast Remaining Today (optional)",
-          "em_forecast_power_entity": "Solar Forecast Current Power (optional)",
-          "em_inverter_sn": "Inverter to Control",
-          "em_battery_capacity_override": "Override Battery Capacity",
-          "em_battery_capacity_wh": "Battery Capacity (Wh)",
-          "em_loop_interval": "Decision Loop Interval (seconds)",
-          "em_dry_run": "Dry-Run Mode (no API calls)"
+          "em_p1_entity": "P1 Slimme Meter (vermogenssensor)",
+          "em_extra_pv_entities": "Vermogen Zonne-omvormers (niet dit apparaat)",
+          "em_big_load_entities": "Vermogen Grote Verbruikers (laadpaal, warmtepomp)",
+          "em_forecast_entity": "Zonneprognose Resterend Vandaag (optioneel)",
+          "em_inverter_sn": "Te Besturen Omvormer",
+          "em_battery_capacity_override": "Batterijcapaciteit Overschrijven",
+          "em_battery_capacity_wh": "Batterijcapaciteit (Wh)",
+          "em_loop_interval": "Beslislusinterval (seconden)",
+          "em_dry_run": "Testmodus (geen API-aanroepen)",
+          "em_tariff_supplier": "Energieleverancier (dynamische prijzen)",
+          "em_ai_enabled": "AI-energieplanner (optioneel)"
+        },
+        "data_description": {
+          "em_extra_pv_entities": "Vermogenssensoren van zonne-omvormers die dit apparaat niet meet, zoals een SolarEdge. Hun opbrengst wordt opgeteld bij de eigen PV van dit apparaat wanneer Energiebeheer beslist of de batterij met zonne-energie wordt geladen. Gebruik sensoren die om de paar seconden bijwerken.",
+          "em_big_load_entities": "Vermogenssensoren van grote verbruikers zoals een laadpaal of een warmtepomp. Energiebeheer ontlaadt de batterij niet in deze verbruikers: zolang er een draait en de zon die niet dekt, dekt de batterij alleen de rest van het huis, en batterijondersteuning bij hoge belasting laat ze buiten beschouwing. Gebruik sensoren die om de paar seconden bijwerken.",
+          "em_tariff_supplier": "Kies je leverancier zodat de Energy Manager je dynamische stroomprijzen kan lezen. Laat \"No dynamic prices\" staan bij een vast contract.",
+          "em_ai_enabled": "Laat een AI-model de batterij, warmtepomp en grote verbruikers plannen op basis van prijzen, zonneverwachting en temperaturen. De gegevens gaan naar het model dat je hierna kiest."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Prijsbron voor {supplier}",
+        "description": "Waar moet de Energy Manager de prijzen van {supplier} lezen? Deze integraties publiceren ze:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Prijssensor van een geïnstalleerde integratie (aanbevolen)",
+          "em_tariff_enever": "Enever-prijsfeed (gratis Enever-token)",
+          "em_tariff_day_ahead": "Day-aheadmarktprijs van EnergyZero (geen sleutel) plus je eigen kosten",
+          "em_tariff_entsoe": "Day-aheadmarktprijs van ENTSO-E (security token) plus je eigen kosten"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Prijssensor",
+        "description": "⚠️ Installeer en configureer eerst de integratie en kies daarna hier de sensor met de actuele stroomprijs. Voor {supplier}:\n{integrations}\n\nDe Energy Manager leest de prijslijst uit de attributen van de sensor, of vraagt hem op bij de integratie als die een prijsactie heeft.",
+        "data": {
+          "em_tariff_price_entity": "Stroomprijssensor"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever-prijsfeed",
+        "description": "Enever publiceert de all-in prijzen van {supplier} en de meeste andere Nederlandse leveranciers. Vraag een gratis token aan op enever.nl (Prijzenfeeds). Het gratis token geeft 250 aanvragen per maand; de Energy Manager gebruikt er ongeveer drie per dag.",
+        "data": {
+          "em_tariff_api_key": "API-token"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E day-aheadprijzen",
+        "description": "Day-aheadprijzen voor elke Europese biedzone. Registreer je op transparency.entsoe.eu en vraag API-toegang aan voor een security token. Vul op de volgende pagina de kosten van je leverancier in.",
+        "data": {
+          "em_tariff_api_key": "Security token",
+          "em_tariff_area": "Biedzone (EIC-code)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Prijzen en batterijhandel",
+        "description": "Je prijs is (bronprijs + opslag + energiebelasting) × (1 + btw). Laat deze op 0 als de bron al all-in prijzen geeft, zoals leveranciersintegraties en Enever doen. De terugleverprijs is de bronprijs plus de terugleveraanpassing, tenzij je een terugleverprijssensor kiest.",
+        "data": {
+          "em_tariff_markup": "Opslag leverancier",
+          "em_tariff_energy_tax": "Energiebelasting",
+          "em_tariff_vat_pct": "Btw",
+          "em_tariff_feed_in_adjust": "Terugleveraanpassing",
+          "em_tariff_feed_in_entity": "Terugleverprijssensor (optioneel)",
+          "em_tariff_efficiency_pct": "Rendement batterij (heen en terug)",
+          "em_tariff_wear_cost": "Slijtagekosten batterij",
+          "em_tariff_grid_charge": "Laden van het net in goedkope uren toestaan",
+          "em_tariff_export": "Verkopen van batterij-energie aan het net toestaan"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Standaard uit. Als dit aan staat, kan het prijsadvies de batterij in de goedkoopste uren van het net laden als er duurdere uren volgen die de verliezen en slijtage terugverdienen.",
+          "em_tariff_export": "Standaard uit. Als dit aan staat, kan het prijsadvies batterij-energie verkopen als de terugleverprijs hoger is dan wat het kost om die energie terug te laden."
+        }
+      },
+      "em_ai_backend": {
+        "title": "AI-model",
+        "description": "Hoe bereikt de Energy Manager het model? AI-taken gebruiken de AI-integraties die in Home Assistant zijn ingesteld (OpenAI, Google Gemini, Anthropic Claude, Ollama en andere). Gebruik een OpenAI-compatibel endpoint voor een lokale llama.cpp-, LM Studio- of vLLM-server.",
+        "menu_options": {
+          "em_ai_ai_task": "AI-taak van een Home Assistant AI-integratie (aanbevolen)",
+          "em_ai_openai": "OpenAI-compatibel endpoint (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "AI-taak",
+        "description": "Kies de AI-taakentiteit, of laat leeg voor de standaard uit Instellingen > Systeem > AI.",
+        "data": {
+          "em_ai_task_entity": "AI-taakentiteit (optioneel)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI-compatibel endpoint",
+        "description": "De basis-URL van de server, bijvoorbeeld http://192.168.1.10:8080/v1 voor llama.cpp of http://192.168.1.10:11434/v1 voor Ollama.",
+        "data": {
+          "em_ai_url": "Basis-URL",
+          "em_ai_model": "Model",
+          "em_ai_api_key": "API-sleutel (optioneel)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Gegevens voor de planner",
+        "description": "Hoe vaak en hoe ver vooruit er gepland wordt, en waar het plan rekening mee houdt. Prijzen komen van de dynamische prijzen die je eerder hebt ingesteld.",
+        "data": {
+          "em_ai_interval_min": "Plan elke",
+          "em_ai_horizon_h": "Plan vooruit",
+          "em_ai_solar_forecast_entity": "Sensor zonneverwachting (optioneel)",
+          "em_ai_weather_entity": "Weersverwachting (optioneel)",
+          "em_ai_outdoor_temp_entity": "Sensor buitentemperatuur (optioneel)",
+          "em_ai_load_entities": "Grote verbruikers (optioneel)",
+          "em_ai_import_limit_w": "Maximale netafname tijdens laden (optioneel)",
+          "em_ai_notes": "Notities voor de AI (optioneel)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "Een sensor met een verwachting per uur in zijn attributen, zoals de verwachting voor vandaag van Solcast.",
+          "em_ai_load_entities": "Sensoren of schakelaars van verbruikers zoals een laadpaal, droger of oven. Het plan stelt voor wanneer ze aan moeten.",
+          "em_ai_import_limit_w": "Laden van het net blijft onder deze afname, bijvoorbeeld je hoofdzekering. Leeg: alleen het laadvermogen begrenst.",
+          "em_ai_notes": "Alles wat het model moet weten, zoals: de auto moet om 07:00 geladen zijn."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Warmtepomp",
+        "description": "Alleen als een warmtepomp het huis verwarmt; laat de thermostaat anders leeg.",
+        "data": {
+          "em_ai_climate_entity": "Thermostaat van de warmtepomp (optioneel)",
+          "em_ai_indoor_temp_entity": "Sensor binnentemperatuur (optioneel)",
+          "em_ai_heat_pump_power_entity": "Vermogenssensor warmtepomp (optioneel)",
+          "em_ai_heat_pump_cop_entity": "COP-sensor warmtepomp (optioneel)",
+          "em_ai_heat_pump_rated_w": "Nominaal vermogen warmtepomp (optioneel)",
+          "em_ai_preheat_offset": "Voorverwarmmarge",
+          "em_ai_min_temp": "Minimale binnentemperatuur"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "Hoeveel boven het doel het plan mag voorverwarmen, en eronder in eco-uren.",
+          "em_ai_min_temp": "Het huis koelt nooit verder af dan dit. Bij comfort 10 blijft het op het doel."
         }
       }
+    },
+    "error": {
+      "no_public_url": "Push heeft een openbare HTTPS-URL nodig die de HYXI-cloud kan bereiken. Stel Home Assistant Cloud of een externe HTTPS-URL in (Instellingen → Systeem → Netwerk), of vul een eigen URL in die met https:// begint.",
+      "price_entity_missing": "Die sensor bestaat niet. Installeer en configureer eerst de prijsintegratie en kies daarna de sensor.",
+      "api_key_required": "Vul het token in.",
+      "invalid_url": "Vul een URL in die begint met http:// of https://."
     }
   },
   "entity": {
     "binary_sensor": {
       "connectivity": {
-        "name": "Cloud Status"
+        "name": "Verbindingsstatus"
       },
       "device_alarm": {
         "name": "Actieve Problemen",
@@ -79,18 +283,21 @@
           "on": "Probleem"
         }
       },
-"vpp_active": {
-        "name": "VPP Control Active",
-        "state": {
-          "off": "Normal Operation",
-          "on": "VPP Dispatch Active"
-        }
-      },
       "em_night_mode_active": {
-        "name": "Night Mode"
+        "name": "Nachtmodus"
       },
       "em_high_load_detected": {
-        "name": "High Load Detected"
+        "name": "Hoge Belasting Gedetecteerd"
+      },
+      "work_mode": {
+        "name": "Werkmodus",
+        "state": {
+          "off": "Standby",
+          "on": "Actief"
+        }
+      },
+      "em_surplus_available": {
+        "name": "Overschot beschikbaar"
       }
     },
     "sensor": {
@@ -102,30 +309,6 @@
       },
       "ppv": {
         "name": "Zonne-energie"
-      },
-      "duisoc": {
-        "name": "Batterij SOC"
-      },
-      "cuvolt": {
-        "name": "Batterijspanning"
-      },
-      "cucurr": {
-        "name": "Batterijstroom"
-      },
-      "cupower": {
-        "name": "Batterijvermogen (EMS)"
-      },
-      "cusoh": {
-        "name": "Batterij SOH"
-      },
-      "cuavgcelltemp": {
-        "name": "Gemiddelde Batterijtemperatuur"
-      },
-      "duichargetoday": {
-        "name": "Dagelijks Laden"
-      },
-      "duiunchargetoday": {
-        "name": "Dagelijks Ontladen"
       },
       "home_load": {
         "name": "Huisverbruik"
@@ -144,6 +327,12 @@
       },
       "totale": {
         "name": "Totale Energieopbrengst"
+      },
+      "totaleb": {
+        "name": "Totale Energieopbrengst B"
+      },
+      "totalec": {
+        "name": "Totale Energieopbrengst C"
       },
       "bat_charge_total": {
         "name": "Totaal Batterij Opgeladen"
@@ -165,6 +354,14 @@
       },
       "integration_last_updated": {
         "name": "Integratie Laatst Bijgewerkt"
+      },
+      "modbus_connection_type": {
+        "name": "Verbindingstype",
+        "state": {
+          "tcp_rtu": "TCP-gateway (RTU passthrough)",
+          "tcp_socket": "TCP-gateway (native Modbus-TCP)",
+          "serial": "USB-serieel"
+        }
       },
       "batcap": {
         "name": "Batterijcapaciteit"
@@ -211,6 +408,9 @@
       "etoday": {
         "name": "Energie Vandaag"
       },
+      "etodayin": {
+        "name": "Netimport-energie Vandaag"
+      },
       "efpv": {
         "name": "PV-opbrengst Vandaag"
       },
@@ -222,6 +422,15 @@
       },
       "ph3loadp": {
         "name": "Fase 3 Belasting"
+      },
+      "ph1loadv": {
+        "name": "Fase 1 Belastingsspanning"
+      },
+      "ph2loadv": {
+        "name": "Fase 2 Belastingsspanning"
+      },
+      "ph3loadv": {
+        "name": "Fase 3 Belastingsspanning"
       },
       "pv1v": {
         "name": "PV1 Spanning"
@@ -295,7 +504,8 @@
           "optimizer": "Optimalisator",
           "meter": "Meter",
           "battery": "Batterij",
-          "ac_battery": "AC-batterij"
+          "ac_battery": "AC-batterij",
+          "all_in_one": "All-in-One"
         }
       },
       "ratedpower": {
@@ -357,8 +567,8 @@
       "gridsts": {
         "name": "Netstatus",
         "state": {
-          "0": "Off-Grid",
-          "1": "On-Grid"
+          "0": "Buiten het Net",
+          "1": "Aan het Net"
         }
       },
       "devicegridconn": {
@@ -375,6 +585,76 @@
           "1": "Inschakelen"
         }
       },
+      "meteronline": {
+        "name": "Meter online"
+      },
+      "gridmode": {
+        "name": "Netmodus",
+        "state": {
+          "0": "Off-grid",
+          "1": "Netverbinding"
+        }
+      },
+      "runcommand": {
+        "name": "Startopdracht",
+        "state": {
+          "0": "Stop",
+          "1": "Start"
+        }
+      },
+      "currentoperatingmode": {
+        "name": "Bedrijfsmodus",
+        "state": {
+          "1": "Zelfverbruik",
+          "2": "Back-up (groen)",
+          "3": "Back-up (net)",
+          "4": "Teruglevering",
+          "5": "Off-grid-modus",
+          "6": "Accu SOC-kalibratiemodus",
+          "7": "Accu geforceerd laadmodus",
+          "11": "VPP",
+          "12": "VPP (off-grid)",
+          "13": "VPP (inactief)",
+          "14": "VPP (laden)",
+          "15": "VPP (ontladen)",
+          "16": "VPP (zelfverbruik, eerst teruglevering)",
+          "17": "VPP (back-up geforceerd laden)",
+          "18": "VPP (zelfverbruik, eerst laden)",
+          "31": "Zelfverbruik met piekbesparing",
+          "32": "Back-up met piekbesparing"
+        }
+      },
+      "vppmode": {
+        "name": "VPP-modus",
+        "state": {
+          "off": "Uit",
+          "0": "VPP (inactief)",
+          "1": "VPP (laden)",
+          "2": "VPP (ontladen)",
+          "3": "VPP (zelfverbruik, eerst teruglevering)"
+        }
+      },
+      "insulationresistance": {
+        "name": "Isolatieweerstand"
+      },
+      "leakagecurrent": {
+        "name": "Lekstroom"
+      },
+      "selfteststatus": {
+        "name": "Zelftest status",
+        "state": {
+          "0": "Stand-by",
+          "1": "Zelftest bezig (1)",
+          "2": "Zelftest bezig (2)",
+          "3": "Zelftest bezig (3)",
+          "4": "Zelftest bezig (4)",
+          "5": "Zelftest bezig (5)",
+          "6": "Zelftest bezig (6)",
+          "7": "Zelftest bezig (7)",
+          "8": "Zelftest bezig (8)",
+          "9": "Zelftest voltooid"
+        }
+      },
       "pvpower": {
         "name": "Totaal PV-vermogen"
       },
@@ -386,6 +666,15 @@
       },
       "dcsidetemper": {
         "name": "Temperatuur DC-zijde"
+      },
+      "ambienttemper": {
+        "name": "Omgevingstemperatuur"
+      },
+      "boosttemper": {
+        "name": "Boost-temperatuur"
+      },
+      "dsptemper": {
+        "name": "DSP-temperatuur"
       },
       "gridf": {
         "name": "Netfrequentie"
@@ -407,6 +696,12 @@
       },
       "offgridp": {
         "name": "Off-grid vermogen"
+      },
+      "offgridv": {
+        "name": "Off-grid spanning"
+      },
+      "offgridi": {
+        "name": "Off-grid stroom"
       },
       "offgridq": {
         "name": "Off-grid blindvermogen"
@@ -435,44 +730,200 @@
       "batidm": {
         "name": "Max ontlaadstroom"
       },
-      "batcharge": {
-        "name": "Dagelijkse laadenergie"
+      "bmsstate": {
+        "name": "BMS-status"
       },
-      "batdischarge": {
-        "name": "Dagelijkse ontlaadenergie"
+      "batoperatingstatus": {
+        "name": "Bedrijfsstatus batterij",
+        "state": {
+          "0": "Slaapstand",
+          "1": "Laden",
+          "2": "Ontladen",
+          "3": "Inactief"
+        }
       },
-      "totalechg": {
-        "name": "Totale laadenergie"
+      "batcapacityah": {
+        "name": "Batterijcapaciteit (Ah)"
       },
-      "totaledchg": {
-        "name": "Totale ontlaadenergie"
+      "batnominalcapacity": {
+        "name": "Nominale batterijcapaciteit"
+      },
+      "llcbusvoltage": {
+        "name": "LLC Bus Spanning"
+      },
+      "batchargev": {
+        "name": "Batterij laadspanning"
+      },
+      "batchargei": {
+        "name": "Batterij laadstroom"
+      },
+      "batchargep": {
+        "name": "Batterij laadvermogen"
+      },
+      "batdischargev": {
+        "name": "Batterij ontlaadspanning"
+      },
+      "batdischargei": {
+        "name": "Batterij ontlaadstroom"
+      },
+      "batdischargep": {
+        "name": "Batterij ontlaadvermogen"
       },
       "ratedfrequency": {
         "name": "Nominale frequentie"
       },
       "last_sent_mode": {
-        "name": "Last Sent Mode"
+        "name": "Laatst Verzonden Modus"
       },
       "em_current_decision": {
-        "name": "EM Decision"
+        "name": "EM-beslissing"
       },
       "em_last_action": {
-        "name": "EM Last Action"
+        "name": "EM Laatste Actie"
       },
       "em_battery_energy_available": {
-        "name": "Battery Energy Available"
+        "name": "Beschikbare Batterij-energie"
       },
       "em_hours_until_sunrise": {
-        "name": "Hours Until Sunrise"
+        "name": "Uren tot Zonsopgang"
       },
       "em_hours_until_sunset": {
-        "name": "Hours Until Sunset"
+        "name": "Uren tot Zonsondergang"
       },
       "em_p1_average": {
-        "name": "P1 Average Power"
+        "name": "P1 Gemiddeld Vermogen"
       },
       "em_status": {
-        "name": "EM Status"
+        "name": "EM-status"
+      },
+      "realtime_subscription_status": {
+        "name": "Realtime Abonnementsstatus",
+        "state": {
+          "active": "Actief",
+          "inactive": "Inactief",
+          "error": "Fout"
+        }
+      },
+      "battmp": {
+        "name": "Batterijtemperatuur"
+      },
+      "batp": {
+        "name": "Batterijvermogen (Raw)"
+      },
+      "totalent": {
+        "name": "Totale Netimport-energie"
+      },
+      "totalept": {
+        "name": "Totale Netexport-energie"
+      },
+      "q": {
+        "name": "Blindvermogen"
+      },
+      "micro_ac_power_total": {
+        "name": "Totaal AC-vermogen microomvormers"
+      },
+      "micro_daily_yield_total": {
+        "name": "Totale dagelijkse opbrengst microomvormers"
+      },
+      "bat_charge_today": {
+        "name": "Batterijlading vandaag"
+      },
+      "bat_charge_week": {
+        "name": "Batterijlading deze week"
+      },
+      "bat_charge_month": {
+        "name": "Batterijlading deze maand"
+      },
+      "bat_charge_year": {
+        "name": "Batterijlading dit jaar"
+      },
+      "bat_discharge_today": {
+        "name": "Batterijontlading vandaag"
+      },
+      "bat_discharge_week": {
+        "name": "Batterijontlading deze week"
+      },
+      "bat_discharge_month": {
+        "name": "Batterijontlading deze maand"
+      },
+      "bat_discharge_year": {
+        "name": "Batterijontlading dit jaar"
+      },
+      "grid_import_today": {
+        "name": "Netafname vandaag"
+      },
+      "grid_export_today": {
+        "name": "Netinvoeding vandaag"
+      },
+      "home_load_today": {
+        "name": "Huisverbruik vandaag"
+      },
+      "invsts_hybrid": {
+        "name": "Omvormer status",
+        "state": {
+          "0": "Initialisatie",
+          "1": "Stand-by",
+          "2": "DC-zijde opstarten",
+          "3": "Zelftest opstarten",
+          "4": "Wachten op zelftest",
+          "5": "Omvormer in bedrijf",
+          "6": "Stabiele werking"
+        }
+      },
+      "invsts_halo": {
+        "name": "Omvormer status",
+        "state": {
+          "1": "Stand-by",
+          "3": "Zelftest",
+          "6": "Actief",
+          "7": "Gestopt"
+        }
+      },
+      "em_usable_surplus": {
+        "name": "Bruikbaar overschot"
+      },
+      "em_electricity_price": {
+        "name": "Stroomprijs"
+      },
+      "em_feed_in_price": {
+        "name": "Terugleverprijs"
+      },
+      "em_price_advice": {
+        "name": "Prijsadvies",
+        "state": {
+          "grid_charge": "Laden van het net",
+          "hold": "Batterij bewaren",
+          "self_consume": "Batterij gebruiken",
+          "export": "Verkopen aan het net"
+        }
+      },
+      "em_ai_plan": {
+        "name": "AI-plan",
+        "state": {
+          "waiting": "Wachten",
+          "running": "Plannen",
+          "ok": "Plan klaar",
+          "failed": "Mislukt",
+          "invalid": "Afgewezen"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "AI-batterijactie",
+        "state": {
+          "charge": "Laden",
+          "discharge": "Ontladen",
+          "hold": "Vasthouden",
+          "self_consume": "Eigen verbruik"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "AI-verwarmingsactie",
+        "state": {
+          "off": "Uit",
+          "eco": "Eco",
+          "normal": "Normaal",
+          "preheat": "Voorverwarmen"
+        }
       }
     },
     "number": {
@@ -485,6 +936,48 @@
       "micro_power_limit": {
         "name": "Vermogenslimiet"
       },
+      "feed_in_power_limit": {
+        "name": "Terugleveringsvermogenslimiet"
+      },
+      "vpp_min_soc": {
+        "name": "VPP SOC Minimum"
+      },
+      "force_charge_start_soc": {
+        "name": "Geforceerd Laden Start-SOC"
+      },
+      "force_charge_stop_soc": {
+        "name": "Geforceerd Laden Stop-SOC"
+      },
+      "off_grid_min_soc": {
+        "name": "Off-grid Minimum SOC"
+      },
+      "self_use_soc": {
+        "name": "Eigen Verbruik Reserve-SOC"
+      },
+      "discharge_min_soc": {
+        "name": "Ontlading Minimum SOC"
+      },
+      "backup_soc": {
+        "name": "Back-up Reserve-SOC"
+      },
+      "forced_charge_soc": {
+        "name": "Geforceerd Laden SOC"
+      },
+      "feed_in_soc": {
+        "name": "Teruglevering SOC-drempel"
+      },
+      "off_grid_soc": {
+        "name": "Off-grid Modus SOC-drempel"
+      },
+      "feed_in_power": {
+        "name": "Terugleveringsvermogenslimiet"
+      },
+      "max_charge_current": {
+        "name": "Max Laadstroom"
+      },
+      "max_discharge_current": {
+        "name": "Max Ontlaadstroom"
+      },
       "soc_min": {
         "name": "SOC Minimum"
       },
@@ -492,55 +985,76 @@
         "name": "SOC Maximum"
       },
       "soc_min_hysteresis_pct": {
-        "name": "SOC Min Hysteresis"
+        "name": "SOC Min-hysterese"
       },
       "soc_max_hysteresis_pct": {
-        "name": "SOC Max Hysteresis"
+        "name": "SOC Max-hysterese"
       },
       "em_high_load_threshold": {
-        "name": "High Load Threshold"
+        "name": "Drempel Hoge Belasting"
       },
       "em_max_charge_power": {
-        "name": "Max Charge Power"
+        "name": "Max Laadvermogen"
       },
       "em_max_discharge_power": {
-        "name": "Max Discharge Power"
+        "name": "Max Ontlaadvermogen"
       },
       "em_min_solar_for_charge": {
-        "name": "Min Solar for Charge"
+        "name": "Min Zonne-energie voor Laden"
       },
       "em_mode_switch_cooldown": {
-        "name": "Mode Switch Cooldown"
+        "name": "Afkoeltijd Moduswissel"
       },
       "em_power_change_threshold": {
-        "name": "Power Change Threshold"
+        "name": "Drempel Vermogenswijziging"
       },
       "em_power_adjust_cooldown": {
-        "name": "Power Adjust Cooldown"
+        "name": "Afkoeltijd Vermogensaanpassing"
       },
       "em_night_buffer_pct": {
-        "name": "Night Buffer"
+        "name": "Nachtbuffer"
       },
       "em_avg_night_consumption": {
-        "name": "Avg Night Consumption"
+        "name": "Gem. Nachtverbruik"
       },
       "em_charge_margin": {
-        "name": "Charge Margin"
+        "name": "Laadmarge"
       },
       "em_charge_entry_threshold": {
-        "name": "Charge Entry Threshold"
+        "name": "Drempel Laadstart"
       },
       "em_charge_reentry_delay": {
-        "name": "Charge Re-entry Delay"
+        "name": "Vertraging Laadherstart"
       },
       "em_bottomout_cooldown": {
-        "name": "Bottom-out Cooldown"
+        "name": "Afkoeltijd Dieptepunt"
       },
       "em_max_grid_export": {
-        "name": "Max Grid Export"
+        "name": "Max Netexport"
       },
       "em_p1_smoothing_period": {
-        "name": "P1 Smoothing Period"
+        "name": "P1-afvlakperiode"
+      },
+      "em_surplus_on_threshold": {
+        "name": "Overschot aan-drempel"
+      },
+      "em_surplus_off_threshold": {
+        "name": "Overschot uit-drempel"
+      },
+      "em_surplus_on_delay": {
+        "name": "Overschot aan-vertraging"
+      },
+      "em_surplus_off_delay": {
+        "name": "Overschot uit-vertraging"
+      },
+      "em_surplus_battery_reserve": {
+        "name": "Overschot batterijreserve"
+      },
+      "em_ai_comfort": {
+        "name": "Comfort tegenover kosten"
+      },
+      "em_ai_target_temperature": {
+        "name": "Gewenste binnentemperatuur"
       }
     },
     "switch": {
@@ -550,20 +1064,35 @@
       "micro_power": {
         "name": "Voeding"
       },
+      "micro_ess_power": {
+        "name": "Voeding"
+      },
+      "anti_starvation": {
+        "name": "Diepontladingsbeveiliging"
+      },
       "em_grid_charge_allowed": {
-        "name": "Grid Charge Allowed"
+        "name": "Netladen Toegestaan"
       },
       "em_enabled": {
-        "name": "Energy Manager"
+        "name": "Energiebeheer"
       },
       "em_high_load_battery_assist": {
-        "name": "High Load Battery Assist"
+        "name": "Batterij-assistentie bij Hoge Belasting"
       },
       "em_night_mode": {
-        "name": "Night Mode"
+        "name": "Nachtmodus"
       },
       "em_export_limiting": {
-        "name": "Export Limiting"
+        "name": "Exportbeperking"
+      },
+      "dispatch": {
+        "name": "Batterij-aansturing"
+      },
+      "em_ai_follow_plan": {
+        "name": "AI-plan volgen"
+      },
+      "em_ai_steer_heating": {
+        "name": "AI stuurt verwarming"
       }
     },
     "button": {
@@ -582,6 +1111,15 @@
       "mode_self_consume": {
         "name": "Modus: Eigenverbruik"
       },
+      "work_mode_self_use": {
+        "name": "Werkmodus: Eigenverbruik"
+      },
+      "work_mode_grid_backup": {
+        "name": "Werkmodus: Net-back-up"
+      },
+      "work_mode_tou": {
+        "name": "Werkmodus: Time of Use"
+      },
       "peak_shaving_close": {
         "name": "Piekbesparing: Uitschakelen"
       },
@@ -597,9 +1135,95 @@
       "peak_shaving_hold": {
         "name": "Piekbesparing: Vasthouden"
       },
+      "power_on": {
+        "name": "Inschakelen"
+      },
+      "power_off": {
+        "name": "Uitschakelen"
+      },
+      "restart": {
+        "name": "Herstarten"
+      },
       "clear_alarms": {
         "name": "Actieve alarmen wissen"
+      },
+      "renew_realtime_subscription": {
+        "name": "Push-abonnementen Vernieuwen"
+      },
+      "refresh_settings": {
+        "name": "Instellingen Vernieuwen"
+      },
+      "em_ai_replan": {
+        "name": "Nu opnieuw plannen"
       }
+    }
+  },
+  "selector": {
+    "battery_mode": {
+      "options": {
+        "idle": "Inactief",
+        "charge": "Laden",
+        "discharge": "Ontladen",
+        "self_consume": "Zelfverbruik"
+      }
+    }
+  },
+  "services": {
+    "cancel_subscription": {
+      "name": "Abonnement annuleren",
+      "description": "Handmatig een actief of zwevend push/alarm abonnement annuleren op de HYXI Cloud server.",
+      "fields": {
+        "subscribe_code": {
+          "name": "Abonnementscode",
+          "description": "De abonnementscode van 32 tekens. Het attribuut \"subscriptions\" van de sensor Subscription Status toont alle abonnementen die HYXI voor je API-sleutels heeft, met hun code en callback-URL."
+        },
+        "config_entry_id": {
+          "name": "Item",
+          "description": "Het HYXI Cloud-item waarvan de API-sleutels het abonnement hebben aangemaakt. Zonder keuze wordt het item gebruikt waarvan de abonnementenlijst de code bevat, of het enige HYXI Cloud-item."
+        }
+      }
+    },
+    "set_battery_mode": {
+      "name": "Batterijmodus instellen",
+      "description": "Stuurt een opdracht voor de batterijbedrijfsmodus naar een HYXI-omvormer. Vereist dat \"Apparaatbesturing en -bescherming\" is ingeschakeld voor die invoer, en wordt geweigerd terwijl Energiebeheer de doelomvormer aanstuurt, tenzij Forceren is ingesteld.",
+      "fields": {
+        "mode": {
+          "name": "Modus",
+          "description": "De batterijbedrijfsmodus om naar over te schakelen."
+        },
+        "power": {
+          "name": "Vermogen",
+          "description": "Laad- of ontlaadvermogen in watt. Genegeerd voor inactief en zelfverbruik. Indien weggelaten wordt het Laad-/ontlaadvermogen-getal van de omvormer gebruikt, of 100 W als dat nooit is ingesteld."
+        },
+        "force": {
+          "name": "Forceren",
+          "description": "Stuurt de opdracht ook terwijl Energiebeheer deze omvormer aanstuurt. Energiebeheer overschrijft deze weer bij zijn volgende beslissing."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_loaded": {
+      "message": "Het gekozen item is geen geladen HYXI Cloud-item."
+    },
+    "entry_is_modbus": {
+      "message": "Het gekozen item is een Modbus-item; abonnementen horen bij HYXI Cloud-items."
+    },
+    "entry_unknown_for_code": {
+      "message": "Van geen enkel HYXI Cloud-item is bekend dat het deze abonnementscode heeft. Kies het item waarvan de API-sleutels het abonnement hebben aangemaakt."
+    },
+    "no_cloud_entry": {
+      "message": "Er is geen HYXI Cloud-item geladen om het abonnement mee te annuleren."
+    }
+  },
+  "issues": {
+    "cloud_battery_control": {
+      "title": "Batterijbesturing is niet beschikbaar via de HYXI Cloud",
+      "description": "De cloud van HYXI accepteert geen batterijbesturing die met je eigen API-sleutels wordt verstuurd. Daarom worden de batterijbediening, de batterijbeveiliging en de Energy Manager niet meer aangeboden voor {entry}, en zijn de opties die ze aanzetten uitgeschakeld waar niets anders ze gebruikt.\n\nVoeg een lokaal Modbus-item (RS485) voor de omvormer toe om je batterij te besturen. Aan/uit-besturing van micro-omvormers blijft via de cloud beschikbaar."
+    },
+    "em_stale_data": {
+      "title": "Energy Manager gepauzeerd: geen actuele gegevens",
+      "description": "De Energy Manager voor {entry} heeft al een tijd geen actuele gegevens van de omvormer ontvangen. Daarom neemt hij geen beslissingen meer en laat hij de batterij in de laatste modus, in plaats van op oude metingen te handelen.\n\nHij gaat vanzelf verder zodra er weer gegevens binnenkomen. Blijft dit zo, controleer dan de verbinding met de omvormer (de Modbus-verbinding of de cloud van HYXI)."
     }
   }
 }

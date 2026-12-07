@@ -2,75 +2,279 @@
   "config": {
     "step": {
       "user": {
-        "title": "Yhdistä HYXI Cloudiin",
-        "description": "Kirjoita **kehittäjän API-tunnisteet (AK/SK)**. Voit luoda nämä [HYXIPOWER-kehittäjäalustalla]({link}).\n\n**Huomautus:** Tämä vaatii erillisen kehittäjätilin. Jos kehittäjän sähköpostiosoite eroaa sovelluksen sähköpostiosoitteesta, sinun on ensin **jaettava laitoksesi (Plant)** sovelluksesta kehittäjän sähköpostiosoitteeseen.",
+        "title": "Miten Home Assistantin tulisi olla yhteydessä HYXI-järjestelmääsi?",
+        "description": "**HYXI Cloud** toimii kaikkialla ja kattaa kaikki tilisi laitteet, mutta on riippuvainen HYXI:n palvelimista ja internetyhteydestäsi.\n\n**Paikallinen Modbus** kommunikoi suoraan yhden invertterin kanssa RS485:n kautta. Se vaatii johdotuksen ja sovittimen, mutta kyselee paljon nopeammin, toimii edelleen ilman internetiä ja voi ohjata laitteita, jotka pilvi-API hylkää.",
         "data": {
-          "access_key": "Access Key (AK)",
-          "secret_key": "Secret Key (SK)"
+          "transport": "Yhteystapa"
         }
       },
       "reauth_confirm": {
         "title": "Tunnistaudu uudelleen HYXI Cloudiin",
-        "description": "Access Key -avain tai Secret Key -avain ei ole enää voimassa. Anna uudet tunnisteet jatkaaksesi aurinkosähkön seurantaa. Löydät nämä [HYXIPOWER-kehittäjäalustalta]({link}).",
+        "description": "Access Key -avain tai Secret Key -avain ei ole enää voimassa. Anna uudet tunnisteet jatkaaksesi aurinkosähkön seurantaa. Löydät nämä [HYXIPOWER-kehittäjäalustalta]({link}). Jos tilisi on siirretty toiselle palvelinalueelle, voit korjata sen alla.",
         "data": {
-          "access_key": "Access Key (AK)",
-          "secret_key": "Secret Key (SK)"
+          "access_key": "Käyttöavain (AK)",
+          "secret_key": "Salainen avain (SK)",
+          "region": "Palvelinalue"
+        }
+      },
+      "cloud": {
+        "title": "Yhdistä HYXI Cloudiin",
+        "description": "Kirjoita **kehittäjän API-tunnisteet (AK/SK)**. Voit luoda nämä [HYXIPOWER-kehittäjäalustalla]({link}).\n\n**Huomautus:** Tämä vaatii erillisen kehittäjätilin. Jos kehittäjän sähköpostiosoite eroaa sovelluksen sähköpostiosoitteesta, sinun on ensin **jaettava laitoksesi (Plant)** sovelluksesta kehittäjän sähköpostiosoitteeseen.",
+        "data": {
+          "access_key": "Käyttöavain (AK)",
+          "secret_key": "Salainen avain (SK)",
+          "region": "Palvelinalue",
+          "enable_realtime_push": "Ota käyttöön reaaliaikainen Webhook-työntö"
+        },
+        "data_description": {
+          "enable_realtime_push": "Kun päällä, HYXI lähettää reaaliaikaiset tiedot ja hälytykset Home Assistantiin heti niiden syntyessä. Tämä edellyttää julkista HTTPS-osoitetta, johon HYXI:n pilvi pääsee; seuraava sivu kysyy, mitä käytetään. Oletuksena pois päältä; lähetystiheyden voi asettaa myöhemmin asetuksista."
+        }
+      },
+      "cloud_push": {
+        "title": "Pushin takaisinkutsuosoite",
+        "description": "HYXI:n pilvi lähettää push-tiedot Home Assistantin julkiseen HTTPS-osoitteeseen. Jätä kenttä tyhjäksi käyttääksesi Home Assistant Cloudia tai Home Assistantin ulkoista URL-osoitetta (Asetukset → Järjestelmä → Verkko), tai anna oma osoite.",
+        "data": {
+          "realtime_push_url": "Mukautettu Callback-URL (valinnainen, dynaaminen oletus)"
+        },
+        "data_description": {
+          "realtime_push_url": "Valinnainen. Julkinen HTTPS-osoite, johon HYXI:n pilvi lähettää push-tiedot, jos se ei ole Home Assistant Cloud tai Home Assistantin ulkoinen URL-osoite. Anna vain perusosoite; webhook-polku lisätään automaattisesti."
+        }
+      },
+      "modbus": {
+        "title": "Miten RS485-väylä on kytketty?",
+        "description": "Valitse, miten Home Assistant tavoittaa invertterin RS485-liittimet.\n\n**Modbus TCP -yhdyskäytävä** sijaitsee lähellä invertteriä ja siihen otetaan yhteys verkon kautta. **Sarjaportti** on USB-RS485-sovitin, joka on kytketty Home Assistantia suorittavaan koneeseen.",
+        "data": {
+          "modbus_type": "Yhteystyyppi"
+        }
+      },
+      "modbus_tcp": {
+        "title": "Modbus TCP -yhdyskäytävä",
+        "description": "Anna RS485-Ethernet-yhdyskäytävän osoite.\n\n**Orjaosoite** on invertterin Modbus-tunnus, joka on 1, ellet ole muuttanut sitä. Jos useampi laite jakaa väylän, jokainen tarvitsee omansa.",
+        "data": {
+          "modbus_host": "Yhdyskäytävän isäntä tai IP-osoite",
+          "modbus_port": "Portti",
+          "modbus_unit": "Orjaosoite"
+        }
+      },
+      "modbus_serial": {
+        "title": "Sarjaportti",
+        "description": "Anna USB-RS485-sovittimesi sarjalaite, esimerkiksi `/dev/ttyUSB0`.\n\nSäilytä tehtaan baudinopeus, ellet ole muuttanut sitä invertterissä. **Orjaosoite** on invertterin Modbus-tunnus, joka on oletuksena 1.",
+        "data": {
+          "modbus_device": "Sarjalaite",
+          "modbus_baudrate": "Baudinopeus",
+          "modbus_unit": "Orjaosoite"
+        }
+      },
+      "reconfigure": {
+        "title": "Miten RS485-väylä on kytketty?",
+        "description": "Vaihda yhteystyyppiä, jos olet vaihtanut verkkoyhdyskäytävän ja USB-sovittimen välillä, tai säilytä nykyinen jatkaaksesi.",
+        "data": {
+          "modbus_type": "Yhteystyyppi"
+        }
+      },
+      "reconfigure_tcp": {
+        "title": "Modbus TCP -yhdyskäytävä",
+        "description": "Päivitä RS485-Ethernet-yhdyskäytävän tiedot. Yhteys testataan uudelleen ja laite tunnistetaan uudelleen ennen tallennusta.",
+        "data": {
+          "modbus_host": "Yhdyskäytävän isäntä tai IP-osoite",
+          "modbus_port": "Portti",
+          "modbus_unit": "Orjaosoite"
+        }
+      },
+      "reconfigure_serial": {
+        "title": "Sarjaportti",
+        "description": "Päivitä USB-RS485-sovittimesi tiedot. Yhteys testataan uudelleen ja laite tunnistetaan uudelleen ennen tallennusta.",
+        "data": {
+          "modbus_device": "Sarjalaite",
+          "modbus_baudrate": "Baudinopeus",
+          "modbus_unit": "Orjaosoite"
         }
       }
     },
     "error": {
       "cannot_connect": "Yhteys HYXI-palvelimiin epäonnistui",
       "invalid_auth": "Virheellinen Access Key tai Secret Key",
+      "vpp_keys": "Nämä ovat VPP-valtuutuksen API-avaimia. Tämä integraatio tarvitsee käyttäjä- tai voimalavaltuutuksen avaimet: luo ne omalla kehittäjätililläsi osoitteessa open.hyxicloud.com.",
       "unknown": "Tapahtui odottamaton virhe",
-      "no_devices": "Laitoksia tai laitteita ei löytynyt. Jos kehittäjän sähköpostiosoitteesi eroaa sovelluksen sähköpostiosoitteesta, sinun on ensin jaettava laitoksesi sovelluksesta kehittäjän sähköpostiosoitteeseen."
+      "no_devices": "Laitoksia tai laitteita ei löytynyt. Jos kehittäjän sähköpostiosoitteesi eroaa sovelluksen sähköpostiosoitteesta, sinun on ensin jaettava laitoksesi sovelluksesta kehittäjän sähköpostiosoitteeseen.",
+      "no_device": "Väylässä ei vastannut mikään. Tarkista johdotus, orjaosoite ja baudinopeus.",
+      "gateway_unreachable": "Yhteys yhdyskäytävään epäonnistui. Tarkista isäntä ja portti sekä se, että se on päällä ja tavoitettavissa verkossasi.",
+      "modbus_unavailable": "Modbus-tukea ei ole asennettu. Käynnistä Home Assistant uudelleen ja yritä uudestaan.",
+      "unidentified_family": "Laite vastasi, mutta sitä ei voitu vahvistaa tuetuksi HALO- tai hybridi-invertteriksi. Tarkista orjaosoite, tai onko tämä tuettu malli.",
+      "no_public_url": "Push vaatii julkisen HTTPS-osoitteen, johon HYXI:n pilvi pääsee. Ota käyttöön Home Assistant Cloud tai ulkoinen HTTPS-osoite (Asetukset → Järjestelmä → Verkko), tai anna mukautettu osoite, joka alkaa https://."
     },
     "abort": {
       "already_configured": "Tämä HYXI-tili on jo määritetty.",
-      "reauth_successful": "Uudelleentunnistautuminen onnistui"
+      "reauth_successful": "Uudelleentunnistautuminen onnistui",
+      "reconfigure_successful": "Modbus-yhteys päivitettiin onnistuneesti."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "HYXI-järjestelmän kokoonpano",
-        "description": "Säädä, miten integraatiosi kommunikoi HYXI Cloudin kanssa.\n\n---",
+        "description": "Säädä, miten integraatiosi kommunikoi HYXIn kanssa.",
         "data": {
           "update_interval": "Päivitysväli (1-60 minuuttia, oletus: 5)",
+          "update_interval_modbus": "Päivitysväli (1-60 sekuntia, oletus: 15)",
           "back_discovery": "Ota löytäminen käyttöön hällytysten kautta (edistynyt)",
           "enable_battery_control": "Ota laitteen ohjaus ja suojaus käyttöön",
-          "enable_energy_manager": "Enable Energy Manager Standalone (Beta)",
-          "rt_enabled": "Enable Real-Time Push (Beta)"
-        }
-      },
-      "real_time_push": {
-        "title": "Real-Time Push",
-        "description": "Configure webhook-based real-time data delivery from the HYXI Cloud. Requires a publicly accessible URL.",
-        "data": {
-          "rt_url_mode": "URL Mode",
-          "rt_external_url": "External URL (for Manual mode)",
-          "rt_push_rate_ms": "Push Interval (ms)"
+          "enable_energy_manager": "Ota käyttöön itsenäinen Energianhallinta (Beta)",
+          "enable_realtime_push": "Ota käyttöön reaaliaikainen Webhook-työntö",
+          "realtime_push_rate": "Push-päivitystaajuus (millisekuntia, alue: 5000-3600000)",
+          "realtime_push_url": "Mukautettu Callback-URL (valinnainen, dynaaminen oletus)"
+        },
+        "data_description": {
+          "enable_battery_control": "Ota käyttöön varoen, jos energiantoimittajasi jo hallitsee invertteriäsi tai se on liitetty virtuaalivoimalaohjelmaan (VPP). Komentojen lähettäminen, kun toimittajallasi on hallinta, voi olla ristiriidassa heidän ohjausaikataulunsa kanssa."
         }
       },
       "energy_manager": {
-        "title": "Energy Manager",
-        "description": "Configure the Energy Manager to optimize battery usage based on solar production, grid meter, and forecast data.",
+        "title": "Energianhallinta",
+        "description": "Määritä Energianhallinta optimoimaan akun käyttöä aurinkotuotannon, verkkomittarin ja ennustetietojen perusteella. AC-kytketyllä akulla, kuten HALO:lla, ei ole omaa aurinkotuloa: lisää alle aurinkoinvertteriesi tehoanturit, muuten Energianhallinta ei voi ladata sitä aurinkosähköllä. Jos akkusi ei ilmoita kapasiteettiaan (esimerkiksi AC-kytketty HALO), ota alta käyttöön akun kapasiteetin ohitus.",
         "data": {
-          "em_p1_entity": "P1 Smart Meter (power sensor)",
-          "em_forecast_entity": "Solar Forecast Remaining Today (optional)",
-          "em_forecast_power_entity": "Solar Forecast Current Power (optional)",
-          "em_inverter_sn": "Inverter to Control",
-          "em_battery_capacity_override": "Override Battery Capacity",
-          "em_battery_capacity_wh": "Battery Capacity (Wh)",
-          "em_loop_interval": "Decision Loop Interval (seconds)",
-          "em_dry_run": "Dry-Run Mode (no API calls)"
+          "em_p1_entity": "P1-älymittari (tehoanturi)",
+          "em_extra_pv_entities": "Aurinkoinvertterien teho (ei tämä laite)",
+          "em_big_load_entities": "Suurten kuormien teho (sähköauton laturi, lämpöpumppu)",
+          "em_forecast_entity": "Tämän päivän jäljellä oleva aurinkoennuste (valinnainen)",
+          "em_inverter_sn": "Ohjattava invertteri",
+          "em_battery_capacity_override": "Ohita akun kapasiteetti",
+          "em_battery_capacity_wh": "Akun kapasiteetti (Wh)",
+          "em_loop_interval": "Päätössilmukan aikaväli (sekuntia)",
+          "em_dry_run": "Testitila (ei API-kutsuja)",
+          "em_tariff_supplier": "Sähkönmyyjä (dynaamiset hinnat)",
+          "em_ai_enabled": "Tekoälyenergiasuunnittelija (valinnainen)"
+        },
+        "data_description": {
+          "em_extra_pv_entities": "Niiden aurinkoinvertterien tehoanturit, joita tämä laite ei mittaa, kuten SolarEdge. Niiden tuotto lisätään tämän laitteen omaan aurinkotuotantoon, kun Energianhallinta päättää, ladataanko akkua aurinkosähköllä. Käytä antureita, jotka päivittyvät muutaman sekunnin välein.",
+          "em_big_load_entities": "Suurten kuormien, kuten sähköauton laturin tai lämpöpumpun, tehoanturit. Energianhallinta ei pura akkua niihin: kun jokin niistä on käynnissä eikä aurinko kata sitä, akku kattaa vain muun talon kulutuksen, ja suuren kuorman akkutuki jättää ne huomiotta. Käytä antureita, jotka päivittyvät muutaman sekunnin välein.",
+          "em_tariff_supplier": "Valitse sähkönmyyjäsi, jotta Energy Manager voi lukea dynaamiset sähkönhintasi. Pidä \"No dynamic prices\" kiinteähintaisessa sopimuksessa.",
+          "em_ai_enabled": "Tekoälymalli suunnittelee akun, lämpöpumpun ja suuret kuormat hintojen, aurinkoennusteen ja lämpötilojen perusteella. Tiedot lähetetään seuraavaksi valitsemallesi mallille."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Hintalähde: {supplier}",
+        "description": "Mistä Energy Managerin pitää lukea myyjän {supplier} hinnat? Nämä integraatiot julkaisevat ne:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Asennetun integraation hinta-anturi (suositus)",
+          "em_tariff_enever": "Enever-hintasyöte (ilmainen Enever-tunniste)",
+          "em_tariff_day_ahead": "EnergyZeron day-ahead-markkinahinta (ei avainta) ja omat kulusi",
+          "em_tariff_entsoe": "ENTSO-E:n day-ahead-markkinahinta (suojaustunniste) ja omat kulusi"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Hinta-anturi",
+        "description": "⚠️ Asenna ja määritä integraatio ensin ja valitse sitten tästä sen nykyisen sähkönhinnan anturi. Myyjälle {supplier}:\n{integrations}\n\nEnergy Manager lukee hintalistan anturin attribuuteista tai pyytää sen integraatiolta, jos sillä on hintatoiminto.",
+        "data": {
+          "em_tariff_price_entity": "Sähkönhinnan anturi"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever-hintasyöte",
+        "description": "Enever julkaisee myyjän {supplier} ja useimpien muiden hollantilaisten myyjien kokonaishinnat. Pyydä ilmainen tunniste osoitteesta enever.nl (Prijzenfeeds). Ilmainen tunniste sallii 250 pyyntöä kuukaudessa; Energy Manager käyttää noin kolme päivässä.",
+        "data": {
+          "em_tariff_api_key": "API-tunniste"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E:n day-ahead-hinnat",
+        "description": "Day-ahead-hinnat mille tahansa eurooppalaiselle tarjousalueelle. Rekisteröidy osoitteessa transparency.entsoe.eu ja pyydä API-käyttöoikeutta saadaksesi suojaustunnisteen. Lisää myyjäsi kulut seuraavalla sivulla.",
+        "data": {
+          "em_tariff_api_key": "Suojaustunniste",
+          "em_tariff_area": "Tarjousalue (EIC-koodi)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Hinnat ja akkukauppa",
+        "description": "Hintasi on (lähteen hinta + marginaali + energiavero) × (1 + ALV). Jätä nämä nollaan, jos lähde antaa jo kokonaishinnat, kuten myyjien integraatiot ja Enever. Syöttöhinta on lähteen hinta plus syöttöhinnan korjaus, ellet valitse syöttöhinnan anturia.",
+        "data": {
+          "em_tariff_markup": "Myyjän marginaali",
+          "em_tariff_energy_tax": "Energiavero",
+          "em_tariff_vat_pct": "ALV",
+          "em_tariff_feed_in_adjust": "Syöttöhinnan korjaus",
+          "em_tariff_feed_in_entity": "Syöttöhinnan anturi (valinnainen)",
+          "em_tariff_efficiency_pct": "Akun kokonaishyötysuhde",
+          "em_tariff_wear_cost": "Akun kulumiskustannus",
+          "em_tariff_grid_charge": "Salli lataus verkosta halvoilla tunneilla",
+          "em_tariff_export": "Salli akun energian myynti verkkoon"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Oletuksena pois. Kun päällä, hintasuositus voi ladata akkua verkosta halvimpina tunteina, jos niitä seuraa kalliimpia tunteja, jotka maksavat häviöt ja kulumisen takaisin.",
+          "em_tariff_export": "Oletuksena pois. Kun päällä, hintasuositus voi myydä akun energiaa, kun syöttöhinta ylittää energian takaisinlatauksen kustannuksen."
+        }
+      },
+      "em_ai_backend": {
+        "title": "Tekoälymalli",
+        "description": "Miten Energy Manager tavoittaa mallin? Tekoälytehtävät käyttävät Home Assistantiin määritettyjä tekoälyintegraatioita (OpenAI, Google Gemini, Anthropic Claude, Ollama ym.). Käytä OpenAI-yhteensopivaa päätepistettä paikalliselle llama.cpp-, LM Studio- tai vLLM-palvelimelle.",
+        "menu_options": {
+          "em_ai_ai_task": "Home Assistantin tekoälyintegraation tekoälytehtävä (suositeltu)",
+          "em_ai_openai": "OpenAI-yhteensopiva päätepiste (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "Tekoälytehtävä",
+        "description": "Valitse tekoälytehtäväentiteetti tai jätä tyhjäksi käyttääksesi oletusta kohdasta Asetukset > Järjestelmä > Tekoäly.",
+        "data": {
+          "em_ai_task_entity": "Tekoälytehtäväentiteetti (valinnainen)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI-yhteensopiva päätepiste",
+        "description": "Palvelimen perus-URL, esimerkiksi http://192.168.1.10:8080/v1 llama.cpp:lle tai http://192.168.1.10:11434/v1 Ollamalle.",
+        "data": {
+          "em_ai_url": "Perus-URL",
+          "em_ai_model": "Malli",
+          "em_ai_api_key": "API-avain (valinnainen)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Suunnittelijan tiedot",
+        "description": "Kuinka usein ja kuinka pitkälle eteenpäin suunnitellaan, ja mitä suunnitelma huomioi. Hinnat tulevat aiemmin määritetyistä dynaamisista hinnoista.",
+        "data": {
+          "em_ai_interval_min": "Suunnittele joka",
+          "em_ai_horizon_h": "Suunnittele eteenpäin",
+          "em_ai_solar_forecast_entity": "Aurinkoennusteanturi (valinnainen)",
+          "em_ai_weather_entity": "Sääennuste (valinnainen)",
+          "em_ai_outdoor_temp_entity": "Ulkolämpötila-anturi (valinnainen)",
+          "em_ai_load_entities": "Suuret kuormat (valinnainen)",
+          "em_ai_import_limit_w": "Verkosta oton raja latauksen aikana (valinnainen)",
+          "em_ai_notes": "Huomiot tekoälylle (valinnainen)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "Anturi, jonka attribuuteissa on tuntiennuste, kuten Solcastin tämän päivän ennuste.",
+          "em_ai_load_entities": "Kuormien anturit tai kytkimet, kuten sähköauton laturi, kuivausrumpu tai uuni. Suunnitelma ehdottaa, milloin niitä käytetään.",
+          "em_ai_import_limit_w": "Verkkolataus pysyy tämän oton alla, esimerkiksi pääsulakkeen. Tyhjä: vain latausteho rajoittaa.",
+          "em_ai_notes": "Kaikki, mitä mallin pitää tietää, esimerkiksi: auton on oltava ladattu klo 07:00."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Lämpöpumppu",
+        "description": "Vain jos lämpöpumppu lämmittää talon; muuten jätä termostaatti tyhjäksi.",
+        "data": {
+          "em_ai_climate_entity": "Lämpöpumpun termostaatti (valinnainen)",
+          "em_ai_indoor_temp_entity": "Sisälämpötila-anturi (valinnainen)",
+          "em_ai_heat_pump_power_entity": "Lämpöpumpun tehoanturi (valinnainen)",
+          "em_ai_heat_pump_cop_entity": "Lämpöpumpun COP-anturi (valinnainen)",
+          "em_ai_heat_pump_rated_w": "Lämpöpumpun nimellisteho (valinnainen)",
+          "em_ai_preheat_offset": "Esilämmitysmarginaali",
+          "em_ai_min_temp": "Sisälämpötilan minimi"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "Kuinka paljon tavoitteen yli suunnitelma saa esilämmittää ja alittaa sen eco-tunteina.",
+          "em_ai_min_temp": "Talo ei koskaan jäähdy tämän alle. Mukavuudella 10 se pysyy tavoitteessa."
         }
       }
+    },
+    "error": {
+      "no_public_url": "Push vaatii julkisen HTTPS-osoitteen, johon HYXI:n pilvi pääsee. Ota käyttöön Home Assistant Cloud tai ulkoinen HTTPS-osoite (Asetukset → Järjestelmä → Verkko), tai anna mukautettu osoite, joka alkaa https://.",
+      "price_entity_missing": "Tätä anturia ei ole. Asenna ja määritä hintaintegraatio ensin ja valitse sitten sen anturi.",
+      "api_key_required": "Anna tunniste.",
+      "invalid_url": "Anna URL, joka alkaa http:// tai https://."
     }
   },
   "entity": {
     "binary_sensor": {
       "connectivity": {
-        "name": "Pilvipalvelun tila"
+        "name": "Yhteyden tila"
       },
       "device_alarm": {
         "name": "Aktiiviset ongelmat",
@@ -79,18 +283,21 @@
           "on": "Ongelma"
         }
       },
-"vpp_active": {
-        "name": "VPP Control Active",
-        "state": {
-          "off": "Normal Operation",
-          "on": "VPP Dispatch Active"
-        }
-      },
       "em_night_mode_active": {
-        "name": "Night Mode"
+        "name": "Yötila"
       },
       "em_high_load_detected": {
-        "name": "High Load Detected"
+        "name": "Korkea kuormitus havaittu"
+      },
+      "work_mode": {
+        "name": "Työtila",
+        "state": {
+          "off": "Valmiustila",
+          "on": "Aktiivinen"
+        }
+      },
+      "em_surplus_available": {
+        "name": "Ylijäämää saatavilla"
       }
     },
     "sensor": {
@@ -102,30 +309,6 @@
       },
       "ppv": {
         "name": "Aurinkopaneelien teho"
-      },
-      "duisoc": {
-        "name": "Akun SOC"
-      },
-      "cuvolt": {
-        "name": "Akun jännite"
-      },
-      "cucurr": {
-        "name": "Akun virta"
-      },
-      "cupower": {
-        "name": "Akun teho (EMS)"
-      },
-      "cusoh": {
-        "name": "Akun SOH"
-      },
-      "cuavgcelltemp": {
-        "name": "Akkuyksikön lämpötila"
-      },
-      "duichargetoday": {
-        "name": "Päivittäinen lataus"
-      },
-      "duiunchargetoday": {
-        "name": "Päivittäinen purku"
       },
       "home_load": {
         "name": "Kodin kuorma"
@@ -144,6 +327,12 @@
       },
       "totale": {
         "name": "Kokonaistuotto"
+      },
+      "totaleb": {
+        "name": "Kokonaistuotto B"
+      },
+      "totalec": {
+        "name": "Kokonaistuotto C"
       },
       "bat_charge_total": {
         "name": "Akun kokonaislataus"
@@ -165,6 +354,14 @@
       },
       "integration_last_updated": {
         "name": "Integraatio päivitetty viimeksi"
+      },
+      "modbus_connection_type": {
+        "name": "Yhteystyyppi",
+        "state": {
+          "tcp_rtu": "TCP-yhdyskäytävä (RTU-läpivienti)",
+          "tcp_socket": "TCP-yhdyskäytävä (natiivi Modbus-TCP)",
+          "serial": "USB-sarja"
+        }
       },
       "batcap": {
         "name": "Akun kapasiteetti"
@@ -211,6 +408,9 @@
       "etoday": {
         "name": "Sähköntuotto tänään"
       },
+      "etodayin": {
+        "name": "Tänään tuotu verkkoenergia"
+      },
       "efpv": {
         "name": "PV-tuotto tänään"
       },
@@ -222,6 +422,15 @@
       },
       "ph3loadp": {
         "name": "Vaihe 3 kuorma"
+      },
+      "ph1loadv": {
+        "name": "Vaihe 1 kuormajännite"
+      },
+      "ph2loadv": {
+        "name": "Vaihe 2 kuormajännite"
+      },
+      "ph3loadv": {
+        "name": "Vaihe 3 kuormajännite"
       },
       "pv1v": {
         "name": "PV1-jännite"
@@ -295,7 +504,8 @@
           "optimizer": "Optimoija",
           "meter": "Mittari",
           "battery": "Akku",
-          "ac_battery": "AC-akku"
+          "ac_battery": "AC-akku",
+          "all_in_one": "Kaikki yhdessä"
         }
       },
       "ratedpower": {
@@ -357,8 +567,8 @@
       "gridsts": {
         "name": "Verkon tila",
         "state": {
-          "0": "Off-Grid",
-          "1": "On-Grid"
+          "0": "Verkon Ulkopuolella",
+          "1": "Verkossa"
         }
       },
       "devicegridconn": {
@@ -375,6 +585,76 @@
           "1": "Virta päällä"
         }
       },
+      "meteronline": {
+        "name": "Mittari verkossa"
+      },
+      "gridmode": {
+        "name": "Verkkotila",
+        "state": {
+          "0": "Verkon ulkopuolella",
+          "1": "Verkkoyhteys"
+        }
+      },
+      "runcommand": {
+        "name": "Käyntikäsky",
+        "state": {
+          "0": "Pysäytys",
+          "1": "Käynnistys"
+        }
+      },
+      "currentoperatingmode": {
+        "name": "Käyttötila",
+        "state": {
+          "1": "Omakäyttö",
+          "2": "Varavirta (vihreä)",
+          "3": "Varavirta (verkko)",
+          "4": "Verkkoon syöttö",
+          "5": "Verkosta irrallaan -tila",
+          "6": "Akun SOC-kalibrointitila",
+          "7": "Akun pakotettu lataustila",
+          "11": "VPP",
+          "12": "VPP (verkosta irrallaan)",
+          "13": "VPP (valmiustila)",
+          "14": "VPP (lataus)",
+          "15": "VPP (purku)",
+          "16": "VPP (omakäyttö, syöttö verkkoon ensin)",
+          "17": "VPP (varavirran pakotettu lataus)",
+          "18": "VPP (omakäyttö, lataus ensin)",
+          "31": "Omakäyttö huipputehon leikkauksella",
+          "32": "Varavirta huipputehon leikkauksella"
+        }
+      },
+      "vppmode": {
+        "name": "VPP-tila",
+        "state": {
+          "off": "Pois",
+          "0": "VPP (valmiustila)",
+          "1": "VPP (lataus)",
+          "2": "VPP (purku)",
+          "3": "VPP (omakäyttö, syöttö verkkoon ensin)"
+        }
+      },
+      "insulationresistance": {
+        "name": "Eristysvastus"
+      },
+      "leakagecurrent": {
+        "name": "Vuotovirta"
+      },
+      "selfteststatus": {
+        "name": "Itsetestauksen tila",
+        "state": {
+          "0": "Valmiustila",
+          "1": "Itsetestaus käynnissä (1)",
+          "2": "Itsetestaus käynnissä (2)",
+          "3": "Itsetestaus käynnissä (3)",
+          "4": "Itsetestaus käynnissä (4)",
+          "5": "Itsetestaus käynnissä (5)",
+          "6": "Itsetestaus käynnissä (6)",
+          "7": "Itsetestaus käynnissä (7)",
+          "8": "Itsetestaus käynnissä (8)",
+          "9": "Itsetestaus valmis"
+        }
+      },
       "pvpower": {
         "name": "PV-kokonaisteho"
       },
@@ -386,6 +666,15 @@
       },
       "dcsidetemper": {
         "name": "DC-puolen lämpötila"
+      },
+      "ambienttemper": {
+        "name": "Ympäristön lämpötila"
+      },
+      "boosttemper": {
+        "name": "Boost-lämpötila"
+      },
+      "dsptemper": {
+        "name": "DSP-lämpötila"
       },
       "gridf": {
         "name": "Verkkotaajuus"
@@ -407,6 +696,12 @@
       },
       "offgridp": {
         "name": "Off-grid-teho"
+      },
+      "offgridv": {
+        "name": "Off-grid-jännite"
+      },
+      "offgridi": {
+        "name": "Off-grid-virta"
       },
       "offgridq": {
         "name": "Off-grid-loisteho"
@@ -435,44 +730,200 @@
       "batidm": {
         "name": "Maks. purkuvirta"
       },
-      "batcharge": {
-        "name": "Päivittäinen latausenergia"
+      "bmsstate": {
+        "name": "BMS:n tila"
       },
-      "batdischarge": {
-        "name": "Päivittäinen purkuenergia"
+      "batoperatingstatus": {
+        "name": "Akun käyttötila",
+        "state": {
+          "0": "Lepotila",
+          "1": "Lataus",
+          "2": "Purku",
+          "3": "Valmiustila"
+        }
       },
-      "totalechg": {
-        "name": "Kokonaislatausenergia"
+      "batcapacityah": {
+        "name": "Akun kapasiteetti (Ah)"
       },
-      "totaledchg": {
-        "name": "Kokonaispurkuenergia"
+      "batnominalcapacity": {
+        "name": "Akun nimelliskapasiteetti"
+      },
+      "llcbusvoltage": {
+        "name": "LLC-väyläjännite"
+      },
+      "batchargev": {
+        "name": "Akun latausjännite"
+      },
+      "batchargei": {
+        "name": "Akun latausvirta"
+      },
+      "batchargep": {
+        "name": "Akun latausteho"
+      },
+      "batdischargev": {
+        "name": "Akun purkujännite"
+      },
+      "batdischargei": {
+        "name": "Akun purkuvirta"
+      },
+      "batdischargep": {
+        "name": "Akun purkuteho"
       },
       "ratedfrequency": {
         "name": "Nimellistaajuus"
       },
       "last_sent_mode": {
-        "name": "Last Sent Mode"
+        "name": "Viimeksi lähetetty tila"
       },
       "em_current_decision": {
-        "name": "EM Decision"
+        "name": "EM-päätös"
       },
       "em_last_action": {
-        "name": "EM Last Action"
+        "name": "EM viimeisin toimenpide"
       },
       "em_battery_energy_available": {
-        "name": "Battery Energy Available"
+        "name": "Käytettävissä oleva akkuenergia"
       },
       "em_hours_until_sunrise": {
-        "name": "Hours Until Sunrise"
+        "name": "Tuntia auringonnousuun"
       },
       "em_hours_until_sunset": {
-        "name": "Hours Until Sunset"
+        "name": "Tuntia auringonlaskuun"
       },
       "em_p1_average": {
-        "name": "P1 Average Power"
+        "name": "P1 keskiteho"
       },
       "em_status": {
-        "name": "EM Status"
+        "name": "EM-tila"
+      },
+      "realtime_subscription_status": {
+        "name": "Reaaliaikaisen tilauksen tila",
+        "state": {
+          "active": "Aktiivinen",
+          "inactive": "Ei-aktiivinen",
+          "error": "Virhe"
+        }
+      },
+      "battmp": {
+        "name": "Akun lämpötila"
+      },
+      "batp": {
+        "name": "Akun teho (Raw)"
+      },
+      "totalent": {
+        "name": "Verkosta tuotu kokonaisenergia"
+      },
+      "totalept": {
+        "name": "Verkkoon viety kokonaisenergia"
+      },
+      "q": {
+        "name": "Loisteho"
+      },
+      "micro_ac_power_total": {
+        "name": "Mikroinverttereiden kokonais-AC-teho"
+      },
+      "micro_daily_yield_total": {
+        "name": "Mikroinverttereiden kokonaispäivätuotto"
+      },
+      "bat_charge_today": {
+        "name": "Akun lataus tänään"
+      },
+      "bat_charge_week": {
+        "name": "Akun lataus tällä viikolla"
+      },
+      "bat_charge_month": {
+        "name": "Akun lataus tässä kuussa"
+      },
+      "bat_charge_year": {
+        "name": "Akun lataus tänä vuonna"
+      },
+      "bat_discharge_today": {
+        "name": "Akun purku tänään"
+      },
+      "bat_discharge_week": {
+        "name": "Akun purku tällä viikolla"
+      },
+      "bat_discharge_month": {
+        "name": "Akun purku tässä kuussa"
+      },
+      "bat_discharge_year": {
+        "name": "Akun purku tänä vuonna"
+      },
+      "grid_import_today": {
+        "name": "Verkosta otto tänään"
+      },
+      "grid_export_today": {
+        "name": "Verkkoon syöttö tänään"
+      },
+      "home_load_today": {
+        "name": "Kodin kulutus tänään"
+      },
+      "invsts_hybrid": {
+        "name": "Invertterin tila",
+        "state": {
+          "0": "Alustus",
+          "1": "Valmiustila",
+          "2": "DC-puolen käynnistys",
+          "3": "Itsetestauksen käynnistys",
+          "4": "Odottaa itsetestausta",
+          "5": "Invertterin toiminta",
+          "6": "Vakaan tilan toiminta"
+        }
+      },
+      "invsts_halo": {
+        "name": "Invertterin tila",
+        "state": {
+          "1": "Valmiustila",
+          "3": "Itsetestaus",
+          "6": "Käynnissä",
+          "7": "Pysäytetty"
+        }
+      },
+      "em_usable_surplus": {
+        "name": "Käytettävä ylijäämä"
+      },
+      "em_electricity_price": {
+        "name": "Sähkön hinta"
+      },
+      "em_feed_in_price": {
+        "name": "Syöttöhinta"
+      },
+      "em_price_advice": {
+        "name": "Hintasuositus",
+        "state": {
+          "grid_charge": "Lataa verkosta",
+          "hold": "Säästä akku",
+          "self_consume": "Käytä akkua",
+          "export": "Myy verkkoon"
+        }
+      },
+      "em_ai_plan": {
+        "name": "Tekoälysuunnitelma",
+        "state": {
+          "waiting": "Odottaa",
+          "running": "Suunnittelee",
+          "ok": "Suunnitelma valmis",
+          "failed": "Epäonnistui",
+          "invalid": "Hylätty"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "Tekoälyn akkutoiminto",
+        "state": {
+          "charge": "Lataa",
+          "discharge": "Pura",
+          "hold": "Pidä",
+          "self_consume": "Omakäyttö"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "Tekoälyn lämmitystoiminto",
+        "state": {
+          "off": "Pois",
+          "eco": "Eco",
+          "normal": "Normaali",
+          "preheat": "Esilämmitys"
+        }
       }
     },
     "number": {
@@ -485,62 +936,125 @@
       "micro_power_limit": {
         "name": "Tehoraja"
       },
+      "feed_in_power_limit": {
+        "name": "Verkkoonsyötön tehoraja"
+      },
+      "vpp_min_soc": {
+        "name": "VPP SOC-minimi"
+      },
+      "force_charge_start_soc": {
+        "name": "Pakkolatauksen aloitus-SOC"
+      },
+      "force_charge_stop_soc": {
+        "name": "Pakkolatauksen lopetus-SOC"
+      },
+      "off_grid_min_soc": {
+        "name": "Off-grid Minimi-SOC"
+      },
+      "self_use_soc": {
+        "name": "Omakäytön varaus-SOC"
+      },
+      "discharge_min_soc": {
+        "name": "Purun minimi-SOC"
+      },
+      "backup_soc": {
+        "name": "Varmuusvaraus-SOC"
+      },
+      "forced_charge_soc": {
+        "name": "Pakkolatauksen SOC"
+      },
+      "feed_in_soc": {
+        "name": "Verkkoonsyötön SOC-kynnys"
+      },
+      "off_grid_soc": {
+        "name": "Off-grid-tilan SOC-kynnys"
+      },
+      "feed_in_power": {
+        "name": "Verkkoonsyötön tehoraja"
+      },
+      "max_charge_current": {
+        "name": "Maks. latausvirta"
+      },
+      "max_discharge_current": {
+        "name": "Maks. purkuvirta"
+      },
       "soc_min": {
-        "name": "SOC Minimum"
+        "name": "SOC-minimi"
       },
       "soc_max": {
-        "name": "SOC Maximum"
+        "name": "SOC-maksimi"
       },
       "soc_min_hysteresis_pct": {
-        "name": "SOC Min Hysteresis"
+        "name": "SOC min-hystereesi"
       },
       "soc_max_hysteresis_pct": {
-        "name": "SOC Max Hysteresis"
+        "name": "SOC max-hystereesi"
       },
       "em_high_load_threshold": {
-        "name": "High Load Threshold"
+        "name": "Korkean kuormituksen kynnys"
       },
       "em_max_charge_power": {
-        "name": "Max Charge Power"
+        "name": "Maks. latausteho"
       },
       "em_max_discharge_power": {
-        "name": "Max Discharge Power"
+        "name": "Maks. purkausteho"
       },
       "em_min_solar_for_charge": {
-        "name": "Min Solar for Charge"
+        "name": "Min. aurinkoteho lataukseen"
       },
       "em_mode_switch_cooldown": {
-        "name": "Mode Switch Cooldown"
+        "name": "Tilanvaihdon jäähtymisaika"
       },
       "em_power_change_threshold": {
-        "name": "Power Change Threshold"
+        "name": "Tehon muutoksen kynnys"
       },
       "em_power_adjust_cooldown": {
-        "name": "Power Adjust Cooldown"
+        "name": "Tehonsäädön jäähtymisaika"
       },
       "em_night_buffer_pct": {
-        "name": "Night Buffer"
+        "name": "Yöpuskuri"
       },
       "em_avg_night_consumption": {
-        "name": "Avg Night Consumption"
+        "name": "Keskim. yökulutus"
       },
       "em_charge_margin": {
-        "name": "Charge Margin"
+        "name": "Latausmarginaali"
       },
       "em_charge_entry_threshold": {
-        "name": "Charge Entry Threshold"
+        "name": "Latauksen aloituskynnys"
       },
       "em_charge_reentry_delay": {
-        "name": "Charge Re-entry Delay"
+        "name": "Lataukseen paluun viive"
       },
       "em_bottomout_cooldown": {
-        "name": "Bottom-out Cooldown"
+        "name": "Pohjalukeman jäähtymisaika"
       },
       "em_max_grid_export": {
-        "name": "Max Grid Export"
+        "name": "Maks. verkkoon vienti"
       },
       "em_p1_smoothing_period": {
-        "name": "P1 Smoothing Period"
+        "name": "P1-tasoitusjakso"
+      },
+      "em_surplus_on_threshold": {
+        "name": "Ylijäämän päälle-kynnys"
+      },
+      "em_surplus_off_threshold": {
+        "name": "Ylijäämän pois-kynnys"
+      },
+      "em_surplus_on_delay": {
+        "name": "Ylijäämän päälle-viive"
+      },
+      "em_surplus_off_delay": {
+        "name": "Ylijäämän pois-viive"
+      },
+      "em_surplus_battery_reserve": {
+        "name": "Ylijäämän akkuvaraus"
+      },
+      "em_ai_comfort": {
+        "name": "Mukavuus vs. kustannus"
+      },
+      "em_ai_target_temperature": {
+        "name": "Tavoitesisälämpötila"
       }
     },
     "switch": {
@@ -550,20 +1064,35 @@
       "micro_power": {
         "name": "Virta"
       },
+      "micro_ess_power": {
+        "name": "Virta"
+      },
+      "anti_starvation": {
+        "name": "Syväpurkaussuoja"
+      },
       "em_grid_charge_allowed": {
-        "name": "Grid Charge Allowed"
+        "name": "Verkkolataus Sallittu"
       },
       "em_enabled": {
-        "name": "Energy Manager"
+        "name": "Energianhallinta"
       },
       "em_high_load_battery_assist": {
-        "name": "High Load Battery Assist"
+        "name": "Akkuavustus Korkealla Kuormituksella"
       },
       "em_night_mode": {
-        "name": "Night Mode"
+        "name": "Yötila"
       },
       "em_export_limiting": {
-        "name": "Export Limiting"
+        "name": "Vientirajoitus"
+      },
+      "dispatch": {
+        "name": "Akun ohjaus"
+      },
+      "em_ai_follow_plan": {
+        "name": "Seuraa tekoälysuunnitelmaa"
+      },
+      "em_ai_steer_heating": {
+        "name": "Tekoäly ohjaa lämmitystä"
       }
     },
     "button": {
@@ -582,6 +1111,15 @@
       "mode_self_consume": {
         "name": "Tila: Omakulutus"
       },
+      "work_mode_self_use": {
+        "name": "Toimintatila: Omakäyttö"
+      },
+      "work_mode_grid_backup": {
+        "name": "Toimintatila: Verkkovarmistus"
+      },
+      "work_mode_tou": {
+        "name": "Toimintatila: Aikaperusteinen (TOU)"
+      },
       "peak_shaving_close": {
         "name": "Huipputehon leikkaus: Poista käytöstä"
       },
@@ -597,9 +1135,95 @@
       "peak_shaving_hold": {
         "name": "Huipputehon leikkaus: Pidä"
       },
+      "power_on": {
+        "name": "Käynnistä"
+      },
+      "power_off": {
+        "name": "Sammuta"
+      },
+      "restart": {
+        "name": "Käynnistä uudelleen"
+      },
       "clear_alarms": {
         "name": "Tyhjennä aktiiviset hälytykset"
+      },
+      "renew_realtime_subscription": {
+        "name": "Uusi push-tilaukset"
+      },
+      "refresh_settings": {
+        "name": "Päivitä asetukset"
+      },
+      "em_ai_replan": {
+        "name": "Suunnittele uudelleen nyt"
       }
+    }
+  },
+  "selector": {
+    "battery_mode": {
+      "options": {
+        "idle": "Joutokäynti",
+        "charge": "Lataus",
+        "discharge": "Purku",
+        "self_consume": "Omakäyttö"
+      }
+    }
+  },
+  "services": {
+    "cancel_subscription": {
+      "name": "Peruuta tilaus",
+      "description": "Peruuta manuaalisesti aktiivinen tai orvoksi jäänyt push/hälytys-tilaus HYXI Cloud -palvelimella.",
+      "fields": {
+        "subscribe_code": {
+          "name": "Tilauskoodi",
+          "description": "32-merkkinen tilauskoodi. Subscription Status -anturin \"subscriptions\"-attribuutti luettelee kaikki HYXI:n API-avaimillesi pitämät tilaukset koodeineen ja takaisinkutsun URL-osoitteineen."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "The HYXI Cloud entry whose API keys created the subscription. When omitted, the entry whose subscription list holds the code is used, or the only HYXI Cloud entry."
+        }
+      }
+    },
+    "set_battery_mode": {
+      "name": "Aseta akun tila",
+      "description": "Lähettää akun toimintatilakomennon HYXI-invertterille. Edellyttää, että ”Laitteen ohjaus ja suojaus” on käytössä kyseiselle tietueelle, ja hylätään, kun Energianhallinta ohjaa kohde-invertteriä, ellei Pakota ole asetettu.",
+      "fields": {
+        "mode": {
+          "name": "Tila",
+          "description": "Akun toimintatila, johon vaihdetaan."
+        },
+        "power": {
+          "name": "Teho",
+          "description": "Lataus- tai purkuteho watteina. Ohitetaan joutokäynnillä ja omakäytöllä. Jos jätetään pois, käytetään invertterin Lataus-/purkuteho-numeroa tai 100 W, jos sitä ei ole koskaan asetettu."
+        },
+        "force": {
+          "name": "Pakota",
+          "description": "Lähettää komennon, vaikka Energianhallinta ohjaa tätä invertteriä. Energianhallinta ohittaa sen taas seuraavassa päätöksessään."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_loaded": {
+      "message": "The chosen entry is not a loaded HYXI Cloud entry."
+    },
+    "entry_is_modbus": {
+      "message": "The chosen entry is a Modbus entry; subscriptions belong to HYXI Cloud entries."
+    },
+    "entry_unknown_for_code": {
+      "message": "No HYXI Cloud entry is known to hold this subscription code. Choose the entry whose API keys created it."
+    },
+    "no_cloud_entry": {
+      "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    }
+  },
+  "issues": {
+    "cloud_battery_control": {
+      "title": "Battery control isn't available over the HYXI Cloud",
+      "description": "HYXI's cloud doesn't accept battery control commands sent with your own API keys, so the battery controls, battery protection and the Energy Manager are no longer offered for {entry}, and the options that turned them on have been switched off where nothing else uses them.\n\nTo control your battery, add a local Modbus (RS485) entry for the inverter. Microinverter power control stays available over the cloud."
+    },
+    "em_stale_data": {
+      "title": "Energy Manager paused: no fresh data",
+      "description": "The Energy Manager for {entry} hasn't received fresh data from the inverter for a while, so it has stopped making decisions and leaves the battery in its last mode rather than act on old readings.\n\nIt resumes on its own once data arrives again. If this persists, check the inverter's connection (the Modbus link, or HYXI's cloud)."
     }
   }
 }

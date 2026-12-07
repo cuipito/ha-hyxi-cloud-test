@@ -1,19 +1,59 @@
 [build-system]
-requires = ["setuptools>=82.0.1"]
+requires = ["setuptools>=84.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ha-hyxi-cloud"
-version = "1.5.0"
-description = "HYXI ⚡️🔋☀️ Integration for HomeAssistant using HYXI Cloud ☁️"
+version = "1.7.4"
+description = "HYXI ⚡️🔋☀️ Integration for HomeAssistant"
 readme = "README.md"
 authors = [
     { name = "Veldkornet" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.14.2,<3.15"
 dependencies = [
-    "aiohttp>=3.13.5",
-    "hyxi-cloud-api>=1.2.6"
+    # Pinned exactly: the integration depends on this client's error
+    # contract (HyxiAuthError for rejected keys, ControlNotForwardedError as
+    # a ControlError subclass for commands HYXI does not forward), so a newer
+    # release must be adopted deliberately rather than installed automatically.
+    "hyxi-cloud-api==1.5.6",
+    # Local RS485 transport (imported lazily; a cloud-only entry never loads it).
+    "modbus-connection[tmodbus]>=4.10.0",
+    # Listed explicitly too: HA's requirement installer checks package+version
+    # only, not extras, so a bare modbus-connection pulled in by something
+    # else can mask this and leave tmodbus itself uninstalled. Core's `modbus`
+    # integration pins both, and its pins must satisfy these floors so its own
+    # install already satisfies ours (tests/test_core_pins.py checks this).
+    "tmodbus[async-serial]>=0.6.2",
+]
+
+[project.optional-dependencies]
+# Dev-only: tools/modbus_probe.py needs a Modbus stack to talk to hardware.
+# modbus-connection[tmodbus] is already a runtime dependency above; it's
+# repeated here so this extra is self-contained. pymodbus is not a runtime
+# dependency: tools/fake_hyxi.py needs a Modbus *server*, which tmodbus does
+# not provide, and the test extra needs it for Core's `modbus` integration.
+modbus = [
+    "modbus-connection[tmodbus]>=4.10.0",
+    # Exactly what Core's `modbus` manifest pins, so the tools and tests run
+    # the pymodbus Home Assistant installs; tests/test_core_pins.py checks it.
+    "pymodbus==3.13.1",
+]
+test = [
+    "pytest-cov>=7.1.0",
+    # tests/test_core_pins.py parses requirement specifiers.
+    "packaging>=26.2",
+    "hypothesis>=6.165.5",
+    # Pins homeassistant, pytest and pytest-asyncio exactly; upgrade it with HA.
+    "pytest-homeassistant==2026.12.0",
+    "mypy>=2.3.0",
+    # The local Modbus transport now reaches its device through Core's
+    # `modbus` integration (async_get_unit). Importing that module pulls in
+    # homeassistant/components/modbus/modbus.py, which imports pymodbus at
+    # module level -- so the test env needs pymodbus even though our own
+    # code never imports it. It is deliberately absent from our manifest.json
+    # requirements: at runtime Core installs it from its own manifest.
+    "ha-hyxi-cloud[modbus]",
 ]
 
 [tool.ruff]
@@ -28,21 +68,12 @@ ignore = ["E501", "N818", "S105", "N999"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["S101", "S105", "S106", "N802", "E402"]
-"custom_components/hyxi_cloud/__init__.py" = ["N812"]
+"custom_components/hyxi_cloud_dev/__init__.py" = ["N812"]
 
-[tool.mypy]
-python_version = "3.14"
-show_error_codes = true
-incremental = true
-ignore_missing_imports = true
-check_untyped_defs = true
-# Definitive search path and package lock
-mypy_path = "custom_components:."
-# Exclude development environments to avoid duplicate module discovery
-exclude = ["dev_env/"]
-# Namespace handling
-namespace_packages = false
-explicit_package_bases = false
+[tool.vulture]
+paths = ["custom_components"]
+min_confidence = 80
+ignore_names = ["kwargs", "entry_data"]
 
 [tool.setuptools.packages.find]
 include = ["custom_components*"]
@@ -51,7 +82,25 @@ include = ["custom_components*"]
 pythonpath = ["."]
 testpaths = ["tests"]
 asyncio_mode = "auto"
-addopts = "--ignore=tests/integration"
+asyncio_default_fixture_loop_scope = "function"
+# -p no:respx lets Home Assistant install its httpx alias before respx loads.
+addopts = "--ignore=tests/integration -p no:respx"
+
+[tool.coverage.run]
+source = ["custom_components/hyxi_cloud_dev"]
+
+[tool.coverage.report]
+show_missing = true
+# NOTE: fail_under is intentionally NOT set here. This config is read by
+# both the unit and integration pytest-cov runs individually (each only
+# partially covers the codebase -- e.g. engine.py needs both suites
+# combined to reach 100%), and a fail_under here would apply to each of
+# those partial runs too, failing CI long before the two get combined.
+# The 100% floor is instead enforced by .github/workflows/tests.yml's
+# "Check coverage" step, via `coverage report --fail-under=100`, run once
+# after both suites have written into the same --cov-append'd .coverage
+# file. If you need this locally, run the same two pytest invocations
+# from that workflow before `coverage report --fail-under=100`.
 
 [tool.pylint.similarities]
 min-similarity-lines = 100
@@ -76,4 +125,12 @@ disable = [
     "duplicate-code",
     "import-outside-toplevel",
     "wrong-import-order",
+    "wrong-import-position",
+    "no-value-for-parameter",
+    "assignment-from-none",
+    "unsupported-membership-test",
+    "too-many-statements",
+    "too-many-lines",
+    "too-many-public-methods",
+    "consider-using-from-import",
 ]

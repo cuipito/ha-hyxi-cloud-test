@@ -1,47 +1,55 @@
-# 🚀 New Features (Logic changes)
-"new-feature":
-  - head-branch: ["^feature/", "^feat/"]
-  - title: ["^feat:", "^feature:", "🚀"]
-
-# 🐛 Bug Fixes (Title or Branch matching)
-"bugfix":
-  - head-branch: ["^fix/", "^bug/"]
-  - title: ["^fix:", "^bug:", "🐛"]
-  - changed-files:
-      - any-glob-to-any-file: "custom_components/hyxi_cloud/*.py"
+# NOTE: process-pr.yml pins actions/labeler@v7.0.0, which only supports
+# changed-files/base-branch/head-branch matchers -- "title" and "author"
+# are silently invalid and were observed to also suppress a label's other,
+# valid match entries, not just themselves.
+#
+# new-feature/bugfix/refactor/breaking-change/performance/build/revert
+# aren't listed below at all -- process-pr.yml's "Verify & Enforce Labels"
+# step applies them instead, parsed from the PR title's Conventional
+# Commits type (feat/fix/refactor/etc.) and "!" breaking marker. That's a
+# more reliable signal than either matcher this file *can* use: file paths
+# can't signal fix-vs-feature intent, and branch-name conventions
+# (previously used here for new-feature/bugfix/refactor) trust the author
+# to name their branch correctly with nothing checking a mismatch --
+# whereas pr-title-lint.yml already enforces every PR title's format via
+# actively-run CI, so a malformed one fails visibly instead of silently
+# mislabeling. See that step for the full mapping.
 
 # 🎨 Style
 "style":
   - changed-files:
       - any-glob-to-any-file:
-          - "custom_components/hyxi_cloud/static/**/*"
-          - "custom_components/hyxi_cloud/brand/**/*"
-          - "custom_components/hyxi_cloud/translations/**/*"
+          - "custom_components/hyxi_cloud_dev/static/**/*"
+          - "custom_components/hyxi_cloud_dev/brand/**/*"
+
+# 🌐 Translations
+"translations":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "custom_components/hyxi_cloud_dev/strings.json"
+          - "custom_components/hyxi_cloud_dev/translations/**/*"
 
 # 🧪 Tests
 "test":
   - changed-files:
       - any-glob-to-any-file: "tests/**/*"
 
-# 📦 Refactor
-"refactor":
-  - head-branch: ["^refactor/"]
-  - title: ["^refactor:"]
-
 # ⬆️ Dependency Updates
-"dependencies":
-  - author: ["dependabot[bot]"]
-  - changed-files:
-      - any-glob-to-any-file:
-          - "requirements.txt"
-          - "pyproject.toml"
+# Deliberately NOT a changed-files rule here: see process-pr.yml's "Verify
+# & Enforce Labels" step, which applies a dedicated "runtime-deps" label
+# by diffing manifest.json's requirements array instead -- a path glob on
+# pyproject.toml/uv.lock can't tell a real dependency bump apart from a
+# plain version bump (both touch those files), and dependabot's own
+# native "dependencies" label isn't precise enough either (it's applied
+# to every uv-ecosystem PR regardless of whether the bump is a runtime
+# dependency or a test/dev-only one).
 
 # ♻️ Chore (Metadata & Housekeeping)
 "chore":
   - changed-files:
       - any-glob-to-any-file:
-          - "custom_components/hyxi_cloud/manifest.json"
-          - "custom_components/hyxi_cloud/hacs.json"
+          - "custom_components/hyxi_cloud_dev/manifest.json"
+          - "hacs.json" # repo-root HACS manifest — no per-integration copy exists
           - ".gitignore"
 
 # Label for GitHub Actions, Scripts, and Repo Infrastructure
@@ -50,14 +58,80 @@
       - any-glob-to-any-file:
           - ".github/**/*"  # 🚀 Double asterisks catch all subfolders/files
           - "dev_env/**/*"
+          - "scripts/**/*"
+          - "benchmarks/**/*"
+          - ".agent/**/*"   # AI agent workflow instructions
+          - ".agents/**/*"
+          - ".jules/**/*"
           - ".vscode/tasks.json"
+          - ".pre-commit-config.yaml"
+          - ".coderabbit.yaml"
+          - ".sourcery.yaml"
+          - ".codespellrc"
+          - ".python-version"
+          - "mypy.ini"
+          - "fix_yaml.py"
 
 # 📚 Documentation
 "documentation":
   - changed-files:
       - any-glob-to-any-file:
-          - "*.md"                                      # Root level markdown files
-          - "LICENSE"                                   # Legal updates
-          - "custom_components/hyxi_cloud/strings.json" # Translation updates
-          - "docs/**/*"                                 # Anything inside a docs folder
-          - ".github/ISSUE_TEMPLATE/*.md"               # Issue template updates
+          - "*.md"                        # Root level markdown files
+          - "LICENSE"                     # Legal updates
+          - "docs/**/*"                   # Anything inside a docs folder
+          - ".github/ISSUE_TEMPLATE/*.md" # Issue template updates
+
+# --- HA area labels (triage/filtering only — not release-drafter categories) ---
+
+# 🧩 Core (entry point, shared constants/base entity, service definitions)
+"core":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "custom_components/hyxi_cloud_dev/__init__.py"
+          - "custom_components/hyxi_cloud_dev/const.py"
+          - "custom_components/hyxi_cloud_dev/entity.py"
+          - "custom_components/hyxi_cloud_dev/services.yaml"
+
+# 🧭 Config Flow (setup & options UI)
+"config-flow":
+  - changed-files:
+      - any-glob-to-any-file: "custom_components/hyxi_cloud_dev/config_flow.py"
+
+# 📡 Coordinator & Cloud Engine (data fetch/update logic)
+"coordinator":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "custom_components/hyxi_cloud_dev/coordinator.py"
+          - "custom_components/hyxi_cloud_dev/engine.py"
+
+# 📊 Sensors (readonly entities)
+"sensor":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "custom_components/hyxi_cloud_dev/sensor.py"
+          - "custom_components/hyxi_cloud_dev/binary_sensor.py"
+
+# 🎛️ Controls (writable entities)
+"controls":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "custom_components/hyxi_cloud_dev/switch.py"
+          - "custom_components/hyxi_cloud_dev/button.py"
+          - "custom_components/hyxi_cloud_dev/number.py"
+
+# 🛡️ Protection (safety/limit logic)
+"protection":
+  - changed-files:
+      - any-glob-to-any-file: "custom_components/hyxi_cloud_dev/protection.py"
+
+# 🔌 Modbus (local RTU transport — HALO + HYX-H hybrid)
+"modbus":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "custom_components/hyxi_cloud_dev/modbus/**/*"
+          - "custom_components/hyxi_cloud_dev/modbus_coordinator.py"
+          - "tests/integration/test_modbus*.py"
+          - "tests/test_modbus_probe.py"
+          - "tools/modbus_probe.py"
+          - "tools/hyxi_family_check.py"
+          - "docs/modbus-provenance.md"

@@ -15,6 +15,9 @@ class FakeBase:
 
 
 class FakeCoordinatorEntity(FakeBase):
+    # Allow CoordinatorEntity[HyxiDataUpdateCoordinator] subscripting in class bases
+    __class_getitem__ = classmethod(lambda cls, item: cls)
+
     def __init__(self, coordinator, context=None, **kwargs):
         self.coordinator = coordinator
 
@@ -33,47 +36,74 @@ class FakeRestoreEntity(FakeBase):
         pass
 
 
-mock_ha = MagicMock()
-mock_ha.__name__ = "mock_ha"
-mock_ha.__path__ = []  # IMPORTANT for nested module resolution
-mock_ha.callback = lambda func: func
-sys.modules["homeassistant"] = mock_ha
-sys.modules["homeassistant.components"] = mock_ha
-sys.modules["homeassistant.config_entries"] = mock_ha
-sys.modules["homeassistant.core"] = mock_ha
-sys.modules["homeassistant.exceptions"] = mock_ha
-sys.modules["homeassistant.const"] = mock_ha
+# Retrieve or create mocks
+mock_ha = sys.modules.get("homeassistant")
+if mock_ha is None:
+    mock_ha = MagicMock()
+    mock_ha.__name__ = "mock_ha"
+    mock_ha.__path__ = []  # IMPORTANT for nested module resolution
+    mock_ha.callback = lambda func: func
+    sys.modules["homeassistant"] = mock_ha
 
-mock_api = MagicMock()
-mock_api.__name__ = "hyxi_cloud_api"
-mock_api.__version__ = "1.0.4"
-sys.modules["hyxi_cloud_api"] = mock_api
+if "homeassistant.components" not in sys.modules:
+    sys.modules["homeassistant.components"] = MagicMock()
 
-mock_sensor_comp = MagicMock()
-mock_sensor_comp.SensorEntity = FakeSensorEntity
-sys.modules["homeassistant.components.sensor"] = mock_sensor_comp
+if "homeassistant.config_entries" not in sys.modules:
+    sys.modules["homeassistant.config_entries"] = mock_ha
 
-mock_coordinator = MagicMock()
-mock_coordinator.CoordinatorEntity = FakeCoordinatorEntity
+if "homeassistant.core" not in sys.modules:
+    sys.modules["homeassistant.core"] = mock_ha
 
-mock_restore = MagicMock()
-mock_restore.RestoreEntity = FakeRestoreEntity
+if "homeassistant.exceptions" not in sys.modules:
+    sys.modules["homeassistant.exceptions"] = mock_ha
 
-sys.modules["homeassistant.helpers"] = mock_ha
-sys.modules["homeassistant.helpers.restore_state"] = mock_restore
-sys.modules["homeassistant.helpers.update_coordinator"] = mock_coordinator
-sys.modules["homeassistant.helpers.aiohttp_client"] = mock_ha
-sys.modules["homeassistant.util"] = mock_ha
-sys.modules["aiohttp"] = MagicMock()
+if "homeassistant.const" not in sys.modules:
+    sys.modules["homeassistant.const"] = mock_ha
 
-from custom_components.hyxi_cloud.sensor import HyxiSensor
+if "hyxi_cloud_api" not in sys.modules:
+    mock_api = MagicMock()
+    mock_api.__name__ = "hyxi_cloud_api"
+    mock_api.__version__ = "1.0.4"
+    sys.modules["hyxi_cloud_api"] = mock_api
+
+if "homeassistant.components.sensor" not in sys.modules:
+    sys.modules["homeassistant.components.sensor"] = MagicMock()
+mock_sensor_comp = sys.modules["homeassistant.components.sensor"]
+if isinstance(mock_sensor_comp, MagicMock):
+    mock_sensor_comp.SensorEntity = FakeSensorEntity
+
+if "homeassistant.helpers" not in sys.modules:
+    sys.modules["homeassistant.helpers"] = mock_ha
+
+if "homeassistant.helpers.restore_state" not in sys.modules:
+    sys.modules["homeassistant.helpers.restore_state"] = MagicMock()
+mock_restore = sys.modules["homeassistant.helpers.restore_state"]
+if isinstance(mock_restore, MagicMock):
+    mock_restore.RestoreEntity = FakeRestoreEntity
+
+if "homeassistant.helpers.update_coordinator" not in sys.modules:
+    sys.modules["homeassistant.helpers.update_coordinator"] = MagicMock()
+mock_coordinator = sys.modules["homeassistant.helpers.update_coordinator"]
+if isinstance(mock_coordinator, MagicMock):
+    mock_coordinator.CoordinatorEntity = FakeCoordinatorEntity
+
+if "homeassistant.helpers.aiohttp_client" not in sys.modules:
+    sys.modules["homeassistant.helpers.aiohttp_client"] = mock_ha
+
+if "homeassistant.util" not in sys.modules:
+    sys.modules["homeassistant.util"] = mock_ha
+
+if "aiohttp" not in sys.modules:
+    sys.modules["aiohttp"] = MagicMock()
+
+from custom_components.hyxi_cloud_dev.sensor import HyxiSensor
 
 
 @pytest.fixture
 def mock_sensor():
     """Create a mock HyxiSensor instance for testing parsers."""
-    import custom_components.hyxi_cloud.const as const_mod
-    import custom_components.hyxi_cloud.sensor as sensor_mod
+    import custom_components.hyxi_cloud_dev.const as const_mod
+    import custom_components.hyxi_cloud_dev.sensor as sensor_mod
 
     sensor_mod.is_null_value = const_mod.is_null_value
     coordinator = MagicMock()
@@ -84,12 +114,12 @@ def mock_sensor():
     description.native_unit_of_measurement = "units"
 
     with patch(
-        "custom_components.hyxi_cloud.sensor.HyxiSensor.__init__", return_value=None
+        "custom_components.hyxi_cloud_dev.sensor.HyxiSensor.__init__", return_value=None
     ):
         sensor = HyxiSensor(coordinator, "SN123", description)
         sensor.coordinator = coordinator
         sensor.entity_description = description
-        sensor._actual_sn = "SN123"
+        sensor._sn = "SN123"
         return sensor
 
 
@@ -165,7 +195,7 @@ def test_parse_collect_time_errors(mock_sensor):
     assert mock_sensor._parse_collect_time({}, 10**25) is None
 
     # Extreme value that might pass the 10-digit check but still fail fromtimestamp
-    with patch("custom_components.hyxi_cloud.sensor.datetime") as mock_dt:
+    with patch("custom_components.hyxi_cloud_dev.sensor.datetime") as mock_dt:
         mock_dt.fromtimestamp.side_effect = OverflowError()
         assert mock_sensor._parse_collect_time({}, 1234567890) is None
 
@@ -176,7 +206,7 @@ def test_parse_last_seen_valid(mock_sensor):
     expected_dt = datetime(2023, 10, 1, 12, 0, 0, tzinfo=UTC)
 
     with patch(
-        "custom_components.hyxi_cloud.sensor.dt_util.parse_datetime",
+        "custom_components.hyxi_cloud_dev.sensor.dt_util.parse_datetime",
         return_value=expected_dt,
     ) as mock_parse:
         assert mock_sensor._parse_last_seen({}, valid_dt_str) == expected_dt

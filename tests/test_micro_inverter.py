@@ -1,7 +1,9 @@
 """Tests for MICRO_INVERTER specific logic and sensors."""
 
 # pylint: disable=missing-module-docstring, wrong-import-position, import-outside-toplevel
+import logging
 import sys
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
@@ -13,8 +15,14 @@ class FakeBase:
 
 
 class FakeCoordinatorEntity(FakeBase):
+    # Allow CoordinatorEntity[HyxiDataUpdateCoordinator] subscripting in class bases
+    __class_getitem__ = classmethod(lambda cls, item: cls)
+
     def __init__(self, coordinator, context=None, **kwargs):
         self.coordinator = coordinator
+
+    def _handle_coordinator_update(self) -> None:
+        pass
 
 
 class FakeSensorEntity(FakeBase):
@@ -29,29 +37,40 @@ class FakeRestoreEntity(FakeBase):
 
 
 # Mock homeassistant environment BEFORE importing integration code
-mock_ha = MagicMock()
-mock_ha.callback = lambda func: func
-sys.modules["homeassistant"] = mock_ha
-sys.modules["homeassistant.components"] = mock_ha
-sys.modules["homeassistant.core"] = mock_ha
-sys.modules["homeassistant.const"] = mock_ha
-sys.modules["homeassistant.util"] = mock_ha
+mock_ha = sys.modules.get("homeassistant")
+if mock_ha is None:
+    mock_ha = MagicMock()
+    mock_ha.callback = lambda func: func
+    sys.modules["homeassistant"] = mock_ha
 
-mock_sensor = MagicMock()
-mock_sensor.SensorEntity = FakeSensorEntity
-sys.modules["homeassistant.components.sensor"] = mock_sensor
+if "homeassistant.components" not in sys.modules:
+    sys.modules["homeassistant.components"] = MagicMock()
+if "homeassistant.core" not in sys.modules:
+    sys.modules["homeassistant.core"] = mock_ha
+if "homeassistant.const" not in sys.modules:
+    sys.modules["homeassistant.const"] = mock_ha
+if "homeassistant.util" not in sys.modules:
+    sys.modules["homeassistant.util"] = mock_ha
 
-mock_coordinator = MagicMock()
-mock_coordinator.CoordinatorEntity = FakeCoordinatorEntity
-sys.modules["homeassistant.helpers.update_coordinator"] = mock_coordinator
+if "homeassistant.components.sensor" not in sys.modules:
+    sys.modules["homeassistant.components.sensor"] = MagicMock()
+sensor_mock: Any = sys.modules["homeassistant.components.sensor"]
+sensor_mock.SensorEntity = FakeSensorEntity
 
-mock_restore = MagicMock()
-mock_restore.RestoreEntity = FakeRestoreEntity
-sys.modules["homeassistant.helpers.restore_state"] = mock_restore
+if "homeassistant.helpers.update_coordinator" not in sys.modules:
+    sys.modules["homeassistant.helpers.update_coordinator"] = MagicMock()
+coord_mock: Any = sys.modules["homeassistant.helpers.update_coordinator"]
+coord_mock.CoordinatorEntity = FakeCoordinatorEntity
+
+if "homeassistant.helpers.restore_state" not in sys.modules:
+    sys.modules["homeassistant.helpers.restore_state"] = MagicMock()
+restore_mock: Any = sys.modules["homeassistant.helpers.restore_state"]
+restore_mock.RestoreEntity = FakeRestoreEntity
+
 
 # Now import the modules
-import custom_components.hyxi_cloud.const as const_mod
-import custom_components.hyxi_cloud.sensor as sensor_mod
+import custom_components.hyxi_cloud_dev.const as const_mod
+import custom_components.hyxi_cloud_dev.sensor as sensor_mod
 
 # Wire up real const functions
 sensor_mod.normalize_device_type = const_mod.normalize_device_type
@@ -87,12 +106,117 @@ def micro_inverter_coordinator():
                 "pv4v": 38.8,
                 "pv4i": 0.14,
                 "acP": 18.0,
+                "eToday": 4.51,
                 "ppv": 20.1,
                 "deviceState": 1,
             },
         }
     }
     return coordinator
+
+
+@pytest.fixture
+def multi_micro_inverter_coordinator():
+    """Fixture with multiple MICRO_INVERTER devices plus a non-microinverter device."""
+    coordinator = MagicMock()
+    coordinator.data = {
+        "SN_MICRO_1": {
+            "device_type_code": "MICRO_INVERTER",
+            "metrics": {"acP": 18.0, "efpv": 4.51},
+        },
+        "SN_MICRO_2": {
+            "device_type_code": "MICRO_INVERTER",
+            "metrics": {"acP": 22.5, "efpv": 3.29},
+        },
+        # Null/placeholder metric values must be skipped, not treated as 0
+        "SN_MICRO_3": {
+            "device_type_code": "MICRO_INVERTER",
+            "metrics": {"acP": "--", "efpv": None},
+        },
+        # A hybrid inverter in the same plant must not be counted in the sum
+        "SN_HYBRID": {
+            "device_type_code": "HYBRID_INVERTER",
+            "metrics": {"acP": 5000.0, "eToday": 12.0},
+        },
+    }
+    return coordinator
+
+
+def test_microinverter_sum_sensor_aggregates_across_devices(
+    multi_micro_inverter_coordinator,
+):
+    """Verify the aggregate sensor sums the metric across microinverters only,
+    skipping non-microinverter devices and null/placeholder readings."""
+    entry = MagicMock()
+    entry.entry_id = "entry123"
+
+    description = MagicMock()
+    description.key = "micro_ac_power_total"
+
+    sensor = sensor_mod.HyxiMicroinverterSumSensor(
+        multi_micro_inverter_coordinator, entry, "acP", description
+    )
+
+    assert sensor.native_value == 40.5  # 18.0 + 22.5, SN_MICRO_3/SN_HYBRID excluded
+
+
+def test_microinverter_sum_sensor_daily_yield(multi_micro_inverter_coordinator):
+    """Verify aggregation also works for the daily-yield metric key."""
+    entry = MagicMock()
+    entry.entry_id = "entry123"
+
+    description = MagicMock()
+    description.key = "micro_daily_yield_total"
+
+    sensor = sensor_mod.HyxiMicroinverterSumSensor(
+        multi_micro_inverter_coordinator, entry, "efpv", description
+    )
+
+    assert sensor.native_value == 7.8  # 4.51 + 3.29, rounded
+
+
+def test_microinverter_sum_sensor_no_microinverters_is_none():
+    """If no microinverter devices are present, native_value must be None,
+    not 0 -- 0 would misleadingly imply a real (idle) reading."""
+    coordinator = MagicMock()
+    coordinator.data = {
+        "SN_HYBRID": {
+            "device_type_code": "HYBRID_INVERTER",
+            "metrics": {"acP": 5000.0},
+        }
+    }
+    entry = MagicMock()
+    entry.entry_id = "entry123"
+
+    description = MagicMock()
+    description.key = "micro_ac_power_total"
+
+    sensor = sensor_mod.HyxiMicroinverterSumSensor(
+        coordinator, entry, "acP", description
+    )
+
+    assert sensor.native_value is None
+
+
+def test_microinverter_sum_sensor_updates_on_coordinator_refresh(
+    multi_micro_inverter_coordinator,
+):
+    """Verify the aggregate is recomputed when the coordinator pushes new data."""
+    entry = MagicMock()
+    entry.entry_id = "entry123"
+
+    description = MagicMock()
+    description.key = "micro_ac_power_total"
+
+    sensor = sensor_mod.HyxiMicroinverterSumSensor(
+        multi_micro_inverter_coordinator, entry, "acP", description
+    )
+    assert sensor.native_value == 40.5
+
+    multi_micro_inverter_coordinator.data["SN_MICRO_1"]["metrics"]["acP"] = 100.0
+    sensor._handle_coordinator_update()
+
+    assert sensor.native_value == 122.5  # 100.0 + 22.5
 
 
 def test_ace_fallback_to_efpv(micro_inverter_coordinator):
@@ -144,3 +268,119 @@ def test_new_micro_inverter_sensors(micro_inverter_coordinator):
         micro_inverter_coordinator, "SN_MICRO", desc_pv3v
     )
     assert sensor_pv3v.native_value == 40.6
+
+
+def _no_usable_value_coordinator():
+    """Coordinator with only microinverters whose acP is null/placeholder,
+    so HyxiMicroinverterSumSensor's found_any is always False for "acP"."""
+    coordinator = MagicMock()
+    coordinator.data = {
+        "SN_MICRO_1": {"device_type_code": "MICRO_INVERTER", "metrics": {"acP": "--"}},
+        "SN_MICRO_2": {"device_type_code": "MICRO_INVERTER", "metrics": {"acP": None}},
+    }
+    return coordinator
+
+
+def test_microinverter_sum_sensor_debug_log_once_when_no_usable_value(caplog):
+    """The "no usable value" debug log fires once, not on every refresh,
+    while the sensor stays stuck without a usable value."""
+    caplog.set_level(logging.DEBUG)
+    entry = MagicMock()
+    entry.entry_id = "entry123"
+    description = MagicMock()
+    description.key = "micro_ac_power_total"
+
+    coordinator = _no_usable_value_coordinator()
+    sensor = sensor_mod.HyxiMicroinverterSumSensor(
+        coordinator, entry, "acP", description
+    )
+    assert sensor.native_value is None
+
+    def no_usable_records():
+        return [
+            r
+            for r in caplog.records
+            if r.levelno == logging.DEBUG and "no usable" in r.getMessage()
+        ]
+
+    # __init__ already called _update_native_value() once -- exactly one log.
+    assert len(no_usable_records()) == 1
+
+    # Still stuck with no usable value: the latch suppresses a second log.
+    caplog.clear()
+    sensor._handle_coordinator_update()
+    assert sensor.native_value is None
+    assert len(no_usable_records()) == 0
+
+
+def test_microinverter_sum_sensor_no_debug_log_when_debug_disabled(caplog):
+    """No "no usable value" log is emitted (or even built) when DEBUG
+    logging is disabled."""
+    caplog.set_level(logging.INFO)
+    entry = MagicMock()
+    entry.entry_id = "entry123"
+    description = MagicMock()
+    description.key = "micro_ac_power_total"
+
+    coordinator = _no_usable_value_coordinator()
+    sensor = sensor_mod.HyxiMicroinverterSumSensor(
+        coordinator, entry, "acP", description
+    )
+    assert sensor.native_value is None
+    assert not any("no usable" in r.getMessage() for r in caplog.records)
+
+
+def test_microinverter_sum_sensor_debug_log_latch_resets(caplog):
+    """The dedup latch resets once a usable value appears, so logging
+    resumes if the sensor later goes back to having no usable value."""
+    caplog.set_level(logging.DEBUG)
+    entry = MagicMock()
+    entry.entry_id = "entry123"
+    description = MagicMock()
+    description.key = "micro_ac_power_total"
+
+    metrics: dict[str, float | None] = {"acP": 18.0}
+    coordinator = MagicMock()
+    coordinator.data = {
+        "SN_MICRO_1": {"device_type_code": "MICRO_INVERTER", "metrics": metrics},
+    }
+    sensor = sensor_mod.HyxiMicroinverterSumSensor(
+        coordinator, entry, "acP", description
+    )
+    assert sensor.native_value == 18.0
+
+    def no_usable_records():
+        return [
+            r
+            for r in caplog.records
+            if r.levelno == logging.DEBUG and "no usable" in r.getMessage()
+        ]
+
+    # A usable value at construction time: no "no usable" log.
+    assert len(no_usable_records()) == 0
+
+    # Value goes missing: logs once.
+    caplog.clear()
+    metrics["acP"] = None
+    sensor._handle_coordinator_update()
+    assert sensor.native_value is None
+    assert len(no_usable_records()) == 1
+
+    # Still missing: latch suppresses a repeat.
+    caplog.clear()
+    sensor._handle_coordinator_update()
+    assert len(no_usable_records()) == 0
+
+    # A usable value reappears: resets the latch, no log.
+    caplog.clear()
+    metrics["acP"] = 22.5
+    sensor._handle_coordinator_update()
+    assert sensor.native_value == 22.5
+    assert len(no_usable_records()) == 0
+
+    # Missing again: the reset latch lets it log once more.
+    caplog.clear()
+    metrics["acP"] = None
+    sensor._handle_coordinator_update()
+    assert sensor.native_value is None
+    assert len(no_usable_records()) == 1

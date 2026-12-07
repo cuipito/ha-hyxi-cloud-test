@@ -2,7 +2,8 @@
 
 # pylint: disable=missing-module-docstring, wrong-import-position, import-outside-toplevel
 import sys
-from unittest.mock import AsyncMock, MagicMock, patch
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
 
 import pytest
 
@@ -15,32 +16,49 @@ class FakeBase:
 class FakeCoordinatorEntity(FakeBase):
     """Fake coordinator entity."""
 
+    # Allow CoordinatorEntity[HyxiDataUpdateCoordinator] subscripting in class bases
+    __class_getitem__ = classmethod(lambda cls, item: cls)
+
     def __init__(self, coordinator, context=None, **kwargs):
         self.coordinator = coordinator
+
+    @property
+    def available(self) -> bool:
+        """Mirror HA's real CoordinatorEntity.available: tracks last update success."""
+        return getattr(self.coordinator, "last_update_success", True)
 
 
 class FakeButtonEntity(FakeBase):
     """Fake button entity."""
 
 
-mock_ha = MagicMock()
-mock_ha.__path__ = []
-mock_ha.callback = lambda func: func
-sys.modules["homeassistant"] = mock_ha
-sys.modules["homeassistant.components"] = mock_ha
-sys.modules["homeassistant.config_entries"] = mock_ha
-sys.modules["homeassistant.core"] = mock_ha
-sys.modules["homeassistant.const"] = mock_ha
+mock_ha = sys.modules.get("homeassistant")
+if mock_ha is None:
+    mock_ha = MagicMock()
+    mock_ha.__path__ = []
+    mock_ha.callback = lambda func: func
+    sys.modules["homeassistant"] = mock_ha
 
-mock_er = MagicMock()
-sys.modules["homeassistant.helpers.entity_registry"] = mock_er
+if "homeassistant.components" not in sys.modules:
+    sys.modules["homeassistant.components"] = mock_ha
+if "homeassistant.config_entries" not in sys.modules:
+    sys.modules["homeassistant.config_entries"] = mock_ha
+if "homeassistant.core" not in sys.modules:
+    sys.modules["homeassistant.core"] = mock_ha
+if "homeassistant.const" not in sys.modules:
+    sys.modules["homeassistant.const"] = mock_ha
 
-mock_ep = MagicMock()
-sys.modules["homeassistant.helpers.entity_platform"] = mock_ep
+if "homeassistant.helpers.entity_registry" not in sys.modules:
+    sys.modules["homeassistant.helpers.entity_registry"] = MagicMock()
 
-mock_button = MagicMock()
-mock_button.ButtonEntity = FakeButtonEntity
-sys.modules["homeassistant.components.button"] = mock_button
+if "homeassistant.helpers.entity_platform" not in sys.modules:
+    sys.modules["homeassistant.helpers.entity_platform"] = MagicMock()
+
+if "homeassistant.components.button" not in sys.modules:
+    sys.modules["homeassistant.components.button"] = MagicMock()
+button_mock: Any = sys.modules["homeassistant.components.button"]
+button_mock.ButtonEntity = FakeButtonEntity
+
 
 mock_coordinator = MagicMock()
 mock_coordinator.CoordinatorEntity = FakeCoordinatorEntity
@@ -50,20 +68,11 @@ mock_bs = MagicMock()
 mock_bs.BinarySensorEntity = FakeBase
 sys.modules["homeassistant.components.binary_sensor"] = mock_bs
 
-mock_api = MagicMock()
-mock_api.__version__ = "1.0.4"
+mock_api = sys.modules["hyxi_cloud_api"]
 
-
-class ControlError(Exception):
-    """Mock exception."""
-
-
-mock_api.HyxiApiClient.ControlError = ControlError
-sys.modules["hyxi_cloud_api"] = mock_api
 
 # Now import the modules to test
-import custom_components.hyxi_cloud.button as button_mod
-from custom_components.hyxi_cloud.const import DOMAIN
+import custom_components.hyxi_cloud_dev.button as button_mod
 
 
 @pytest.fixture
@@ -93,12 +102,45 @@ def mock_entry_fixture():
 
 
 @pytest.mark.asyncio
+async def test_async_setup_entry_no_coordinator_data(
+    mock_coordinator_fixture, mock_entry_fixture
+):
+    """Test setup adds nothing (and doesn't crash) with no coordinator data yet."""
+    hass = MagicMock()
+    mock_entry_fixture.runtime_data = mock_coordinator_fixture
+    mock_coordinator_fixture.data = {}
+
+    async_add_entities = MagicMock()
+    await button_mod.async_setup_entry(hass, mock_entry_fixture, async_add_entities)
+
+    async_add_entities.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_async_setup_entry_adds_push_buttons(
+    mock_coordinator_fixture, mock_entry_fixture
+):
+    """Test the renew subscription button is added when push is enabled."""
+    hass = MagicMock()
+    mock_entry_fixture.runtime_data = mock_coordinator_fixture
+    mock_coordinator_fixture.data = {"SN1": {"device_type_code": "UNKNOWN"}}
+    mock_entry_fixture.options = {button_mod.CONF_ENABLE_PUSH: True}
+
+    async_add_entities = MagicMock()
+    await button_mod.async_setup_entry(hass, mock_entry_fixture, async_add_entities)
+
+    async_add_entities.assert_called_once()
+    entities = async_add_entities.call_args[0][0]
+    assert any(isinstance(e, button_mod.HyxiRenewSubscriptionButton) for e in entities)
+
+
+@pytest.mark.asyncio
 async def test_async_setup_entry_micro_inverter(
     mock_coordinator_fixture, mock_entry_fixture
 ):
     """Test setup for microinverter restart button."""
     hass = MagicMock()
-    hass.data = {DOMAIN: {mock_entry_fixture.entry_id: mock_coordinator_fixture}}
+    mock_entry_fixture.runtime_data = mock_coordinator_fixture
     mock_coordinator_fixture.data = {
         "SN_MICRO": {"device_type_code": "MICRO_INVERTER", "model": "M-1000"}
     }
@@ -107,11 +149,11 @@ async def test_async_setup_entry_micro_inverter(
 
     with (
         patch(
-            "custom_components.hyxi_cloud.button.normalize_device_type",
+            "custom_components.hyxi_cloud_dev.button.normalize_device_type",
             return_value="micro_inverter",
         ),
         patch(
-            "custom_components.hyxi_cloud.button.get_raw_device_code",
+            "custom_components.hyxi_cloud_dev.button.get_raw_device_code",
             return_value="MICRO_INVERTER",
         ),
     ):
@@ -131,12 +173,131 @@ async def test_async_setup_entry_micro_inverter(
 
 
 @pytest.mark.asyncio
+async def test_async_setup_entry_skips_clear_alarms_button_for_modbus(
+    mock_coordinator_fixture, mock_entry_fixture
+):
+    """HyxiClearAlarmsButton calls alter_alarm, which neither Modbus client
+    implements, and reads dev_data["alarms"], which neither populates --
+    a Modbus entry must not get this button at all."""
+    hass = MagicMock()
+    mock_entry_fixture.data = {"transport": "modbus"}
+    mock_entry_fixture.options = {}
+    mock_entry_fixture.runtime_data = mock_coordinator_fixture
+    mock_coordinator_fixture.data = {
+        "SN123": {"device_type_code": "1", "model": "H10K-HT", "alarms": []}
+    }
+
+    async_add_entities = MagicMock()
+
+    await button_mod.async_setup_entry(hass, mock_entry_fixture, async_add_entities)
+
+    if async_add_entities.called:
+        entities = async_add_entities.call_args[0][0]
+        assert not any(
+            isinstance(e, button_mod.HyxiClearAlarmsButton) for e in entities
+        )
+
+
+@pytest.mark.asyncio
+async def test_async_setup_entry_adds_refresh_settings_button_for_modbus(
+    mock_coordinator_fixture, mock_entry_fixture
+):
+    """The manual settings-refresh button is Modbus-only, and only when
+    battery control is on -- with it off there are no setting number/switch
+    entities for a forced re-read to change."""
+    hass = MagicMock()
+    mock_entry_fixture.data = {"transport": "modbus"}
+    mock_entry_fixture.options = {"enable_battery_control": True}
+    mock_entry_fixture.runtime_data = mock_coordinator_fixture
+    mock_coordinator_fixture.data = {
+        "SN123": {"device_type_code": "1", "model": "H10K-HT"}
+    }
+
+    async_add_entities = MagicMock()
+    await button_mod.async_setup_entry(hass, mock_entry_fixture, async_add_entities)
+
+    async_add_entities.assert_called_once()
+    entities = async_add_entities.call_args[0][0]
+    button = next(
+        e for e in entities if isinstance(e, button_mod.HyxiRefreshSettingsButton)
+    )
+    assert button._attr_unique_id == f"{mock_entry_fixture.entry_id}_refresh_settings"
+    assert button._attr_device_info["name"] == "HYXI Modbus Service"
+
+
+@pytest.mark.asyncio
+async def test_async_setup_entry_skips_refresh_settings_button_for_cloud(
+    mock_coordinator_fixture, mock_entry_fixture
+):
+    """A cloud entry never gets the Modbus-only refresh button."""
+    hass = MagicMock()
+    mock_entry_fixture.data = {"transport": "cloud"}
+    mock_entry_fixture.options = {"enable_battery_control": True}
+    mock_entry_fixture.runtime_data = mock_coordinator_fixture
+    mock_coordinator_fixture.data = {
+        "SN123": {"device_type_code": "1", "model": "H10K-HT", "alarms": []}
+    }
+
+    async_add_entities = MagicMock()
+    await button_mod.async_setup_entry(hass, mock_entry_fixture, async_add_entities)
+
+    entities = async_add_entities.call_args[0][0]
+    assert not any(
+        isinstance(e, button_mod.HyxiRefreshSettingsButton) for e in entities
+    )
+
+
+@pytest.mark.asyncio
+async def test_async_setup_entry_skips_refresh_settings_button_without_control(
+    mock_coordinator_fixture, mock_entry_fixture
+):
+    """A Modbus entry with battery control off has no setting number/switch
+    entities, so the refresh button (which only helps those) is skipped
+    too."""
+    hass = MagicMock()
+    mock_entry_fixture.data = {"transport": "modbus"}
+    mock_entry_fixture.options = {}
+    mock_entry_fixture.runtime_data = mock_coordinator_fixture
+    mock_coordinator_fixture.data = {
+        "SN123": {"device_type_code": "1", "model": "H10K-HT"}
+    }
+
+    async_add_entities = MagicMock()
+    await button_mod.async_setup_entry(hass, mock_entry_fixture, async_add_entities)
+
+    if async_add_entities.called:
+        entities = async_add_entities.call_args[0][0]
+        assert not any(
+            isinstance(e, button_mod.HyxiRefreshSettingsButton) for e in entities
+        )
+
+
+@pytest.mark.asyncio
+async def test_refresh_settings_button_press_forces_refresh_and_requests_a_poll(
+    mock_coordinator_fixture, mock_entry_fixture
+):
+    """Pressing the button must clear the client's throttle before asking
+    the coordinator to poll -- otherwise the immediate poll this triggers
+    would just hit the still-open refresh window and skip the read."""
+    button = button_mod.HyxiRefreshSettingsButton(
+        mock_coordinator_fixture, mock_entry_fixture
+    )
+    mock_coordinator_fixture.client.force_settings_refresh = MagicMock()
+
+    await button.async_press()
+
+    mock_coordinator_fixture.client.force_settings_refresh.assert_called_once_with()
+    mock_coordinator_fixture.async_request_refresh.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control")
 async def test_async_setup_entry_three_phase(
     mock_coordinator_fixture, mock_entry_fixture
 ):
     """Test setup for three-phase hybrid inverter mode buttons."""
     hass = MagicMock()
-    hass.data = {DOMAIN: {mock_entry_fixture.entry_id: mock_coordinator_fixture}}
+    mock_entry_fixture.runtime_data = mock_coordinator_fixture
     mock_coordinator_fixture.data = {
         "SN_HYBRID_3": {"device_type_code": "HYBRID_INVERTER", "model": "H-10K-HT"}
     }
@@ -145,15 +306,15 @@ async def test_async_setup_entry_three_phase(
 
     with (
         patch(
-            "custom_components.hyxi_cloud.button.normalize_device_type",
+            "custom_components.hyxi_cloud_dev.button.normalize_device_type",
             return_value="hybrid_inverter",
         ),
         patch(
-            "custom_components.hyxi_cloud.button.get_raw_device_code",
+            "custom_components.hyxi_cloud_dev.button.get_raw_device_code",
             return_value="HYBRID_INVERTER",
         ),
         patch(
-            "custom_components.hyxi_cloud.button.detect_phase_type",
+            "custom_components.hyxi_cloud_dev.button.detect_phase_type",
             return_value="three_phase",
         ),
     ):
@@ -170,12 +331,13 @@ async def test_async_setup_entry_three_phase(
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control")
 async def test_async_setup_entry_single_phase(
     mock_coordinator_fixture, mock_entry_fixture
 ):
     """Test setup for single-phase hybrid inverter peak shaving buttons."""
     hass = MagicMock()
-    hass.data = {DOMAIN: {mock_entry_fixture.entry_id: mock_coordinator_fixture}}
+    mock_entry_fixture.runtime_data = mock_coordinator_fixture
     mock_coordinator_fixture.data = {
         "SN_HYBRID_1": {"device_type_code": "HYBRID_INVERTER", "model": "H-5K-HS"}
     }
@@ -184,15 +346,15 @@ async def test_async_setup_entry_single_phase(
 
     with (
         patch(
-            "custom_components.hyxi_cloud.button.normalize_device_type",
+            "custom_components.hyxi_cloud_dev.button.normalize_device_type",
             return_value="hybrid_inverter",
         ),
         patch(
-            "custom_components.hyxi_cloud.button.get_raw_device_code",
+            "custom_components.hyxi_cloud_dev.button.get_raw_device_code",
             return_value="HYBRID_INVERTER",
         ),
         patch(
-            "custom_components.hyxi_cloud.button.detect_phase_type",
+            "custom_components.hyxi_cloud_dev.button.detect_phase_type",
             return_value="single_phase",
         ),
     ):
@@ -211,12 +373,13 @@ async def test_async_setup_entry_single_phase(
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control")
 async def test_async_setup_entry_unknown_phase(
     mock_coordinator_fixture, mock_entry_fixture
 ):
     """Test setup for unknown phase hybrid inverter (no buttons)."""
     hass = MagicMock()
-    hass.data = {DOMAIN: {mock_entry_fixture.entry_id: mock_coordinator_fixture}}
+    mock_entry_fixture.runtime_data = mock_coordinator_fixture
     mock_coordinator_fixture.data = {
         "SN_HYBRID_UNK": {"device_type_code": "HYBRID_INVERTER", "model": "UNKNOWN"}
     }
@@ -225,15 +388,15 @@ async def test_async_setup_entry_unknown_phase(
 
     with (
         patch(
-            "custom_components.hyxi_cloud.button.normalize_device_type",
+            "custom_components.hyxi_cloud_dev.button.normalize_device_type",
             return_value="hybrid_inverter",
         ),
         patch(
-            "custom_components.hyxi_cloud.button.get_raw_device_code",
+            "custom_components.hyxi_cloud_dev.button.get_raw_device_code",
             return_value="HYBRID_INVERTER",
         ),
         patch(
-            "custom_components.hyxi_cloud.button.detect_phase_type",
+            "custom_components.hyxi_cloud_dev.button.detect_phase_type",
             return_value="unknown",
         ),
     ):
@@ -265,20 +428,160 @@ async def test_micro_restart_button_error(mock_coordinator_fixture):
     )
     btn = button_mod.HyxiMicroRestartButton(mock_coordinator_fixture, "SN123", {})
 
-    with pytest.raises(button_mod.HyxiApiClient.ControlError):
+    with pytest.raises(button_mod.HomeAssistantError, match="restart microinverter"):
         await btn.async_press()
+
+
+@pytest.mark.asyncio
+async def test_power_command_button_press(mock_coordinator_fixture):
+    """Test pressing each of the three power command buttons."""
+    for action in ("power_on", "power_off", "restart"):
+        btn = button_mod.HyxiPowerCommandButton(
+            mock_coordinator_fixture, "SN123", {}, action
+        )
+        await btn.async_press()
+        getattr(mock_coordinator_fixture.client, action).assert_called_once_with(
+            "SN123"
+        )
+
+
+@pytest.mark.asyncio
+async def test_power_command_button_error(mock_coordinator_fixture):
+    """Test error handling when a power command write fails."""
+    mock_coordinator_fixture.client.restart.side_effect = (
+        button_mod.HyxiApiClient.ControlError("bus fell over")
+    )
+    btn = button_mod.HyxiPowerCommandButton(
+        mock_coordinator_fixture, "SN123", {}, "restart"
+    )
+
+    with pytest.raises(button_mod.HomeAssistantError, match="power command"):
+        await btn.async_press()
+
+
+def test_device_buttons_include_work_mode_buttons_for_halo_only(
+    mock_coordinator_fixture, mock_entry_fixture
+):
+    """HALO over Modbus gets the three work-mode buttons; the hybrid, whose
+    operating mode register is read-only, does not."""
+    mock_entry_fixture.data = {"transport": "modbus"}
+    mock_entry_fixture.options = {"enable_battery_control": True}
+
+    def _work_mode_keys(device_code: str) -> list[str]:
+        entities = button_mod._build_device_buttons(
+            mock_entry_fixture,
+            mock_coordinator_fixture,
+            "SN123",
+            {"device_type_code": device_code},
+        )
+        return sorted(
+            e._attr_translation_key
+            for e in entities
+            if isinstance(e, button_mod.HyxiWorkModeButton)
+        )
+
+    with patch(
+        "custom_components.hyxi_cloud_dev.button.get_raw_device_code",
+        side_effect=lambda dev_data: dev_data["device_type_code"],
+    ):
+        assert _work_mode_keys("MICRO_STORAGE_ALL_IN_ONE") == [
+            "work_mode_grid_backup",
+            "work_mode_self_use",
+            "work_mode_tou",
+        ]
+        assert _work_mode_keys("HYBRID_INVERTER") == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["self_use", "grid_backup", "tou"])
+async def test_work_mode_button_press_sends_the_mode(mock_coordinator_fixture, mode):
+    """Each button hands the client its own mode name, then refreshes."""
+    btn = button_mod.HyxiWorkModeButton(mock_coordinator_fixture, "SN123", {}, mode)
+
+    await btn.async_press()
+
+    assert btn._attr_unique_id == f"hyxi_SN123_work_mode_{mode}"
+    assert btn._attr_translation_key == f"work_mode_{mode}"
+    mock_coordinator_fixture.client.set_work_mode.assert_awaited_once_with(mode)
+    mock_coordinator_fixture.async_request_refresh.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_work_mode_button_tells_protection_the_device_is_released(
+    mock_coordinator_fixture,
+):
+    """Protection tracks the last mode it (or the user) sent. After a work
+    mode the device runs on its own, so it must not still believe an earlier
+    hold command is in force -- it would never re-assert the hold."""
+    controller = MagicMock()
+    mock_coordinator_fixture.protection_controllers = {"SN123": controller}
+    mock_coordinator_fixture.client.dispatch_on = False
+    btn = button_mod.HyxiWorkModeButton(mock_coordinator_fixture, "SN123", {}, "tou")
+
+    await btn.async_press()
+
+    # The send is sequenced like every other manual one: reserved first, then
+    # passed back so a slower earlier send can't overwrite it.
+    controller.begin_send.assert_called_once_with()
+    controller.note_manual_mode.assert_called_once_with(
+        "self_consume", None, controller.begin_send.return_value
+    )
+
+
+@pytest.mark.asyncio
+async def test_work_mode_button_error(mock_coordinator_fixture):
+    """A failed write surfaces as HomeAssistantError, not a raw ControlError,
+    and the coordinator is still refreshed so the dispatch switch catches up."""
+    mock_coordinator_fixture.client.set_work_mode.side_effect = (
+        button_mod.HyxiApiClient.ControlError("bus fell over")
+    )
+    btn = button_mod.HyxiWorkModeButton(mock_coordinator_fixture, "SN123", {}, "tou")
+
+    with pytest.raises(button_mod.HomeAssistantError, match="work mode 'tou'"):
+        await btn.async_press()
+    mock_coordinator_fixture.async_request_refresh.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("dispatch_on", "protection_told"),
+    [
+        # 4146=0 landed before the mode write failed: the device is released.
+        (False, True),
+        # The release write itself failed: still holding, nothing changed.
+        (True, False),
+        (None, False),
+    ],
+)
+async def test_a_failed_work_mode_press_tells_protection_only_if_released(
+    mock_coordinator_fixture, dispatch_on, protection_told
+):
+    controller = MagicMock()
+    mock_coordinator_fixture.protection_controllers = {"SN123": controller}
+    mock_coordinator_fixture.client.dispatch_on = dispatch_on
+    mock_coordinator_fixture.client.set_work_mode.side_effect = (
+        button_mod.HyxiApiClient.ControlError("bus fell over")
+    )
+    btn = button_mod.HyxiWorkModeButton(mock_coordinator_fixture, "SN123", {}, "tou")
+
+    with pytest.raises(button_mod.HomeAssistantError):
+        await btn.async_press()
+
+    assert controller.note_manual_mode.called is protection_told
 
 
 @pytest.mark.asyncio
 async def test_mode_button_press_idle_self_consume(mock_coordinator_fixture):
     """Test pressing idle and self_consume mode buttons."""
     btn_idle = button_mod.HyxiModeButton(mock_coordinator_fixture, "SN123", {}, "idle")
+    btn_idle.hass = MagicMock()
     await btn_idle.async_press()
     mock_coordinator_fixture.client.set_mode_idle.assert_called_once_with("SN123")
 
     btn_sc = button_mod.HyxiModeButton(
         mock_coordinator_fixture, "SN123", {}, "self_consume"
     )
+    btn_sc.hass = MagicMock()
     await btn_sc.async_press()
     mock_coordinator_fixture.client.set_mode_self_consume.assert_called_once_with(
         "SN123"
@@ -286,7 +589,7 @@ async def test_mode_button_press_idle_self_consume(mock_coordinator_fixture):
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.button._get_power_value", return_value=5000)
+@patch("custom_components.hyxi_cloud_dev.control._get_power_value", return_value=5000)
 async def test_mode_button_press_charge_discharge(
     mock_get_power, mock_coordinator_fixture
 ):
@@ -301,7 +604,7 @@ async def test_mode_button_press_charge_discharge(
     mock_coordinator_fixture.client.set_mode_charge.assert_called_once_with(
         "SN123", 5000
     )
-    mock_get_power.assert_any_call(hass, "SN123", "charge")
+    mock_get_power.assert_any_call(hass, mock_coordinator_fixture, "SN123", "charge")
 
     btn_discharge = button_mod.HyxiModeButton(
         mock_coordinator_fixture, "SN123", {}, "discharge"
@@ -311,19 +614,29 @@ async def test_mode_button_press_charge_discharge(
     mock_coordinator_fixture.client.set_mode_discharge.assert_called_once_with(
         "SN123", 5000
     )
-    mock_get_power.assert_any_call(hass, "SN123", "discharge")
+    mock_get_power.assert_any_call(hass, mock_coordinator_fixture, "SN123", "discharge")
 
 
 @pytest.mark.asyncio
-async def test_mode_button_error(mock_coordinator_fixture):
-    """Test error handling in mode button press."""
-    mock_coordinator_fixture.client.set_mode_idle.side_effect = (
-        button_mod.HyxiApiClient.ControlError("Network error")
-    )
-    btn = button_mod.HyxiModeButton(mock_coordinator_fixture, "SN123", {}, "idle")
+async def test_mode_button_delegates_and_does_not_swallow_errors(
+    mock_coordinator_fixture,
+):
+    """The mode button is a thin wrapper over control.async_send_battery_mode:
+    it forwards its args and lets the helper's HomeAssistantError propagate."""
+    btn = button_mod.HyxiModeButton(mock_coordinator_fixture, "SN123", {}, "discharge")
+    btn.hass = MagicMock()
 
-    with pytest.raises(button_mod.HyxiApiClient.ControlError):
-        await btn.async_press()
+    with patch(
+        "custom_components.hyxi_cloud_dev.button.async_send_battery_mode",
+        new_callable=AsyncMock,
+        side_effect=button_mod.HomeAssistantError("boom"),
+    ) as send:
+        with pytest.raises(button_mod.HomeAssistantError, match="boom"):
+            await btn.async_press()
+
+    send.assert_awaited_once_with(
+        btn.hass, mock_coordinator_fixture, "SN123", "discharge"
+    )
 
 
 @pytest.mark.asyncio
@@ -351,76 +664,14 @@ async def test_peak_shaving_button_error(mock_coordinator_fixture):
     )
 
     with patch.object(button_mod, "_LOGGER") as mock_logger:
-        with pytest.raises(button_mod.HyxiApiClient.ControlError):
+        with pytest.raises(button_mod.HomeAssistantError, match="peak shaving 'hold'"):
             await btn.async_press()
-        mock_logger.error.assert_called_once_with(
+        mock_logger.exception.assert_called_once_with(
             "Failed to send peak shaving '%s' to %s: %s",
             "hold",
             button_mod.mask_sn("SN123"),
             error,
         )
-
-
-def test_get_power_value_valid_state():
-    """Test _get_power_value with a valid number state."""
-    hass = MagicMock()
-    registry = MagicMock()
-    registry.async_get_entity_id.return_value = "number.hyxi_sn123_charge_power"
-
-    # Mock entity registry get
-    with patch(
-        "custom_components.hyxi_cloud.button.er.async_get", return_value=registry
-    ):
-        state = MagicMock()
-        state.state = "3000.0"
-        hass.states.get.return_value = state
-
-        result = button_mod._get_power_value(hass, "SN123", "charge")
-
-        registry.async_get_entity_id.assert_called_once_with(
-            "number", DOMAIN, "hyxi_SN123_charge_power"
-        )
-        hass.states.get.assert_called_once_with("number.hyxi_sn123_charge_power")
-        assert result == 3000
-
-
-def test_get_power_value_entity_not_found():
-    """Test _get_power_value when number entity is missing from registry."""
-    hass = MagicMock()
-    registry = MagicMock()
-    registry.async_get_entity_id.return_value = None
-
-    with patch(
-        "custom_components.hyxi_cloud.button.er.async_get", return_value=registry
-    ):
-        result = button_mod._get_power_value(hass, "SN123", "charge")
-        assert result == 100
-
-
-def test_get_power_value_invalid_state():
-    """Test _get_power_value when state is unknown/unavailable or non-numeric."""
-    hass = MagicMock()
-    registry = MagicMock()
-    registry.async_get_entity_id.return_value = "number.hyxi_sn123_charge_power"
-
-    with patch(
-        "custom_components.hyxi_cloud.button.er.async_get", return_value=registry
-    ):
-        # Test 'unknown' state
-        state_unknown = MagicMock()
-        state_unknown.state = "unknown"
-        hass.states.get.return_value = state_unknown
-        assert button_mod._get_power_value(hass, "SN123", "charge") == 100
-
-        # Test invalid float string
-        state_invalid = MagicMock()
-        state_invalid.state = "abc"
-        hass.states.get.return_value = state_invalid
-        assert button_mod._get_power_value(hass, "SN123", "charge") == 100
-
-        # Test None state (entity missing from state machine)
-        hass.states.get.return_value = None
-        assert button_mod._get_power_value(hass, "SN123", "charge") == 100
 
 
 @pytest.mark.asyncio
@@ -494,5 +745,77 @@ async def test_clear_alarms_button_error(mock_coordinator_fixture):
     )
     btn = button_mod.HyxiClearAlarmsButton(mock_coordinator_fixture, "SN123", {})
 
-    with pytest.raises(button_mod.HyxiApiClient.ControlError):
+    with pytest.raises(button_mod.HomeAssistantError, match="clear active alarms"):
         await btn.async_press()
+
+
+@pytest.mark.asyncio
+async def test_clear_alarms_button_skips_non_integer_alarm_id(mock_coordinator_fixture):
+    """Test an alarm with a non-integer id is logged and skipped, not fatal."""
+    mock_coordinator_fixture.data = {
+        "SN123": {
+            "alarms": [
+                {"id": 44733168, "alarmState": 2, "alarmName": "Grid failure"},
+                {"id": "not-an-int", "alarmState": 1, "alarmName": "Bad id"},
+            ]
+        }
+    }
+    btn = button_mod.HyxiClearAlarmsButton(mock_coordinator_fixture, "SN123", {})
+
+    await btn.async_press()
+
+    mock_coordinator_fixture.client.alter_alarm.assert_called_once_with([44733168])
+
+
+@pytest.mark.asyncio
+async def test_clear_alarms_button_skips_alarm_with_no_id(mock_coordinator_fixture):
+    """Test an active alarm with no id/alarmId/alarmid field is skipped, not fatal."""
+    mock_coordinator_fixture.data = {
+        "SN123": {
+            "alarms": [
+                {"id": 44733168, "alarmState": 2, "alarmName": "Grid failure"},
+                {"alarmState": 1, "alarmName": "No id at all"},
+            ]
+        }
+    }
+    btn = button_mod.HyxiClearAlarmsButton(mock_coordinator_fixture, "SN123", {})
+
+    await btn.async_press()
+
+    mock_coordinator_fixture.client.alter_alarm.assert_called_once_with([44733168])
+
+
+def test_mode_button_available_delegates_to_super(mock_coordinator_fixture):
+    """Test HyxiModeButton.available is a pure pass-through to super().available.
+
+    Patches button_mod.CoordinatorEntity directly (the actual base class bound
+    into HyxiModeButton at import time) rather than relying on a particular
+    fake's default behavior, since which fake wins is import-order dependent
+    across this suite's module-level sys.modules mocking.
+    """
+    btn = button_mod.HyxiModeButton(mock_coordinator_fixture, "SN123", {}, "idle")
+
+    with patch.object(
+        button_mod.CoordinatorEntity, "available", new_callable=PropertyMock
+    ) as mock_available:
+        mock_available.return_value = True
+        assert btn.available is True
+
+        mock_available.return_value = False
+        assert btn.available is False
+
+
+def test_peak_shaving_button_available_delegates_to_super(mock_coordinator_fixture):
+    """Test HyxiPeakShavingButton.available is a pure pass-through to super().available."""
+    btn = button_mod.HyxiPeakShavingButton(
+        mock_coordinator_fixture, "SN123", {}, "hold"
+    )
+
+    with patch.object(
+        button_mod.CoordinatorEntity, "available", new_callable=PropertyMock
+    ) as mock_available:
+        mock_available.return_value = True
+        assert btn.available is True
+
+        mock_available.return_value = False
+        assert btn.available is False

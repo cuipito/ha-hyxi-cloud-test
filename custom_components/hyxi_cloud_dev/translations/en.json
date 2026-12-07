@@ -2,75 +2,279 @@
   "config": {
     "step": {
       "user": {
+        "title": "How should Home Assistant reach your HYXI system?",
+        "description": "**HYXI Cloud** works anywhere and covers every device on your account, but depends on HYXI's servers and your internet connection.\n\n**Local Modbus** talks straight to one inverter over RS485. It needs wiring and an adapter, but it polls far faster, keeps working when the internet doesn't, and can control devices the cloud API refuses.",
+        "data": {
+          "transport": "Connection method"
+        }
+      },
+      "cloud": {
         "title": "Connect to HYXI Cloud",
         "description": "Enter your **Developer API credentials (AK/SK)**. You can generate these at the [HYXIPOWER Developer Platform]({link}).\n\n**Note:** This requires a separate developer account. If your developer email differs from your app email, you must **Share your Plant** from the app to the developer email first.",
         "data": {
           "access_key": "Access Key (AK)",
-          "secret_key": "Secret Key (SK)"
+          "secret_key": "Secret Key (SK)",
+          "region": "Server Region",
+          "enable_realtime_push": "Enable Real-Time Webhook Push"
+        },
+        "data_description": {
+          "enable_realtime_push": "When on, HYXI sends live data and alarms to Home Assistant as they happen. This needs a public HTTPS URL that HYXI's cloud can reach; the next page asks which one. Off by default; the push rate can be set later in the options."
+        }
+      },
+      "cloud_push": {
+        "title": "Push callback URL",
+        "description": "HYXI's cloud sends push data to a public HTTPS address of Home Assistant. Leave the field empty to use Home Assistant Cloud or Home Assistant's external URL (Settings → System → Network), or enter your own.",
+        "data": {
+          "realtime_push_url": "Custom Callback URL (optional, dynamic default — base URL, path appended automatically)"
+        },
+        "data_description": {
+          "realtime_push_url": "Optional. A public HTTPS address for HYXI's cloud to send push data to, if it isn't Home Assistant Cloud or Home Assistant's external URL. Enter the base URL only; the webhook path is added automatically."
+        }
+      },
+      "modbus": {
+        "title": "How is the RS485 bus connected?",
+        "description": "Choose how Home Assistant reaches the inverter's RS485 terminals.\n\nA **Modbus TCP gateway** sits near the inverter and is reached over your network. A **serial port** is a USB RS485 adapter plugged into the machine running Home Assistant.",
+        "data": {
+          "modbus_type": "Connection type"
+        }
+      },
+      "modbus_tcp": {
+        "title": "Modbus TCP gateway",
+        "description": "Enter the address of the RS485-to-Ethernet gateway.\n\nThe **slave address** is the inverter's Modbus ID, which is 1 unless you have changed it. If several devices share the bus, each needs its own.",
+        "data": {
+          "modbus_host": "Gateway host or IP address",
+          "modbus_port": "Port",
+          "modbus_unit": "Slave address"
+        }
+      },
+      "modbus_serial": {
+        "title": "Serial port",
+        "description": "Enter the serial device for your USB RS485 adapter, for example `/dev/ttyUSB0`.\n\nKeep the factory baud rate unless you have changed it on the inverter. The **slave address** is the inverter's Modbus ID, which is 1 by default.",
+        "data": {
+          "modbus_device": "Serial device",
+          "modbus_baudrate": "Baud rate",
+          "modbus_unit": "Slave address"
         }
       },
       "reauth_confirm": {
         "title": "Re-authenticate HYXI Cloud",
-        "description": "Your Access Key or Secret Key is no longer valid. Please enter your new credentials to resume solar monitoring. You can find these at the [HYXIPOWER Developer Platform]({link}).",
+        "description": "Your Access Key or Secret Key is no longer valid. Please enter your new credentials to resume solar monitoring. You can find these at the [HYXIPOWER Developer Platform]({link}). If your account was moved to a different server region, you can correct it below.",
         "data": {
           "access_key": "Access Key (AK)",
-          "secret_key": "Secret Key (SK)"
+          "secret_key": "Secret Key (SK)",
+          "region": "Server Region"
+        }
+      },
+      "reconfigure": {
+        "title": "How is the RS485 bus connected?",
+        "description": "Change the connection type if you've switched between a network gateway and a USB adapter, or keep the current one to continue.",
+        "data": {
+          "modbus_type": "Connection type"
+        }
+      },
+      "reconfigure_tcp": {
+        "title": "Modbus TCP gateway",
+        "description": "Update the RS485-to-Ethernet gateway's details. The connection is re-tested and the device re-identified before saving.",
+        "data": {
+          "modbus_host": "Gateway host or IP address",
+          "modbus_port": "Port",
+          "modbus_unit": "Slave address"
+        }
+      },
+      "reconfigure_serial": {
+        "title": "Serial port",
+        "description": "Update the USB RS485 adapter's details. The connection is re-tested and the device re-identified before saving.",
+        "data": {
+          "modbus_device": "Serial device",
+          "modbus_baudrate": "Baud rate",
+          "modbus_unit": "Slave address"
         }
       }
     },
     "error": {
       "cannot_connect": "Failed to connect to HYXI servers",
       "invalid_auth": "Invalid Access Key or Secret Key",
+      "vpp_keys": "These are VPP Authorization API keys. This integration needs User or Plant Authorization keys: create them under your own developer account on open.hyxicloud.com.",
       "unknown": "Unexpected error occurred",
-      "no_devices": "No plants or devices found. If your developer email differs from your app email, you must share your Plant from the app to the developer email first."
+      "no_devices": "No plants or devices found. If your developer email differs from your app email, you must share your Plant from the app to the developer email first.",
+      "no_device": "Nothing answered on the bus. Check the wiring, the slave address, and the baud rate.",
+      "gateway_unreachable": "Failed to connect to the gateway. Check the host and port, and that it's powered on and reachable on your network.",
+      "modbus_unavailable": "Modbus support is not installed. Restart Home Assistant and try again.",
+      "unidentified_family": "A device answered, but it couldn't be confirmed as a supported HALO or hybrid inverter. Check the slave address, or that this is a supported model.",
+      "no_public_url": "Push needs a public HTTPS URL that HYXI's cloud can reach. Set up Home Assistant Cloud or an external HTTPS URL (Settings → System → Network), or enter a custom URL that starts with https://."
     },
     "abort": {
       "already_configured": "This HYXI account is already configured.",
-      "reauth_successful": "Re-authentication was successful"
+      "reauth_successful": "Re-authentication was successful",
+      "reconfigure_successful": "The Modbus connection was updated successfully."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "HYXI System Configuration",
-        "description": "Adjust how your integration communicates with the HYXI Cloud.\n\n---",
+        "description": "Adjust how your integration communicates with HYXI.",
         "data": {
           "update_interval": "Polling Interval (1-60 Minutes, Default: 5)",
+          "update_interval_modbus": "Polling Interval (1-60 Seconds, Default: 15)",
           "back_discovery": "Enable discovery via alarms (Advanced)",
           "enable_battery_control": "Enable Device Control & Protection",
           "enable_energy_manager": "Enable Energy Manager Standalone (Beta)",
-          "rt_enabled": "Enable Real-Time Push (Beta)"
-        }
-      },
-      "real_time_push": {
-        "title": "Real-Time Push",
-        "description": "Configure webhook-based real-time data delivery from the HYXI Cloud. Requires a publicly accessible URL.",
-        "data": {
-          "rt_url_mode": "URL Mode",
-          "rt_external_url": "External URL (for Manual mode)",
-          "rt_push_rate_ms": "Push Interval (ms)"
+          "enable_realtime_push": "Enable Real-Time Webhook Push",
+          "realtime_push_rate": "Push Update Frequency (seconds)",
+          "realtime_push_url": "Custom Callback URL (optional, dynamic default — base URL, path appended automatically)"
+        },
+        "data_description": {
+          "enable_battery_control": "Enable with caution if your inverter is already managed by your energy provider or enrolled in a Virtual Power Plant (VPP) programme. Sending commands while your provider has control may conflict with their dispatch schedule."
         }
       },
       "energy_manager": {
         "title": "Energy Manager",
-        "description": "Configure the Energy Manager to optimize battery usage based on solar production, grid meter, and forecast data.",
+        "description": "Configure the Energy Manager to optimize battery usage based on solar production, grid meter, and forecast data. An AC-coupled battery such as a HALO has no solar input of its own: add your solar inverters' power sensors below, or the Energy Manager can't charge it from solar. If your battery doesn't report its capacity (such as an AC-coupled HALO), turn on the capacity override below.",
         "data": {
           "em_p1_entity": "P1 Smart Meter (power sensor)",
+          "em_extra_pv_entities": "Solar Inverters' Power (not this device)",
+          "em_big_load_entities": "Large Loads' Power (EV charger, heat pump)",
           "em_forecast_entity": "Solar Forecast Remaining Today (optional)",
-          "em_forecast_power_entity": "Solar Forecast Current Power (optional)",
           "em_inverter_sn": "Inverter to Control",
           "em_battery_capacity_override": "Override Battery Capacity",
           "em_battery_capacity_wh": "Battery Capacity (Wh)",
           "em_loop_interval": "Decision Loop Interval (seconds)",
-          "em_dry_run": "Dry-Run Mode (no API calls)"
+          "em_dry_run": "Dry-Run Mode (no API calls)",
+          "em_tariff_supplier": "Energy Supplier (dynamic prices)",
+          "em_ai_enabled": "AI energy planner (optional)"
+        },
+        "data_description": {
+          "em_extra_pv_entities": "Power sensors of solar inverters this device doesn't measure, such as a SolarEdge. Their output is added to this device's own PV when the Energy Manager decides whether to charge the battery from solar. Use sensors that update every few seconds.",
+          "em_big_load_entities": "Power sensors of large loads such as an EV charger or a heat pump. The Energy Manager doesn't discharge the battery into them: while one runs and solar doesn't cover it, the battery covers only the rest of the house, and high-load battery assist leaves them out. Use sensors that update every few seconds.",
+          "em_tariff_supplier": "Pick your supplier so the Energy Manager can read your dynamic electricity prices. Keep \"No dynamic prices\" for a fixed contract.",
+          "em_ai_enabled": "Let an AI model plan the battery, heat pump and big loads from prices, solar forecast and temperatures. The data goes to the model you pick next."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Price source for {supplier}",
+        "description": "Where should the Energy Manager read the prices of {supplier}? These integrations publish them:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Price sensor of an installed integration (recommended)",
+          "em_tariff_enever": "Enever price feed (free Enever token)",
+          "em_tariff_day_ahead": "Day-ahead market price from EnergyZero (no key) plus your costs",
+          "em_tariff_entsoe": "Day-ahead market price from ENTSO-E (security token) plus your costs"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Price sensor",
+        "description": "⚠️ Install and set up the integration first, then pick its current electricity price sensor here. For {supplier}:\n{integrations}\n\nThe Energy Manager reads the price list from the sensor's attributes, or asks the integration for it when it offers a price action.",
+        "data": {
+          "em_tariff_price_entity": "Electricity Price Sensor"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever price feed",
+        "description": "Enever publishes the all-in prices of {supplier} and most other Dutch suppliers. Request a free token at enever.nl (Prijzenfeeds). The free token allows 250 requests a month; the Energy Manager uses about three a day.",
+        "data": {
+          "em_tariff_api_key": "API Token"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E day-ahead prices",
+        "description": "Day-ahead prices for any European bidding zone. Register at transparency.entsoe.eu and request API access to get a security token. Add your supplier's costs on the next page.",
+        "data": {
+          "em_tariff_api_key": "Security Token",
+          "em_tariff_area": "Bidding Zone (EIC code)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Prices and battery trading",
+        "description": "Your price is (source price + markup + energy tax) × (1 + VAT). Leave these at 0 when the source already gives all-in prices, as supplier integrations and Enever do. The feed-in price is the source price plus the feed-in adjustment, unless you pick a feed-in price sensor.",
+        "data": {
+          "em_tariff_markup": "Supplier Markup",
+          "em_tariff_energy_tax": "Energy Tax",
+          "em_tariff_vat_pct": "VAT",
+          "em_tariff_feed_in_adjust": "Feed-in Adjustment",
+          "em_tariff_feed_in_entity": "Feed-in Price Sensor (optional)",
+          "em_tariff_efficiency_pct": "Battery Round-trip Efficiency",
+          "em_tariff_wear_cost": "Battery Wear Cost",
+          "em_tariff_grid_charge": "Allow Charging from the Grid in Cheap Hours",
+          "em_tariff_export": "Allow Selling Battery Energy to the Grid"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Off by default. When on, the price advice can charge the battery from the grid in the cheapest hours if dearer hours follow that pay back the losses and wear.",
+          "em_tariff_export": "Off by default. When on, the price advice can sell battery energy when the feed-in price beats what it costs to put that energy back."
+        }
+      },
+      "em_ai_backend": {
+        "title": "AI model",
+        "description": "How should the Energy Manager reach the model? AI tasks use the AI integrations set up in Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama and others). Use an OpenAI-compatible endpoint for a local llama.cpp, LM Studio or vLLM server.",
+        "menu_options": {
+          "em_ai_ai_task": "AI task of a Home Assistant AI integration (recommended)",
+          "em_ai_openai": "OpenAI-compatible endpoint (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "AI task",
+        "description": "Pick the AI task entity, or leave it empty to use the default one from Settings > System > AI.",
+        "data": {
+          "em_ai_task_entity": "AI task entity (optional)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI-compatible endpoint",
+        "description": "The server's base URL, for example http://192.168.1.10:8080/v1 for llama.cpp or http://192.168.1.10:11434/v1 for Ollama.",
+        "data": {
+          "em_ai_url": "Base URL",
+          "em_ai_model": "Model",
+          "em_ai_api_key": "API key (optional)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Planner data",
+        "description": "How often and how far ahead to plan, and what the plan takes into account. Prices come from the dynamic prices set up before.",
+        "data": {
+          "em_ai_interval_min": "Plan every",
+          "em_ai_horizon_h": "Plan ahead",
+          "em_ai_solar_forecast_entity": "Solar forecast sensor (optional)",
+          "em_ai_weather_entity": "Weather forecast (optional)",
+          "em_ai_outdoor_temp_entity": "Outdoor temperature sensor (optional)",
+          "em_ai_load_entities": "Big loads (optional)",
+          "em_ai_import_limit_w": "Grid import limit while charging (optional)",
+          "em_ai_notes": "Notes for the AI (optional)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "A sensor with an hourly forecast in its attributes, such as Solcast's forecast for today.",
+          "em_ai_load_entities": "Sensors or switches of loads such as an EV charger, dryer or oven. The plan suggests when to run them.",
+          "em_ai_import_limit_w": "Grid charging stays below this import, for example your main fuse. Empty: only the charge power limits it.",
+          "em_ai_notes": "Anything the model should know, such as: the car must be charged by 07:00."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Heat pump",
+        "description": "Only when a heat pump heats the house; leave the thermostat empty otherwise.",
+        "data": {
+          "em_ai_climate_entity": "Heat pump thermostat (optional)",
+          "em_ai_indoor_temp_entity": "Indoor temperature sensor (optional)",
+          "em_ai_heat_pump_power_entity": "Heat pump power sensor (optional)",
+          "em_ai_heat_pump_cop_entity": "Heat pump COP sensor (optional)",
+          "em_ai_heat_pump_rated_w": "Heat pump rated power (optional)",
+          "em_ai_preheat_offset": "Preheat offset",
+          "em_ai_min_temp": "Minimum indoor temperature"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "How far above the target the plan may preheat, and below it in eco hours.",
+          "em_ai_min_temp": "The house never cools below this. With comfort 10 it stays at the target."
         }
       }
+    },
+    "error": {
+      "no_public_url": "Push needs a public HTTPS URL that HYXI's cloud can reach. Set up Home Assistant Cloud or an external HTTPS URL (Settings → System → Network), or enter a custom URL that starts with https://.",
+      "price_entity_missing": "That sensor doesn't exist. Install and set up the price integration first, then pick its sensor.",
+      "api_key_required": "Enter the token.",
+      "invalid_url": "Enter a URL that starts with http:// or https://."
     }
   },
   "entity": {
     "binary_sensor": {
       "connectivity": {
-        "name": "Cloud Status"
+        "name": "Connection Status"
       },
       "device_alarm": {
         "name": "Active Problems",
@@ -79,18 +283,21 @@
           "on": "Problem"
         }
       },
-      "vpp_active": {
-        "name": "VPP Control Active",
-        "state": {
-          "off": "Normal Operation",
-          "on": "VPP Dispatch Active"
-        }
-      },
       "em_night_mode_active": {
         "name": "Night Mode"
       },
       "em_high_load_detected": {
         "name": "High Load Detected"
+      },
+      "work_mode": {
+        "name": "Work Mode",
+        "state": {
+          "off": "Standby",
+          "on": "Active"
+        }
+      },
+      "em_surplus_available": {
+        "name": "Surplus Available"
       }
     },
     "sensor": {
@@ -102,30 +309,6 @@
       },
       "ppv": {
         "name": "Solar Power"
-      },
-      "duisoc": {
-        "name": "Battery SOC"
-      },
-      "cuvolt": {
-        "name": "Battery Voltage"
-      },
-      "cucurr": {
-        "name": "Battery Current"
-      },
-      "cupower": {
-        "name": "Battery Power (EMS)"
-      },
-      "cusoh": {
-        "name": "Battery SOH"
-      },
-      "cuavgcelltemp": {
-        "name": "Battery Pack Temp"
-      },
-      "duichargetoday": {
-        "name": "Daily Charge"
-      },
-      "duiunchargetoday": {
-        "name": "Daily Discharge"
       },
       "home_load": {
         "name": "Home Load"
@@ -145,11 +328,41 @@
       "totale": {
         "name": "Total Energy Yield"
       },
+      "totaleb": {
+        "name": "Total Energy Yield B"
+      },
+      "totalec": {
+        "name": "Total Energy Yield C"
+      },
       "bat_charge_total": {
         "name": "Total Battery Charge"
       },
       "bat_discharge_total": {
         "name": "Total Battery Discharge"
+      },
+      "bat_charge_today": {
+        "name": "Battery Charge Today"
+      },
+      "bat_charge_week": {
+        "name": "Battery Charge This Week"
+      },
+      "bat_charge_month": {
+        "name": "Battery Charge This Month"
+      },
+      "bat_charge_year": {
+        "name": "Battery Charge This Year"
+      },
+      "bat_discharge_today": {
+        "name": "Battery Discharge Today"
+      },
+      "bat_discharge_week": {
+        "name": "Battery Discharge This Week"
+      },
+      "bat_discharge_month": {
+        "name": "Battery Discharge This Month"
+      },
+      "bat_discharge_year": {
+        "name": "Battery Discharge This Year"
       },
       "batsoh": {
         "name": "Battery State of Health"
@@ -166,8 +379,21 @@
       "integration_last_updated": {
         "name": "Integration Last Updated"
       },
-      "last_push_received": {
-        "name": "Last Push Received"
+      "modbus_connection_type": {
+        "name": "Connection Type",
+        "state": {
+          "tcp_rtu": "TCP Gateway (RTU passthrough)",
+          "tcp_socket": "TCP Gateway (Native Modbus-TCP)",
+          "serial": "USB Serial"
+        }
+      },
+      "realtime_subscription_status": {
+        "name": "Real-Time Subscription Status",
+        "state": {
+          "active": "Active",
+          "inactive": "Inactive",
+          "error": "Error"
+        }
       },
       "batcap": {
         "name": "Battery Capacity"
@@ -214,8 +440,20 @@
       "etoday": {
         "name": "Energy Today"
       },
+      "etodayin": {
+        "name": "Grid Import Energy Today"
+      },
       "efpv": {
         "name": "Yield Today (PV)"
+      },
+      "grid_import_today": {
+        "name": "Grid Import Today"
+      },
+      "grid_export_today": {
+        "name": "Grid Export Today"
+      },
+      "home_load_today": {
+        "name": "Home Consumption Today"
       },
       "ph1loadp": {
         "name": "Phase 1 Load"
@@ -225,6 +463,15 @@
       },
       "ph3loadp": {
         "name": "Phase 3 Load"
+      },
+      "ph1loadv": {
+        "name": "Phase 1 Load Voltage"
+      },
+      "ph2loadv": {
+        "name": "Phase 2 Load Voltage"
+      },
+      "ph3loadv": {
+        "name": "Phase 3 Load Voltage"
       },
       "pv1v": {
         "name": "PV1 Voltage"
@@ -379,6 +626,76 @@
           "1": "Power On"
         }
       },
+      "meteronline": {
+        "name": "Meter Online"
+      },
+      "gridmode": {
+        "name": "Grid Mode",
+        "state": {
+          "0": "Off-grid",
+          "1": "Grid connection"
+        }
+      },
+      "runcommand": {
+        "name": "Run Command",
+        "state": {
+          "0": "Stop",
+          "1": "Start"
+        }
+      },
+      "currentoperatingmode": {
+        "name": "Operating Mode",
+        "state": {
+          "1": "Self-use",
+          "2": "Backup (green)",
+          "3": "Backup (grid)",
+          "4": "Feed-in",
+          "5": "Off-grid mode",
+          "6": "Battery SOC calibration mode",
+          "7": "Battery forced charging mode",
+          "11": "VPP",
+          "12": "VPP (off-grid)",
+          "13": "VPP (idle)",
+          "14": "VPP (charging)",
+          "15": "VPP (discharging)",
+          "16": "VPP (self-use, export first)",
+          "17": "VPP (backup forced charging)",
+          "18": "VPP (self-use, charge first)",
+          "31": "Self-use with peak shaving",
+          "32": "Backup with peak shaving"
+        }
+      },
+      "vppmode": {
+        "name": "VPP Mode",
+        "state": {
+          "off": "Off",
+          "0": "VPP (idle)",
+          "1": "VPP (charging)",
+          "2": "VPP (discharging)",
+          "3": "VPP (self-use, export first)"
+        }
+      },
+      "insulationresistance": {
+        "name": "Insulation Resistance"
+      },
+      "leakagecurrent": {
+        "name": "Leakage Current"
+      },
+      "selfteststatus": {
+        "name": "Self-test Status",
+        "state": {
+          "0": "Standby",
+          "1": "Self-test in progress (1)",
+          "2": "Self-test in progress (2)",
+          "3": "Self-test in progress (3)",
+          "4": "Self-test in progress (4)",
+          "5": "Self-test in progress (5)",
+          "6": "Self-test in progress (6)",
+          "7": "Self-test in progress (7)",
+          "8": "Self-test in progress (8)",
+          "9": "Self-test completed"
+        }
+      },
       "pvpower": {
         "name": "PV Power"
       },
@@ -390,6 +707,15 @@
       },
       "dcsidetemper": {
         "name": "DC Side Temperature"
+      },
+      "ambienttemper": {
+        "name": "Ambient Temperature"
+      },
+      "boosttemper": {
+        "name": "Boost Temperature"
+      },
+      "dsptemper": {
+        "name": "DSP Temperature"
       },
       "gridf": {
         "name": "On-grid Frequency"
@@ -412,6 +738,12 @@
       "offgridp": {
         "name": "Off-grid Power"
       },
+      "offgridv": {
+        "name": "Off-grid Voltage"
+      },
+      "offgridi": {
+        "name": "Off-grid Current"
+      },
       "offgridq": {
         "name": "Off-grid Reactive Power"
       },
@@ -433,23 +765,53 @@
       "battcl": {
         "name": "Min Cell Temperature"
       },
+      "battmp": {
+        "name": "Battery Temperature"
+      },
       "baticm": {
         "name": "Max Charging Current"
       },
       "batidm": {
         "name": "Max Discharging Current"
       },
-      "batcharge": {
-        "name": "Daily Charging Energy"
+      "bmsstate": {
+        "name": "BMS State"
       },
-      "batdischarge": {
-        "name": "Daily Discharging Energy"
+      "batoperatingstatus": {
+        "name": "Battery Operating Status",
+        "state": {
+          "0": "Sleep",
+          "1": "Charge",
+          "2": "Discharge",
+          "3": "Idle"
+        }
       },
-      "totalechg": {
-        "name": "Total Charging Energy"
+      "batcapacityah": {
+        "name": "Battery Capacity (Ah)"
       },
-      "totaledchg": {
-        "name": "Total Discharging Energy"
+      "batnominalcapacity": {
+        "name": "Battery Nominal Capacity"
+      },
+      "llcbusvoltage": {
+        "name": "LLC Bus Voltage"
+      },
+      "batchargev": {
+        "name": "Battery Charge Voltage"
+      },
+      "batchargei": {
+        "name": "Battery Charge Current"
+      },
+      "batchargep": {
+        "name": "Battery Charge Power"
+      },
+      "batdischargev": {
+        "name": "Battery Discharge Voltage"
+      },
+      "batdischargei": {
+        "name": "Battery Discharge Current"
+      },
+      "batdischargep": {
+        "name": "Battery Discharge Power"
       },
       "ratedfrequency": {
         "name": "Rated Frequency"
@@ -477,6 +839,91 @@
       },
       "em_status": {
         "name": "EM Status"
+      },
+      "batp": {
+        "name": "Battery Power (Raw)"
+      },
+      "totalent": {
+        "name": "Total Grid Import Energy"
+      },
+      "totalept": {
+        "name": "Total Grid Export Energy"
+      },
+      "q": {
+        "name": "Reactive Power"
+      },
+      "micro_ac_power_total": {
+        "name": "Microinverters Total AC Power"
+      },
+      "micro_daily_yield_total": {
+        "name": "Microinverters Total Daily Yield"
+      },
+      "invsts_hybrid": {
+        "name": "Inverter Status",
+        "state": {
+          "0": "Initialization",
+          "1": "Standby",
+          "2": "DC-side startup",
+          "3": "Self-test startup",
+          "4": "Self-test wait",
+          "5": "Inverter operation",
+          "6": "Steady state operation"
+        }
+      },
+      "invsts_halo": {
+        "name": "Inverter Status",
+        "state": {
+          "1": "Standby",
+          "3": "Self-test",
+          "6": "Running",
+          "7": "Stopped"
+        }
+      },
+      "em_usable_surplus": {
+        "name": "Usable Surplus"
+      },
+      "em_electricity_price": {
+        "name": "Electricity Price"
+      },
+      "em_feed_in_price": {
+        "name": "Feed-in Price"
+      },
+      "em_price_advice": {
+        "name": "Price Advice",
+        "state": {
+          "grid_charge": "Charge from grid",
+          "hold": "Keep battery",
+          "self_consume": "Use battery",
+          "export": "Sell to grid"
+        }
+      },
+      "em_ai_plan": {
+        "name": "AI plan",
+        "state": {
+          "waiting": "Waiting",
+          "running": "Planning",
+          "ok": "Plan ready",
+          "failed": "Failed",
+          "invalid": "Refused"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "AI battery action",
+        "state": {
+          "charge": "Charge",
+          "discharge": "Discharge",
+          "hold": "Hold",
+          "self_consume": "Self-consume"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "AI heating action",
+        "state": {
+          "off": "Off",
+          "eco": "Eco",
+          "normal": "Normal",
+          "preheat": "Preheat"
+        }
       }
     },
     "number": {
@@ -488,6 +935,48 @@
       },
       "micro_power_limit": {
         "name": "Power Limit"
+      },
+      "feed_in_power_limit": {
+        "name": "Feed-in Power Limit"
+      },
+      "vpp_min_soc": {
+        "name": "VPP Minimum SOC"
+      },
+      "force_charge_start_soc": {
+        "name": "Forced Charge Start SOC"
+      },
+      "force_charge_stop_soc": {
+        "name": "Forced Charge Stop SOC"
+      },
+      "off_grid_min_soc": {
+        "name": "Off-grid Minimum SOC"
+      },
+      "self_use_soc": {
+        "name": "Self-Use Reserve SOC"
+      },
+      "discharge_min_soc": {
+        "name": "Discharge Minimum SOC"
+      },
+      "backup_soc": {
+        "name": "Backup Reserve SOC"
+      },
+      "forced_charge_soc": {
+        "name": "Forced Charge SOC"
+      },
+      "feed_in_soc": {
+        "name": "Feed-in SOC Threshold"
+      },
+      "off_grid_soc": {
+        "name": "Off-grid Mode SOC Threshold"
+      },
+      "feed_in_power": {
+        "name": "Feed-in Power Limit"
+      },
+      "max_charge_current": {
+        "name": "Max Charge Current"
+      },
+      "max_discharge_current": {
+        "name": "Max Discharge Current"
       },
       "soc_min": {
         "name": "SOC Minimum"
@@ -545,6 +1034,27 @@
       },
       "em_p1_smoothing_period": {
         "name": "P1 Smoothing Period"
+      },
+      "em_surplus_on_threshold": {
+        "name": "Surplus On Threshold"
+      },
+      "em_surplus_off_threshold": {
+        "name": "Surplus Off Threshold"
+      },
+      "em_surplus_on_delay": {
+        "name": "Surplus On Delay"
+      },
+      "em_surplus_off_delay": {
+        "name": "Surplus Off Delay"
+      },
+      "em_surplus_battery_reserve": {
+        "name": "Surplus Battery Reserve"
+      },
+      "em_ai_comfort": {
+        "name": "Comfort vs cost"
+      },
+      "em_ai_target_temperature": {
+        "name": "Target indoor temperature"
       }
     },
     "switch": {
@@ -553,6 +1063,15 @@
       },
       "micro_power": {
         "name": "Power"
+      },
+      "micro_ess_power": {
+        "name": "Power"
+      },
+      "anti_starvation": {
+        "name": "Anti-Starvation Protection"
+      },
+      "dispatch": {
+        "name": "Battery Dispatch Control"
       },
       "em_grid_charge_allowed": {
         "name": "Grid Charge Allowed"
@@ -568,6 +1087,12 @@
       },
       "em_export_limiting": {
         "name": "Export Limiting"
+      },
+      "em_ai_follow_plan": {
+        "name": "Follow AI plan"
+      },
+      "em_ai_steer_heating": {
+        "name": "AI steers heating"
       }
     },
     "button": {
@@ -586,6 +1111,15 @@
       "mode_self_consume": {
         "name": "Mode: Self-Consumption"
       },
+      "work_mode_self_use": {
+        "name": "Work Mode: Self-Use"
+      },
+      "work_mode_grid_backup": {
+        "name": "Work Mode: Grid Backup"
+      },
+      "work_mode_tou": {
+        "name": "Work Mode: Time of Use"
+      },
       "peak_shaving_close": {
         "name": "Peak Shaving: Turn Off"
       },
@@ -601,9 +1135,95 @@
       "peak_shaving_hold": {
         "name": "Peak Shaving: Hold"
       },
+      "power_on": {
+        "name": "Power On"
+      },
+      "power_off": {
+        "name": "Power Off"
+      },
+      "restart": {
+        "name": "Restart"
+      },
       "clear_alarms": {
         "name": "Clear Active Alarms"
+      },
+      "renew_realtime_subscription": {
+        "name": "Renew Push Subscriptions"
+      },
+      "refresh_settings": {
+        "name": "Refresh Settings"
+      },
+      "em_ai_replan": {
+        "name": "Replan now"
       }
+    }
+  },
+  "selector": {
+    "battery_mode": {
+      "options": {
+        "idle": "Idle",
+        "charge": "Charge",
+        "discharge": "Discharge",
+        "self_consume": "Self-consume"
+      }
+    }
+  },
+  "services": {
+    "cancel_subscription": {
+      "name": "Cancel Subscription",
+      "description": "Manually cancel an active or orphaned push/alarm subscription on the HYXI Cloud server.",
+      "fields": {
+        "subscribe_code": {
+          "name": "Subscription Code",
+          "description": "The 32-character subscription code. The Subscription Status sensor's \"subscriptions\" attribute lists every subscription HYXI holds for your API keys, with its code and callback URL."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "The HYXI Cloud entry whose API keys created the subscription. When omitted, the entry whose subscription list holds the code is used, or the only HYXI Cloud entry."
+        }
+      }
+    },
+    "set_battery_mode": {
+      "name": "Set battery mode",
+      "description": "Send a battery operating-mode command to a HYXI inverter. Requires \"Device Control & Protection\" to be enabled for that entry, and is refused while the Energy Manager is managing the target inverter unless Force is set.",
+      "fields": {
+        "mode": {
+          "name": "Mode",
+          "description": "The battery operating mode to switch to."
+        },
+        "power": {
+          "name": "Power",
+          "description": "Charge or discharge power in watts. Ignored for idle and self-consume. When omitted, the inverter's Charge/Discharge Power number is used, or 100 W if that has never been set."
+        },
+        "force": {
+          "name": "Force",
+          "description": "Send the command even while the Energy Manager is managing this inverter. The Energy Manager will override it again on its next decision."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_loaded": {
+      "message": "The chosen entry is not a loaded HYXI Cloud entry."
+    },
+    "entry_is_modbus": {
+      "message": "The chosen entry is a Modbus entry; subscriptions belong to HYXI Cloud entries."
+    },
+    "entry_unknown_for_code": {
+      "message": "No HYXI Cloud entry is known to hold this subscription code. Choose the entry whose API keys created it."
+    },
+    "no_cloud_entry": {
+      "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    }
+  },
+  "issues": {
+    "cloud_battery_control": {
+      "title": "Battery control isn't available over the HYXI Cloud",
+      "description": "HYXI's cloud doesn't accept battery control commands sent with your own API keys, so the battery controls, battery protection and the Energy Manager are no longer offered for {entry}, and the options that turned them on have been switched off where nothing else uses them.\n\nTo control your battery, add a local Modbus (RS485) entry for the inverter. Microinverter power control stays available over the cloud."
+    },
+    "em_stale_data": {
+      "title": "Energy Manager paused: no fresh data",
+      "description": "The Energy Manager for {entry} hasn't received fresh data from the inverter for a while, so it has stopped making decisions and leaves the battery in its last mode rather than act on old readings.\n\nIt resumes on its own once data arrives again. If this persists, check the inverter's connection (the Modbus link, or HYXI's cloud)."
     }
   }
 }

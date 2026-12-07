@@ -2,75 +2,279 @@
   "config": {
     "step": {
       "user": {
-        "title": "HYXI Cloud'a Bağlan",
-        "description": "**Geliştirici API kimlik bilgilerinizi (AK/SK)** girin. Bunları [HYXIPOWER Geliştirici Platformu]({link}) üzerinden oluşturabilirsiniz.\n\n**Not:** Bu işlem ayrı bir geliştirici hesabı gerektirir. Geliştirici e-postanız uygulama e-postanızdan farklıysa, önce uygulamadan geliştirici e-postasına **Tesisinizi Paylaşmanız** gerekir.",
+        "title": "Home Assistant, HYXI sisteminize nasıl ulaşmalı?",
+        "description": "**HYXI Cloud** her yerde çalışır ve hesabınızdaki her cihazı kapsar, ancak HYXI sunucularına ve internet bağlantınıza bağımlıdır.\n\n**Yerel Modbus**, RS485 üzerinden doğrudan tek bir invertörle iletişim kurar. Kablolama ve bir adaptör gerektirir, ancak çok daha hızlı sorgular, internet olmadan da çalışmaya devam eder ve bulut API'sinin reddettiği cihazları kontrol edebilir.",
         "data": {
-          "access_key": "Erişim Anahtarı (AK)",
-          "secret_key": "Gizli Anahtar (SK)"
+          "transport": "Bağlantı yöntemi"
         }
       },
       "reauth_confirm": {
         "title": "HYXI Cloud Kimliğini Yeniden Doğrula",
-        "description": "Erişim Anahtarınız veya Gizli Anahtarınız artık geçerli değil. Güneş enerjisi izlemeye devam etmek için lütfen yeni kimlik bilgilerinizi girin. Bunları [HYXIPOWER Geliştirici Platformu]({link}) adresinde bulabilirsiniz.",
+        "description": "Erişim Anahtarınız veya Gizli Anahtarınız artık geçerli değil. Güneş enerjisi izlemeye devam etmek için lütfen yeni kimlik bilgilerinizi girin. Bunları [HYXIPOWER Geliştirici Platformu]({link}) adresinde bulabilirsiniz. Hesabınız farklı bir sunucu bölgesine taşındıysa, aşağıdan düzeltebilirsiniz.",
         "data": {
           "access_key": "Erişim Anahtarı (AK)",
-          "secret_key": "Gizli Anahtar (SK)"
+          "secret_key": "Gizli Anahtar (SK)",
+          "region": "Sunucu Bölgesi"
+        }
+      },
+      "cloud": {
+        "title": "HYXI Cloud'a Bağlan",
+        "description": "**Geliştirici API kimlik bilgilerinizi (AK/SK)** girin. Bunları [HYXIPOWER Geliştirici Platformu]({link}) üzerinden oluşturabilirsiniz.\n\n**Not:** Bu işlem ayrı bir geliştirici hesabı gerektirir. Geliştirici e-postanız uygulama e-postanızdan farklıysa, önce uygulamadan geliştirici e-postasına **Tesisinizi Paylaşmanız** gerekir.",
+        "data": {
+          "access_key": "Erişim Anahtarı (AK)",
+          "secret_key": "Gizli Anahtar (SK)",
+          "region": "Sunucu Bölgesi",
+          "enable_realtime_push": "Gerçek Zamanlı Webhook Push'u Etkinleştir"
+        },
+        "data_description": {
+          "enable_realtime_push": "Açıkken HYXI canlı verileri ve alarmları oluştukları anda Home Assistant'a gönderir. Bunun için HYXI bulutunun erişebileceği herkese açık bir HTTPS URL'si gerekir; sonraki sayfa hangisi olduğunu sorar. Varsayılan olarak kapalıdır; gönderim sıklığı daha sonra seçeneklerden ayarlanabilir."
+        }
+      },
+      "cloud_push": {
+        "title": "Push geri çağırma URL'si",
+        "description": "HYXI bulutu push verilerini Home Assistant'ın herkese açık bir HTTPS adresine gönderir. Home Assistant Cloud'u veya Home Assistant'ın harici URL'sini (Ayarlar → Sistem → Ağ) kullanmak için alanı boş bırakın ya da kendi URL'nizi girin.",
+        "data": {
+          "realtime_push_url": "Özel Callback URL'si (isteğe bağlı, dinamik varsayılan)"
+        },
+        "data_description": {
+          "realtime_push_url": "İsteğe bağlı. Home Assistant Cloud veya Home Assistant'ın harici URL'si değilse, HYXI bulutunun push verilerini göndereceği herkese açık HTTPS adresi. Yalnızca temel URL'yi girin; webhook yolu otomatik olarak eklenir."
+        }
+      },
+      "modbus": {
+        "title": "RS485 hattı nasıl bağlı?",
+        "description": "Home Assistant'ın invertörün RS485 uçlarına nasıl erişeceğini seçin.\n\nBir **Modbus TCP ağ geçidi** invertöre yakın bir yerde bulunur ve ağınız üzerinden erişilir. Bir **seri port**, Home Assistant'ı çalıştıran makineye takılı bir USB-RS485 adaptörüdür.",
+        "data": {
+          "modbus_type": "Bağlantı türü"
+        }
+      },
+      "modbus_tcp": {
+        "title": "Modbus TCP ağ geçidi",
+        "description": "RS485-Ethernet ağ geçidinin adresini girin.\n\n**Slave adresi**, invertörün Modbus kimliğidir; değiştirmediyseniz 1'dir. Hatta birden fazla cihaz varsa, her birinin kendi adresi olmalıdır.",
+        "data": {
+          "modbus_host": "Ağ geçidi ana bilgisayarı veya IP adresi",
+          "modbus_port": "Port",
+          "modbus_unit": "Slave adresi"
+        }
+      },
+      "modbus_serial": {
+        "title": "Seri port",
+        "description": "USB-RS485 adaptörünüz için seri aygıtı girin, örneğin `/dev/ttyUSB0`.\n\nİnvertörde değiştirmediyseniz fabrika baud hızını koruyun. **Slave adresi**, invertörün Modbus kimliğidir; varsayılan olarak 1'dir.",
+        "data": {
+          "modbus_device": "Seri aygıt",
+          "modbus_baudrate": "Baud hızı",
+          "modbus_unit": "Slave adresi"
+        }
+      },
+      "reconfigure": {
+        "title": "RS485 hattı nasıl bağlı?",
+        "description": "Ağ geçidi ile USB adaptörü arasında geçiş yaptıysanız bağlantı türünü değiştirin, ya da devam etmek için mevcut olanı koruyun.",
+        "data": {
+          "modbus_type": "Bağlantı türü"
+        }
+      },
+      "reconfigure_tcp": {
+        "title": "Modbus TCP ağ geçidi",
+        "description": "RS485-Ethernet ağ geçidinin bilgilerini güncelleyin. Kaydetmeden önce bağlantı yeniden test edilir ve cihaz yeniden tanımlanır.",
+        "data": {
+          "modbus_host": "Ağ geçidi ana bilgisayarı veya IP adresi",
+          "modbus_port": "Port",
+          "modbus_unit": "Slave adresi"
+        }
+      },
+      "reconfigure_serial": {
+        "title": "Seri port",
+        "description": "USB-RS485 adaptörünüzün bilgilerini güncelleyin. Kaydetmeden önce bağlantı yeniden test edilir ve cihaz yeniden tanımlanır.",
+        "data": {
+          "modbus_device": "Seri aygıt",
+          "modbus_baudrate": "Baud hızı",
+          "modbus_unit": "Slave adresi"
         }
       }
     },
     "error": {
       "cannot_connect": "HYXI sunucularına bağlanılamadı",
       "invalid_auth": "Geçersiz Erişim Anahtarı veya Gizli Anahtar",
+      "vpp_keys": "Bunlar VPP yetkilendirmeli API anahtarlarıdır. Bu entegrasyon kullanıcı veya santral yetkilendirmeli anahtarlar gerektirir: bunları open.hyxicloud.com üzerindeki kendi geliştirici hesabınızda oluşturun.",
       "unknown": "Beklenmedik bir hata oluştu",
-      "no_devices": "Herhangi bir santral veya cihaz bulunamadı. Geliştirici e-posta adresiniz uygulama e-posta adresinizden farklıysa, öncelikle santralinizi uygulamadan geliştirici e-posta adresinizle paylaşmalısınız."
+      "no_devices": "Herhangi bir santral veya cihaz bulunamadı. Geliştirici e-posta adresiniz uygulama e-posta adresinizden farklıysa, öncelikle santralinizi uygulamadan geliştirici e-posta adresinizle paylaşmalısınız.",
+      "no_device": "Hatta hiçbir şey yanıt vermedi. Kablolamayı, slave adresini ve baud hızını kontrol edin.",
+      "gateway_unreachable": "Ağ geçidine bağlanılamadı. Ana bilgisayarı ve bağlantı noktasını, cihazın açık ve ağınızda erişilebilir olduğunu kontrol edin.",
+      "modbus_unavailable": "Modbus desteği yüklü değil. Home Assistant'ı yeniden başlatıp tekrar deneyin.",
+      "unidentified_family": "Bir cihaz yanıt verdi, ancak desteklenen bir HALO veya hibrit invertör olduğu doğrulanamadı. Slave adresini veya desteklenen bir model olup olmadığını kontrol edin.",
+      "no_public_url": "Push için HYXI bulutunun erişebileceği herkese açık bir HTTPS URL'si gerekir. Home Assistant Cloud'u veya harici bir HTTPS URL'sini ayarlayın (Ayarlar → Sistem → Ağ) ya da https:// ile başlayan özel bir URL girin."
     },
     "abort": {
       "already_configured": "Bu HYXI hesabı zaten yapılandırılmış.",
-      "reauth_successful": "Kimlik yeniden doğrulaması başarılı oldu"
+      "reauth_successful": "Kimlik yeniden doğrulaması başarılı oldu",
+      "reconfigure_successful": "Modbus bağlantısı başarıyla güncellendi."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "HYXI Sistem Yapılandırması",
-        "description": "Entegrasyonunuzun HYXI Cloud ile nasıl iletişim kuracağını ayarlayın.\n\n---",
+        "description": "Entegrasyonunuzun HYXI ile nasıl iletişim kuracağını ayarlayın.",
         "data": {
           "update_interval": "Sorgulama Aralığı (1-60 Dakika, Varsayılan: 5)",
+          "update_interval_modbus": "Sorgulama Aralığı (1-60 Saniye, Varsayılan: 15)",
           "back_discovery": "Alarmlar aracılığıyla keşfi etkinleştir (Gelişmiş)",
           "enable_battery_control": "Cihaz kontrolünü ve korumasını etkinleştir",
-          "enable_energy_manager": "Enable Energy Manager Standalone (Beta)",
-          "rt_enabled": "Enable Real-Time Push (Beta)"
-        }
-      },
-      "real_time_push": {
-        "title": "Real-Time Push",
-        "description": "Configure webhook-based real-time data delivery from the HYXI Cloud. Requires a publicly accessible URL.",
-        "data": {
-          "rt_url_mode": "URL Mode",
-          "rt_external_url": "External URL (for Manual mode)",
-          "rt_push_rate_ms": "Push Interval (ms)"
+          "enable_energy_manager": "Bağımsız Enerji Yöneticisini Etkinleştir (Beta)",
+          "enable_realtime_push": "Gerçek Zamanlı Webhook Push'u Etkinleştir",
+          "realtime_push_rate": "Push Güncelleme Sıklığı (milisaniye, aralık: 5000-3600000)",
+          "realtime_push_url": "Özel Callback URL'si (isteğe bağlı, dinamik varsayılan)"
+        },
+        "data_description": {
+          "enable_battery_control": "İnverteriniz zaten enerji sağlayıcınız tarafından yönetiliyorsa veya bir Sanal Güç Santrali (VPP) programına kayıtlıysa dikkatli bir şekilde etkinleştirin. Sağlayıcınız kontrol sahibiyken komut göndermek, onların sevkiyat programıyla çakışabilir."
         }
       },
       "energy_manager": {
-        "title": "Energy Manager",
-        "description": "Configure the Energy Manager to optimize battery usage based on solar production, grid meter, and forecast data.",
+        "title": "Enerji Yöneticisi",
+        "description": "Enerji Yöneticisini, güneş üretimi, şebeke sayacı ve tahmin verilerine dayalı olarak batarya kullanımını optimize edecek şekilde yapılandırın. HALO gibi AC bağlantılı bir bataryanın kendi güneş girişi yoktur: aşağıya güneş invertörlerinizin güç sensörlerini ekleyin, aksi halde Enerji Yöneticisi onu güneşten şarj edemez. Bataryanız kapasitesini bildirmiyorsa (örneğin AC bağlantılı bir HALO), aşağıdan batarya kapasitesini geçersiz kılmayı etkinleştirin.",
         "data": {
-          "em_p1_entity": "P1 Smart Meter (power sensor)",
-          "em_forecast_entity": "Solar Forecast Remaining Today (optional)",
-          "em_forecast_power_entity": "Solar Forecast Current Power (optional)",
-          "em_inverter_sn": "Inverter to Control",
-          "em_battery_capacity_override": "Override Battery Capacity",
-          "em_battery_capacity_wh": "Battery Capacity (Wh)",
-          "em_loop_interval": "Decision Loop Interval (seconds)",
-          "em_dry_run": "Dry-Run Mode (no API calls)"
+          "em_p1_entity": "P1 Akıllı Sayaç (güç sensörü)",
+          "em_extra_pv_entities": "Güneş invertörlerinin gücü (bu cihaz dışında)",
+          "em_big_load_entities": "Büyük yüklerin gücü (EV şarj cihazı, ısı pompası)",
+          "em_forecast_entity": "Bugün Kalan Güneş Tahmini (isteğe bağlı)",
+          "em_inverter_sn": "Kontrol Edilecek İnverter",
+          "em_battery_capacity_override": "Batarya Kapasitesini Geçersiz Kıl",
+          "em_battery_capacity_wh": "Batarya Kapasitesi (Wh)",
+          "em_loop_interval": "Karar Döngüsü Aralığı (saniye)",
+          "em_dry_run": "Deneme Modu (API çağrısı yok)",
+          "em_tariff_supplier": "Enerji tedarikçisi (dinamik fiyatlar)",
+          "em_ai_enabled": "Yapay zekâ enerji planlayıcı (isteğe bağlı)"
+        },
+        "data_description": {
+          "em_extra_pv_entities": "Bu cihazın ölçmediği güneş invertörlerinin (ör. SolarEdge) güç sensörleri. Enerji Yöneticisi bataryanın güneşten şarj edilip edilmeyeceğine karar verirken bunların üretimi bu cihazın kendi PV'sine eklenir. Birkaç saniyede bir güncellenen sensörler kullanın.",
+          "em_big_load_entities": "EV şarj cihazı veya ısı pompası gibi büyük yüklerin güç sensörleri. Enerji Yöneticisi aküyü bunlara boşaltmaz: biri çalışırken ve güneş onu karşılamadığında akü yalnızca evin geri kalanını karşılar ve yüksek yük akü desteği bunları hesaba katmaz. Birkaç saniyede bir güncellenen sensörler kullanın.",
+          "em_tariff_supplier": "Energy Manager'ın dinamik elektrik fiyatlarınızı okuyabilmesi için tedarikçinizi seçin. Sabit fiyatlı sözleşmede \"No dynamic prices\" seçeneğini koruyun.",
+          "em_ai_enabled": "Bir yapay zekâ modeli bataryayı, ısı pompasını ve büyük yükleri fiyatlara, güneş tahminine ve sıcaklıklara göre planlar. Veriler bir sonraki adımda seçtiğiniz modele gönderilir."
+        }
+      },
+      "em_tariff_source": {
+        "title": "{supplier} için fiyat kaynağı",
+        "description": "Energy Manager {supplier} fiyatlarını nereden okumalı? Bu entegrasyonlar fiyatları yayınlar:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Kurulu bir entegrasyonun fiyat sensörü (önerilen)",
+          "em_tariff_enever": "Enever fiyat akışı (ücretsiz Enever jetonu)",
+          "em_tariff_day_ahead": "EnergyZero gün öncesi piyasa fiyatı (anahtarsız) artı maliyetleriniz",
+          "em_tariff_entsoe": "ENTSO-E gün öncesi piyasa fiyatı (güvenlik jetonu) artı maliyetleriniz"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Fiyat sensörü",
+        "description": "⚠️ Önce entegrasyonu kurup yapılandırın, ardından burada güncel elektrik fiyatı sensörünü seçin. {supplier} için:\n{integrations}\n\nEnergy Manager fiyat listesini sensörün özniteliklerinden okur ya da entegrasyonun bir fiyat eylemi varsa listeyi ondan ister.",
+        "data": {
+          "em_tariff_price_entity": "Elektrik fiyatı sensörü"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever fiyat akışı",
+        "description": "Enever, {supplier} ve diğer Hollanda tedarikçilerinin çoğunun nihai fiyatlarını yayınlar. enever.nl adresinden (Prijzenfeeds) ücretsiz bir jeton isteyin. Ücretsiz jeton ayda 250 isteğe izin verir; Energy Manager günde yaklaşık üç istek kullanır.",
+        "data": {
+          "em_tariff_api_key": "API jetonu"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E gün öncesi fiyatları",
+        "description": "Herhangi bir Avrupa teklif bölgesi için gün öncesi fiyatlar. transparency.entsoe.eu adresine kaydolun ve güvenlik jetonu için API erişimi isteyin. Tedarikçinizin maliyetlerini sonraki sayfada ekleyin.",
+        "data": {
+          "em_tariff_api_key": "Güvenlik jetonu",
+          "em_tariff_area": "Teklif bölgesi (EIC kodu)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Fiyatlar ve batarya ticareti",
+        "description": "Fiyatınız (kaynak fiyatı + kâr payı + enerji vergisi) × (1 + KDV) olarak hesaplanır. Kaynak zaten nihai fiyat veriyorsa, tedarikçi entegrasyonları ve Enever gibi, bunları 0 bırakın. Şebekeye verme fiyatı, bir şebekeye verme fiyatı sensörü seçmediğiniz sürece kaynak fiyatı artı şebekeye verme düzeltmesidir.",
+        "data": {
+          "em_tariff_markup": "Tedarikçi kâr payı",
+          "em_tariff_energy_tax": "Enerji vergisi",
+          "em_tariff_vat_pct": "KDV",
+          "em_tariff_feed_in_adjust": "Şebekeye verme düzeltmesi",
+          "em_tariff_feed_in_entity": "Şebekeye verme fiyatı sensörü (isteğe bağlı)",
+          "em_tariff_efficiency_pct": "Batarya gidiş-dönüş verimi",
+          "em_tariff_wear_cost": "Batarya aşınma maliyeti",
+          "em_tariff_grid_charge": "Ucuz saatlerde şebekeden şarja izin ver",
+          "em_tariff_export": "Batarya enerjisinin şebekeye satışına izin ver"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Varsayılan olarak kapalı. Açıkken fiyat önerisi, kayıpları ve aşınmayı geri kazandıracak daha pahalı saatler takip ediyorsa bataryayı en ucuz saatlerde şebekeden şarj edebilir.",
+          "em_tariff_export": "Varsayılan olarak kapalı. Açıkken fiyat önerisi, şebekeye verme fiyatı o enerjiyi geri yüklemenin maliyetini aştığında batarya enerjisini satabilir."
+        }
+      },
+      "em_ai_backend": {
+        "title": "Yapay zekâ modeli",
+        "description": "Energy Manager modele nasıl ulaşsın? Yapay zekâ görevleri Home Assistant'ta kurulu yapay zekâ entegrasyonlarını (OpenAI, Google Gemini, Anthropic Claude, Ollama ve diğerleri) kullanır. Yerel bir llama.cpp, LM Studio veya vLLM sunucusu için OpenAI uyumlu bir uç nokta kullanın.",
+        "menu_options": {
+          "em_ai_ai_task": "Home Assistant yapay zekâ entegrasyonunun yapay zekâ görevi (önerilen)",
+          "em_ai_openai": "OpenAI uyumlu uç nokta (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "Yapay zekâ görevi",
+        "description": "Yapay zekâ görevi varlığını seçin veya Ayarlar > Sistem > Yapay Zekâ altındaki varsayılan için boş bırakın.",
+        "data": {
+          "em_ai_task_entity": "Yapay zekâ görevi varlığı (isteğe bağlı)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI uyumlu uç nokta",
+        "description": "Sunucunun temel URL'si, örneğin llama.cpp için http://192.168.1.10:8080/v1 veya Ollama için http://192.168.1.10:11434/v1.",
+        "data": {
+          "em_ai_url": "Temel URL",
+          "em_ai_model": "Model",
+          "em_ai_api_key": "API anahtarı (isteğe bağlı)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Planlayıcı verileri",
+        "description": "Ne sıklıkla ve ne kadar ileriye plan yapılacağı ve planın neyi dikkate aldığı. Fiyatlar daha önce kurulan dinamik fiyatlardan gelir.",
+        "data": {
+          "em_ai_interval_min": "Planlama aralığı",
+          "em_ai_horizon_h": "İleriye planlama",
+          "em_ai_solar_forecast_entity": "Güneş tahmini sensörü (isteğe bağlı)",
+          "em_ai_weather_entity": "Hava tahmini (isteğe bağlı)",
+          "em_ai_outdoor_temp_entity": "Dış sıcaklık sensörü (isteğe bağlı)",
+          "em_ai_load_entities": "Büyük yükler (isteğe bağlı)",
+          "em_ai_import_limit_w": "Şarj sırasında şebeke çekiş sınırı (isteğe bağlı)",
+          "em_ai_notes": "Yapay zekâ için notlar (isteğe bağlı)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "Öznitelikleri arasında saatlik tahmin bulunan bir sensör, örneğin Solcast'in bugünkü tahmini.",
+          "em_ai_load_entities": "Elektrikli araç şarj cihazı, kurutma makinesi veya fırın gibi yüklerin sensörleri ya da anahtarları. Plan ne zaman çalışacaklarını önerir.",
+          "em_ai_import_limit_w": "Şebekeden şarj bu çekişin altında kalır, örneğin ana sigortanız. Boş: yalnızca şarj gücü sınırlar.",
+          "em_ai_notes": "Modelin bilmesi gereken her şey, örneğin: araç 07:00'ye kadar şarj olmalı."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Isı pompası",
+        "description": "Yalnızca evi bir ısı pompası ısıtıyorsa; aksi halde termostatı boş bırakın.",
+        "data": {
+          "em_ai_climate_entity": "Isı pompası termostatı (isteğe bağlı)",
+          "em_ai_indoor_temp_entity": "İç sıcaklık sensörü (isteğe bağlı)",
+          "em_ai_heat_pump_power_entity": "Isı pompası güç sensörü (isteğe bağlı)",
+          "em_ai_heat_pump_cop_entity": "Isı pompası COP sensörü (isteğe bağlı)",
+          "em_ai_heat_pump_rated_w": "Isı pompası nominal gücü (isteğe bağlı)",
+          "em_ai_preheat_offset": "Ön ısıtma payı",
+          "em_ai_min_temp": "En düşük iç sıcaklık"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "Planın hedefin ne kadar üstüne ön ısıtma yapabileceği ve eko saatlerde ne kadar altına inebileceği.",
+          "em_ai_min_temp": "Ev asla bunun altına soğumaz. Konfor 10'da hedefte kalır."
         }
       }
+    },
+    "error": {
+      "no_public_url": "Push için HYXI bulutunun erişebileceği herkese açık bir HTTPS URL'si gerekir. Home Assistant Cloud'u veya harici bir HTTPS URL'sini ayarlayın (Ayarlar → Sistem → Ağ) ya da https:// ile başlayan özel bir URL girin.",
+      "price_entity_missing": "Bu sensör yok. Önce fiyat entegrasyonunu kurup yapılandırın, ardından sensörünü seçin.",
+      "api_key_required": "Jetonu girin.",
+      "invalid_url": "http:// veya https:// ile başlayan bir URL girin."
     }
   },
   "entity": {
     "binary_sensor": {
       "connectivity": {
-        "name": "Bulut Durumu"
+        "name": "Bağlantı Durumu"
       },
       "device_alarm": {
         "name": "Aktif Sorunlar",
@@ -79,18 +283,21 @@
           "on": "Sorun"
         }
       },
-"vpp_active": {
-        "name": "VPP Control Active",
-        "state": {
-          "off": "Normal Operation",
-          "on": "VPP Dispatch Active"
-        }
-      },
       "em_night_mode_active": {
-        "name": "Night Mode"
+        "name": "Gece Modu"
       },
       "em_high_load_detected": {
-        "name": "High Load Detected"
+        "name": "Yüksek Yük Algılandı"
+      },
+      "work_mode": {
+        "name": "Çalışma Modu",
+        "state": {
+          "off": "Bekleme",
+          "on": "Aktif"
+        }
+      },
+      "em_surplus_available": {
+        "name": "Fazla güç mevcut"
       }
     },
     "sensor": {
@@ -102,30 +309,6 @@
       },
       "ppv": {
         "name": "Güneş Gücü"
-      },
-      "duisoc": {
-        "name": "Batarya SOC"
-      },
-      "cuvolt": {
-        "name": "Batarya Voltajı"
-      },
-      "cucurr": {
-        "name": "Batarya Akımı"
-      },
-      "cupower": {
-        "name": "Batarya Gücü (EMS)"
-      },
-      "cusoh": {
-        "name": "Batarya SOH"
-      },
-      "cuavgcelltemp": {
-        "name": "Batarya Paketi Sıcaklığı"
-      },
-      "duichargetoday": {
-        "name": "Günlük Şarj"
-      },
-      "duiunchargetoday": {
-        "name": "Günlük Deşarj"
       },
       "home_load": {
         "name": "Ev Yükü"
@@ -144,6 +327,12 @@
       },
       "totale": {
         "name": "Toplam Enerji Verimi"
+      },
+      "totaleb": {
+        "name": "Toplam Enerji Verimi B"
+      },
+      "totalec": {
+        "name": "Toplam Enerji Verimi C"
       },
       "bat_charge_total": {
         "name": "Toplam Batarya Şarjı"
@@ -165,6 +354,14 @@
       },
       "integration_last_updated": {
         "name": "Entegrasyon Son Güncelleme"
+      },
+      "modbus_connection_type": {
+        "name": "Bağlantı türü",
+        "state": {
+          "tcp_rtu": "TCP ağ geçidi (RTU geçişi)",
+          "tcp_socket": "TCP ağ geçidi (yerel Modbus-TCP)",
+          "serial": "USB seri"
+        }
       },
       "batcap": {
         "name": "Batarya Kapasitesi"
@@ -211,6 +408,9 @@
       "etoday": {
         "name": "Bugünkü Enerji"
       },
+      "etodayin": {
+        "name": "Bugünkü Şebeke İthal Enerjisi"
+      },
       "efpv": {
         "name": "Bugünkü PV Verimi"
       },
@@ -222,6 +422,15 @@
       },
       "ph3loadp": {
         "name": "Faz 3 Yükü"
+      },
+      "ph1loadv": {
+        "name": "Faz 1 Yük Voltajı"
+      },
+      "ph2loadv": {
+        "name": "Faz 2 Yük Voltajı"
+      },
+      "ph3loadv": {
+        "name": "Faz 3 Yük Voltajı"
       },
       "pv1v": {
         "name": "PV1 Voltajı"
@@ -295,7 +504,8 @@
           "optimizer": "Optimizör",
           "meter": "Sayaç",
           "battery": "Batarya",
-          "ac_battery": "AC Batarya"
+          "ac_battery": "AC Batarya",
+          "all_in_one": "Hepsi Bir Arada"
         }
       },
       "ratedpower": {
@@ -375,6 +585,76 @@
           "1": "Açma"
         }
       },
+      "meteronline": {
+        "name": "Sayaç Çevrimiçi"
+      },
+      "gridmode": {
+        "name": "Şebeke Modu",
+        "state": {
+          "0": "Şebeke Dışı",
+          "1": "Şebeke Bağlantısı"
+        }
+      },
+      "runcommand": {
+        "name": "Çalıştırma Komutu",
+        "state": {
+          "0": "Durdur",
+          "1": "Başlat"
+        }
+      },
+      "currentoperatingmode": {
+        "name": "Çalışma Modu",
+        "state": {
+          "1": "Öz Tüketim",
+          "2": "Yedek (yeşil)",
+          "3": "Yedek (şebeke)",
+          "4": "Şebekeye Aktarım",
+          "5": "Şebeke Dışı Modu",
+          "6": "Batarya SOC Kalibrasyon Modu",
+          "7": "Batarya Zorunlu Şarj Modu",
+          "11": "VPP",
+          "12": "VPP (Şebeke Dışı)",
+          "13": "VPP (Bekleme)",
+          "14": "VPP (Şarj)",
+          "15": "VPP (Deşarj)",
+          "16": "VPP (Öz Tüketim, Önce Şebekeye Verme)",
+          "17": "VPP (Yedek Zorunlu Şarj)",
+          "18": "VPP (Öz Tüketim, Önce Şarj)",
+          "31": "Pik Tıraşlamalı Öz Tüketim",
+          "32": "Pik Tıraşlamalı Yedek"
+        }
+      },
+      "vppmode": {
+        "name": "VPP Modu",
+        "state": {
+          "off": "Kapalı",
+          "0": "VPP (Bekleme)",
+          "1": "VPP (Şarj)",
+          "2": "VPP (Deşarj)",
+          "3": "VPP (Öz Tüketim, Önce Şebekeye Verme)"
+        }
+      },
+      "insulationresistance": {
+        "name": "Yalıtım Direnci"
+      },
+      "leakagecurrent": {
+        "name": "Kaçak Akım"
+      },
+      "selfteststatus": {
+        "name": "Kendi Kendini Test Durumu",
+        "state": {
+          "0": "Bekleme",
+          "1": "Kendi Kendini Test Sürüyor (1)",
+          "2": "Kendi Kendini Test Sürüyor (2)",
+          "3": "Kendi Kendini Test Sürüyor (3)",
+          "4": "Kendi Kendini Test Sürüyor (4)",
+          "5": "Kendi Kendini Test Sürüyor (5)",
+          "6": "Kendi Kendini Test Sürüyor (6)",
+          "7": "Kendi Kendini Test Sürüyor (7)",
+          "8": "Kendi Kendini Test Sürüyor (8)",
+          "9": "Kendi Kendini Test Tamamlandı"
+        }
+      },
       "pvpower": {
         "name": "Toplam PV Gücü"
       },
@@ -386,6 +666,15 @@
       },
       "dcsidetemper": {
         "name": "DC Tarafı Sıcaklığı"
+      },
+      "ambienttemper": {
+        "name": "Ortam Sıcaklığı"
+      },
+      "boosttemper": {
+        "name": "Boost Sıcaklığı"
+      },
+      "dsptemper": {
+        "name": "DSP Sıcaklığı"
       },
       "gridf": {
         "name": "Şebeke Frekansı"
@@ -407,6 +696,12 @@
       },
       "offgridp": {
         "name": "Şebeke Dışı Güç"
+      },
+      "offgridv": {
+        "name": "Şebeke Dışı Voltaj"
+      },
+      "offgridi": {
+        "name": "Şebeke Dışı Akım"
       },
       "offgridq": {
         "name": "Şebeke Dışı Reaktif Güç"
@@ -435,44 +730,200 @@
       "batidm": {
         "name": "Maks Deşarj Akımı"
       },
-      "batcharge": {
-        "name": "Günlük Şarj Enerjisi"
+      "bmsstate": {
+        "name": "BMS Durumu"
       },
-      "batdischarge": {
-        "name": "Günlük Deşarj Enerjisi"
+      "batoperatingstatus": {
+        "name": "Batarya Çalışma Durumu",
+        "state": {
+          "0": "Uyku",
+          "1": "Şarj",
+          "2": "Deşarj",
+          "3": "Bekleme"
+        }
       },
-      "totalechg": {
-        "name": "Toplam Şarj Enerjisi"
+      "batcapacityah": {
+        "name": "Batarya Kapasitesi (Ah)"
       },
-      "totaledchg": {
-        "name": "Toplam Deşarj Enerjisi"
+      "batnominalcapacity": {
+        "name": "Nominal Batarya Kapasitesi"
+      },
+      "llcbusvoltage": {
+        "name": "LLC Bus Voltajı"
+      },
+      "batchargev": {
+        "name": "Batarya Şarj Voltajı"
+      },
+      "batchargei": {
+        "name": "Batarya Şarj Akımı"
+      },
+      "batchargep": {
+        "name": "Batarya Şarj Gücü"
+      },
+      "batdischargev": {
+        "name": "Batarya Deşarj Voltajı"
+      },
+      "batdischargei": {
+        "name": "Batarya Deşarj Akımı"
+      },
+      "batdischargep": {
+        "name": "Batarya Deşarj Gücü"
       },
       "ratedfrequency": {
         "name": "Nominal Frekans"
       },
       "last_sent_mode": {
-        "name": "Last Sent Mode"
+        "name": "Son Gönderilen Mod"
       },
       "em_current_decision": {
-        "name": "EM Decision"
+        "name": "EM Kararı"
       },
       "em_last_action": {
-        "name": "EM Last Action"
+        "name": "EM Son Eylemi"
       },
       "em_battery_energy_available": {
-        "name": "Battery Energy Available"
+        "name": "Kullanılabilir Batarya Enerjisi"
       },
       "em_hours_until_sunrise": {
-        "name": "Hours Until Sunrise"
+        "name": "Gün Doğumuna Kalan Saat"
       },
       "em_hours_until_sunset": {
-        "name": "Hours Until Sunset"
+        "name": "Gün Batımına Kalan Saat"
       },
       "em_p1_average": {
-        "name": "P1 Average Power"
+        "name": "P1 Ortalama Güç"
       },
       "em_status": {
-        "name": "EM Status"
+        "name": "EM Durumu"
+      },
+      "realtime_subscription_status": {
+        "name": "Gerçek Zamanlı Abonelik Durumu",
+        "state": {
+          "active": "Aktif",
+          "inactive": "Pasif",
+          "error": "Hata"
+        }
+      },
+      "battmp": {
+        "name": "Batarya Sıcaklığı"
+      },
+      "batp": {
+        "name": "Batarya Gücü (Raw)"
+      },
+      "totalent": {
+        "name": "Toplam Şebeke İthal Enerjisi"
+      },
+      "totalept": {
+        "name": "Toplam Şebeke İhraç Enerjisi"
+      },
+      "q": {
+        "name": "Reaktif Güç"
+      },
+      "micro_ac_power_total": {
+        "name": "Mikro İnverterler Toplam AC Gücü"
+      },
+      "micro_daily_yield_total": {
+        "name": "Mikro İnverterler Toplam Günlük Verim"
+      },
+      "bat_charge_today": {
+        "name": "Batarya şarjı bugün"
+      },
+      "bat_charge_week": {
+        "name": "Batarya şarjı bu hafta"
+      },
+      "bat_charge_month": {
+        "name": "Batarya şarjı bu ay"
+      },
+      "bat_charge_year": {
+        "name": "Batarya şarjı bu yıl"
+      },
+      "bat_discharge_today": {
+        "name": "Batarya deşarjı bugün"
+      },
+      "bat_discharge_week": {
+        "name": "Batarya deşarjı bu hafta"
+      },
+      "bat_discharge_month": {
+        "name": "Batarya deşarjı bu ay"
+      },
+      "bat_discharge_year": {
+        "name": "Batarya deşarjı bu yıl"
+      },
+      "grid_import_today": {
+        "name": "Bugün şebekeden çekilen"
+      },
+      "grid_export_today": {
+        "name": "Bugün şebekeye verilen"
+      },
+      "home_load_today": {
+        "name": "Bugün ev tüketimi"
+      },
+      "invsts_hybrid": {
+        "name": "İnverter Durumu",
+        "state": {
+          "0": "Başlatılıyor",
+          "1": "Bekleme",
+          "2": "DC Taraf Başlatma",
+          "3": "Kendi Kendini Test Başlatma",
+          "4": "Kendi Kendini Test Bekleniyor",
+          "5": "İnverter Çalışması",
+          "6": "Kararlı Durum Çalışması"
+        }
+      },
+      "invsts_halo": {
+        "name": "İnverter Durumu",
+        "state": {
+          "1": "Bekleme",
+          "3": "Kendi Kendini Test",
+          "6": "Çalışıyor",
+          "7": "Durduruldu"
+        }
+      },
+      "em_usable_surplus": {
+        "name": "Kullanılabilir fazla güç"
+      },
+      "em_electricity_price": {
+        "name": "Elektrik fiyatı"
+      },
+      "em_feed_in_price": {
+        "name": "Şebekeye verme fiyatı"
+      },
+      "em_price_advice": {
+        "name": "Fiyat önerisi",
+        "state": {
+          "grid_charge": "Şebekeden şarj et",
+          "hold": "Bataryayı koru",
+          "self_consume": "Bataryayı kullan",
+          "export": "Şebekeye sat"
+        }
+      },
+      "em_ai_plan": {
+        "name": "Yapay zekâ planı",
+        "state": {
+          "waiting": "Bekliyor",
+          "running": "Planlıyor",
+          "ok": "Plan hazır",
+          "failed": "Başarısız",
+          "invalid": "Reddedildi"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "Yapay zekâ batarya eylemi",
+        "state": {
+          "charge": "Şarj et",
+          "discharge": "Deşarj et",
+          "hold": "Tut",
+          "self_consume": "Öz tüketim"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "Yapay zekâ ısıtma eylemi",
+        "state": {
+          "off": "Kapalı",
+          "eco": "Eko",
+          "normal": "Normal",
+          "preheat": "Ön ısıtma"
+        }
       }
     },
     "number": {
@@ -485,62 +936,125 @@
       "micro_power_limit": {
         "name": "Güç Sınırı"
       },
+      "feed_in_power_limit": {
+        "name": "Şebekeye Verilen Güç Sınırı"
+      },
+      "vpp_min_soc": {
+        "name": "VPP SOC Minimum"
+      },
+      "force_charge_start_soc": {
+        "name": "Zorunlu Şarj Başlangıç SOC"
+      },
+      "force_charge_stop_soc": {
+        "name": "Zorunlu Şarj Durdurma SOC"
+      },
+      "off_grid_min_soc": {
+        "name": "Şebeke Dışı Minimum SOC"
+      },
+      "self_use_soc": {
+        "name": "Öz Tüketim Rezerv SOC"
+      },
+      "discharge_min_soc": {
+        "name": "Deşarj Minimum SOC"
+      },
+      "backup_soc": {
+        "name": "Yedek Güç Rezerv SOC"
+      },
+      "forced_charge_soc": {
+        "name": "Zorunlu Şarj SOC"
+      },
+      "feed_in_soc": {
+        "name": "Şebekeye Verme SOC Eşiği"
+      },
+      "off_grid_soc": {
+        "name": "Şebeke Dışı Mod SOC Eşiği"
+      },
+      "feed_in_power": {
+        "name": "Şebekeye Verilen Güç Sınırı"
+      },
+      "max_charge_current": {
+        "name": "Maks Şarj Akımı"
+      },
+      "max_discharge_current": {
+        "name": "Maks Deşarj Akımı"
+      },
       "soc_min": {
         "name": "SOC Minimum"
       },
       "soc_max": {
-        "name": "SOC Maximum"
+        "name": "SOC Maksimum"
       },
       "soc_min_hysteresis_pct": {
-        "name": "SOC Min Hysteresis"
+        "name": "SOC Min Histerezis"
       },
       "soc_max_hysteresis_pct": {
-        "name": "SOC Max Hysteresis"
+        "name": "SOC Maks Histerezis"
       },
       "em_high_load_threshold": {
-        "name": "High Load Threshold"
+        "name": "Yüksek Yük Eşiği"
       },
       "em_max_charge_power": {
-        "name": "Max Charge Power"
+        "name": "Maks Şarj Gücü"
       },
       "em_max_discharge_power": {
-        "name": "Max Discharge Power"
+        "name": "Maks Deşarj Gücü"
       },
       "em_min_solar_for_charge": {
-        "name": "Min Solar for Charge"
+        "name": "Şarj için Min Güneş Gücü"
       },
       "em_mode_switch_cooldown": {
-        "name": "Mode Switch Cooldown"
+        "name": "Mod Değişimi Bekleme Süresi"
       },
       "em_power_change_threshold": {
-        "name": "Power Change Threshold"
+        "name": "Güç Değişimi Eşiği"
       },
       "em_power_adjust_cooldown": {
-        "name": "Power Adjust Cooldown"
+        "name": "Güç Ayarı Bekleme Süresi"
       },
       "em_night_buffer_pct": {
-        "name": "Night Buffer"
+        "name": "Gece Tamponu"
       },
       "em_avg_night_consumption": {
-        "name": "Avg Night Consumption"
+        "name": "Ort. Gece Tüketimi"
       },
       "em_charge_margin": {
-        "name": "Charge Margin"
+        "name": "Şarj Marjı"
       },
       "em_charge_entry_threshold": {
-        "name": "Charge Entry Threshold"
+        "name": "Şarj Giriş Eşiği"
       },
       "em_charge_reentry_delay": {
-        "name": "Charge Re-entry Delay"
+        "name": "Şarja Yeniden Giriş Gecikmesi"
       },
       "em_bottomout_cooldown": {
-        "name": "Bottom-out Cooldown"
+        "name": "Dip Nokta Bekleme Süresi"
       },
       "em_max_grid_export": {
-        "name": "Max Grid Export"
+        "name": "Maks Şebeke İhracatı"
       },
       "em_p1_smoothing_period": {
-        "name": "P1 Smoothing Period"
+        "name": "P1 Yumuşatma Periyodu"
+      },
+      "em_surplus_on_threshold": {
+        "name": "Fazla güç açma eşiği"
+      },
+      "em_surplus_off_threshold": {
+        "name": "Fazla güç kapatma eşiği"
+      },
+      "em_surplus_on_delay": {
+        "name": "Fazla güç açma gecikmesi"
+      },
+      "em_surplus_off_delay": {
+        "name": "Fazla güç kapatma gecikmesi"
+      },
+      "em_surplus_battery_reserve": {
+        "name": "Fazla güç batarya rezervi"
+      },
+      "em_ai_comfort": {
+        "name": "Konfor ve maliyet"
+      },
+      "em_ai_target_temperature": {
+        "name": "Hedef iç sıcaklık"
       }
     },
     "switch": {
@@ -550,20 +1064,35 @@
       "micro_power": {
         "name": "Güç"
       },
+      "micro_ess_power": {
+        "name": "Güç"
+      },
+      "anti_starvation": {
+        "name": "Aşırı Deşarj Koruması"
+      },
       "em_grid_charge_allowed": {
-        "name": "Grid Charge Allowed"
+        "name": "Şebeke Şarjına İzin Verildi"
       },
       "em_enabled": {
-        "name": "Energy Manager"
+        "name": "Enerji Yöneticisi"
       },
       "em_high_load_battery_assist": {
-        "name": "High Load Battery Assist"
+        "name": "Yüksek Yükte Batarya Desteği"
       },
       "em_night_mode": {
-        "name": "Night Mode"
+        "name": "Gece Modu"
       },
       "em_export_limiting": {
-        "name": "Export Limiting"
+        "name": "İhracat Sınırlaması"
+      },
+      "dispatch": {
+        "name": "Batarya sevk kontrolü"
+      },
+      "em_ai_follow_plan": {
+        "name": "Yapay zekâ planını izle"
+      },
+      "em_ai_steer_heating": {
+        "name": "Isıtmayı yapay zekâ yönetir"
       }
     },
     "button": {
@@ -582,6 +1111,15 @@
       "mode_self_consume": {
         "name": "Mod: Öz Tüketim"
       },
+      "work_mode_self_use": {
+        "name": "Çalışma Modu: Öz Tüketim"
+      },
+      "work_mode_grid_backup": {
+        "name": "Çalışma Modu: Şebeke Yedeği"
+      },
+      "work_mode_tou": {
+        "name": "Çalışma Modu: Zamana Göre Tarife (TOU)"
+      },
       "peak_shaving_close": {
         "name": "Pik Tıraşlama: Kapat"
       },
@@ -597,9 +1135,95 @@
       "peak_shaving_hold": {
         "name": "Pik Tıraşlama: Tut"
       },
+      "power_on": {
+        "name": "Gücü Aç"
+      },
+      "power_off": {
+        "name": "Gücü Kapat"
+      },
+      "restart": {
+        "name": "Yeniden Başlat"
+      },
       "clear_alarms": {
         "name": "Aktif alarmları temizle"
+      },
+      "renew_realtime_subscription": {
+        "name": "Push Aboneliklerini Yenile"
+      },
+      "refresh_settings": {
+        "name": "Ayarları Yenile"
+      },
+      "em_ai_replan": {
+        "name": "Şimdi yeniden planla"
       }
+    }
+  },
+  "selector": {
+    "battery_mode": {
+      "options": {
+        "idle": "Boşta",
+        "charge": "Şarj",
+        "discharge": "Deşarj",
+        "self_consume": "Kendi tüketimi"
+      }
+    }
+  },
+  "services": {
+    "cancel_subscription": {
+      "name": "Abonneliği İptal Et",
+      "description": "HYXI Cloud sunucusundaki aktif veya yetim kalmış bir push/alarm aboneliğini manuel olarak iptal edin.",
+      "fields": {
+        "subscribe_code": {
+          "name": "Abonelik Kodu",
+          "description": "32 karakterlik abonelik kodu. Subscription Status sensörünün \"subscriptions\" özniteliği, HYXI'nin API anahtarlarınız için tuttuğu tüm abonelikleri kodları ve geri çağırma URL'leriyle listeler."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "The HYXI Cloud entry whose API keys created the subscription. When omitted, the entry whose subscription list holds the code is used, or the only HYXI Cloud entry."
+        }
+      }
+    },
+    "set_battery_mode": {
+      "name": "Batarya modunu ayarla",
+      "description": "Bir HYXI inverterine batarya çalışma modu komutu gönderir. O giriş için \"Cihaz Kontrolü ve Koruması\" etkinleştirilmiş olmalıdır ve Zorla ayarlanmadıkça, Enerji Yöneticisi hedef inverteri yönetirken reddedilir.",
+      "fields": {
+        "mode": {
+          "name": "Mod",
+          "description": "Geçilecek batarya çalışma modu."
+        },
+        "power": {
+          "name": "Güç",
+          "description": "Watt cinsinden şarj veya deşarj gücü. Boşta ve kendi tüketimi için yok sayılır. Atlanırsa inverterin Şarj/Deşarj Gücü sayısı kullanılır veya hiç ayarlanmadıysa 100 W."
+        },
+        "force": {
+          "name": "Zorla",
+          "description": "Enerji Yöneticisi bu inverteri yönetirken bile komutu gönderir. Enerji Yöneticisi bir sonraki kararında bunu yeniden geçersiz kılar."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_loaded": {
+      "message": "The chosen entry is not a loaded HYXI Cloud entry."
+    },
+    "entry_is_modbus": {
+      "message": "The chosen entry is a Modbus entry; subscriptions belong to HYXI Cloud entries."
+    },
+    "entry_unknown_for_code": {
+      "message": "No HYXI Cloud entry is known to hold this subscription code. Choose the entry whose API keys created it."
+    },
+    "no_cloud_entry": {
+      "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    }
+  },
+  "issues": {
+    "cloud_battery_control": {
+      "title": "Battery control isn't available over the HYXI Cloud",
+      "description": "HYXI's cloud doesn't accept battery control commands sent with your own API keys, so the battery controls, battery protection and the Energy Manager are no longer offered for {entry}, and the options that turned them on have been switched off where nothing else uses them.\n\nTo control your battery, add a local Modbus (RS485) entry for the inverter. Microinverter power control stays available over the cloud."
+    },
+    "em_stale_data": {
+      "title": "Energy Manager paused: no fresh data",
+      "description": "The Energy Manager for {entry} hasn't received fresh data from the inverter for a while, so it has stopped making decisions and leaves the battery in its last mode rather than act on old readings.\n\nIt resumes on its own once data arrives again. If this persists, check the inverter's connection (the Modbus link, or HYXI's cloud)."
     }
   }
 }

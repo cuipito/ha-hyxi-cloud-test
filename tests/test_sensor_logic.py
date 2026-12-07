@@ -2,8 +2,10 @@
 
 # pylint: disable=missing-module-docstring, wrong-import-position, import-outside-toplevel, too-many-lines
 import importlib
+import logging
 import sys
 from datetime import datetime
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -15,6 +17,9 @@ class FakeBase:
 
 
 class FakeCoordinatorEntity(FakeBase):
+    # Allow CoordinatorEntity[HyxiDataUpdateCoordinator] subscripting in class bases
+    __class_getitem__ = classmethod(lambda cls, item: cls)
+
     def __init__(self, coordinator, context=None, **kwargs):
         self.coordinator = coordinator
 
@@ -34,25 +39,32 @@ class FakeRestoreEntity(FakeBase):
 
 
 # Create a mock homeassistant environment BEFORE importing integration code
-mock_ha = MagicMock()
-mock_ha.__name__ = "mock_ha"
-mock_ha.__path__ = []  # IMPORTANT for nested module resolution
-mock_ha.callback = lambda func: func
-sys.modules["homeassistant"] = mock_ha
-sys.modules["homeassistant.components"] = mock_ha
-sys.modules["homeassistant.config_entries"] = mock_ha
-sys.modules["homeassistant.core"] = mock_ha
-sys.modules["homeassistant.exceptions"] = mock_ha
-sys.modules["homeassistant.const"] = mock_ha
+mock_ha = sys.modules.get("homeassistant")
+if mock_ha is None:
+    mock_ha = MagicMock()
+    mock_ha.__name__ = "mock_ha"
+    mock_ha.__path__ = []  # IMPORTANT for nested module resolution
+    mock_ha.callback = lambda func: func
+    sys.modules["homeassistant"] = mock_ha
+
+if "homeassistant.components" not in sys.modules:
+    sys.modules["homeassistant.components"] = MagicMock()
+if "homeassistant.config_entries" not in sys.modules:
+    sys.modules["homeassistant.config_entries"] = mock_ha
+if "homeassistant.core" not in sys.modules:
+    sys.modules["homeassistant.core"] = mock_ha
+if "homeassistant.exceptions" not in sys.modules:
+    sys.modules["homeassistant.exceptions"] = mock_ha
+if "homeassistant.const" not in sys.modules:
+    sys.modules["homeassistant.const"] = mock_ha
 
 # Also ensure hyxi_cloud_api has __version__ even if it's mocked
-mock_api = MagicMock()
-mock_api.__name__ = "hyxi_cloud_api"
-mock_api.__version__ = "1.0.4"
-sys.modules["hyxi_cloud_api"] = mock_api
+mock_api = sys.modules["hyxi_cloud_api"]
 
 # We need SensorEntityDescription to retain its attributes instead of being a generic mock
-mock_sensor = MagicMock()
+if "homeassistant.components.sensor" not in sys.modules:
+    sys.modules["homeassistant.components.sensor"] = MagicMock()
+mock_sensor: Any = sys.modules["homeassistant.components.sensor"]
 
 
 def mock_sensor_entity_description(**kwargs):
@@ -64,28 +76,37 @@ def mock_sensor_entity_description(**kwargs):
 
 mock_sensor.SensorEntityDescription = mock_sensor_entity_description
 mock_sensor.SensorEntity = FakeSensorEntity
-mock_sensor.SensorDeviceClass = MagicMock()
-mock_sensor.SensorStateClass = MagicMock()
-
-sys.modules["homeassistant.components.sensor"] = mock_sensor
+if not hasattr(mock_sensor, "SensorDeviceClass"):
+    mock_sensor.SensorDeviceClass = MagicMock()
+if not hasattr(mock_sensor, "SensorStateClass"):
+    mock_sensor.SensorStateClass = MagicMock()
 
 # Other mocked dependencies
-mock_coordinator = MagicMock()
-mock_coordinator.CoordinatorEntity = FakeCoordinatorEntity  # Keep this from original
+if "homeassistant.helpers" not in sys.modules:
+    sys.modules["homeassistant.helpers"] = mock_ha
 
-mock_restore = MagicMock()
+if "homeassistant.helpers.restore_state" not in sys.modules:
+    sys.modules["homeassistant.helpers.restore_state"] = MagicMock()
+mock_restore: Any = sys.modules["homeassistant.helpers.restore_state"]
 mock_restore.RestoreEntity = FakeRestoreEntity
 
-sys.modules["homeassistant.helpers"] = mock_ha
-sys.modules["homeassistant.helpers.restore_state"] = mock_restore
-sys.modules["homeassistant.helpers.update_coordinator"] = mock_coordinator
-sys.modules["homeassistant.helpers.aiohttp_client"] = mock_ha
-sys.modules["homeassistant.util"] = mock_ha
-sys.modules["aiohttp"] = MagicMock()
+if "homeassistant.helpers.update_coordinator" not in sys.modules:
+    sys.modules["homeassistant.helpers.update_coordinator"] = MagicMock()
+mock_coordinator: Any = sys.modules["homeassistant.helpers.update_coordinator"]
+mock_coordinator.CoordinatorEntity = FakeCoordinatorEntity
+
+if "homeassistant.helpers.aiohttp_client" not in sys.modules:
+    sys.modules["homeassistant.helpers.aiohttp_client"] = mock_ha
+if "homeassistant.util" not in sys.modules:
+    sys.modules["homeassistant.util"] = mock_ha
+
+if "aiohttp" not in sys.modules:
+    sys.modules["aiohttp"] = MagicMock()
+
 
 # Standardize import style to resolve code scanning alert no. 50
-import custom_components.hyxi_cloud.const as const_mod
-import custom_components.hyxi_cloud.sensor as sensor_mod
+import custom_components.hyxi_cloud_dev.const as const_mod
+import custom_components.hyxi_cloud_dev.sensor as sensor_mod
 
 try:
     importlib.reload(const_mod)
@@ -102,8 +123,8 @@ except ImportError:
 
 # Wire up real const.py functions into sensor_mod to bypass MagicMock pollution.
 # This ensures that any test-level patch() targeting
-# 'custom_components.hyxi_cloud.sensor.normalize_device_type' or
-# 'custom_components.hyxi_cloud.sensor.get_raw_device_code'
+# 'custom_components.hyxi_cloud_dev.sensor.normalize_device_type' or
+# 'custom_components.hyxi_cloud_dev.sensor.get_raw_device_code'
 # correctly overrides the real implementations rather than a MagicMock.
 sensor_mod.normalize_device_type = const_mod.normalize_device_type
 sensor_mod.get_raw_device_code = const_mod.get_raw_device_code
@@ -128,7 +149,7 @@ def base_sensor():
 
 def test_mask_sn():
     """Verify mask_sn correctly hides the middle of serial numbers."""
-    from custom_components.hyxi_cloud.sensor import mask_sn
+    from custom_components.hyxi_cloud_dev.sensor import mask_sn
 
     # Empty/None handling
     assert mask_sn(None) == "****"
@@ -255,7 +276,7 @@ def test_collecttime_error_handling(base_sensor):
     assert sensor.native_value is None
 
     # Test OSError explicitly by patching datetime since OverflowError is now ValueError in Python 3.12+
-    with patch("custom_components.hyxi_cloud.sensor.datetime") as mock_dt:
+    with patch("custom_components.hyxi_cloud_dev.sensor.datetime") as mock_dt:
         mock_dt.fromtimestamp.side_effect = OSError("mocked OSError")
         coordinator.data["SN123"]["metrics"]["collectTime"] = 1234567890
         sensor._handle_coordinator_update()
@@ -320,7 +341,6 @@ def test_batsoc_batsoh_casting(base_sensor):
 @pytest.mark.asyncio
 async def test_new_api_metrics_registration():
     """Verify that all new PV, Phase, Battery, and Status sensors instantiate correctly."""
-    from custom_components.hyxi_cloud.const import DOMAIN
 
     hass = MagicMock()
     entry = MagicMock()
@@ -372,7 +392,7 @@ async def test_new_api_metrics_registration():
             },
         },
     }
-    hass.data = {DOMAIN: {"test_entry": coordinator}}
+    entry.runtime_data = coordinator
 
     # We need to capture the sensors that async_setup_entry attempts to register
     registered_entities = []
@@ -426,30 +446,25 @@ async def test_new_api_metrics_registration():
         )
 
 
+@pytest.mark.parametrize("data", [{}, None])
 @pytest.mark.asyncio
-async def test_async_setup_entry_no_data():
-    """Verify that async_setup_entry returns early when coordinator has no data."""
-    from custom_components.hyxi_cloud.const import DOMAIN
-
+async def test_async_setup_entry_no_data(data):
+    """With no devices yet, setup adds no device sensors but still listens
+    for devices a later poll adds."""
     hass = MagicMock()
     entry = MagicMock()
     entry.entry_id = "test_entry"
     coordinator = MagicMock()
-    coordinator.data = {}
-    hass.data = {DOMAIN: {"test_entry": coordinator}}
-
+    coordinator.data = data
+    entry.runtime_data = coordinator
     mock_async_add_entities = MagicMock()
-    await sensor_mod.async_setup_entry(hass, entry, mock_async_add_entities)
 
-    # Should exit early and not add any entities if data is empty
-    mock_async_add_entities.assert_not_called()
+    with patch.object(sensor_mod, "device_entities", return_value=[]) as devices:
+        await sensor_mod.async_setup_entry(hass, entry, mock_async_add_entities)
 
-    # Also test None
-    coordinator.data = None
-    await sensor_mod.async_setup_entry(hass, entry, mock_async_add_entities)
-
-    # Should exit early and not add any entities if data is None
-    mock_async_add_entities.assert_not_called()
+    added = mock_async_add_entities.call_args[0][0]
+    assert not any(isinstance(e, sensor_mod.HyxiSensor) for e in added)
+    devices.assert_called_once()
 
 
 def test_sensor_int_conversion_error(base_sensor):
@@ -536,6 +551,7 @@ async def test_sensor_added_to_hass_restoration():
     await sensor.async_added_to_hass()
 
     assert sensor._last_valid_value == 123.45
+    assert sensor._last_valid_time is None
 
 
 @pytest.mark.asyncio
@@ -657,7 +673,7 @@ def test_hyxi_sensor_last_seen(base_sensor):
     coordinator.data["SN123"]["metrics"]["last_seen"] = fixed_time_str
 
     with patch(
-        "custom_components.hyxi_cloud.sensor.dt_util.parse_datetime",
+        "custom_components.hyxi_cloud_dev.sensor.dt_util.parse_datetime",
         return_value=fixed_time_dt,
     ):
         sensor._handle_coordinator_update()
@@ -694,7 +710,7 @@ async def test_sensor_batteries_and_collectors():
             },
         }
     }
-    hass.data = {"hyxi_cloud": {"test_entry": coordinator}}
+    entry.runtime_data = coordinator
 
     registered_entities = []
 
@@ -720,7 +736,8 @@ async def test_sensor_batteries_and_collectors():
 
 
 def test_battery_serial_mapping(base_sensor):
-    """Verify that battery sensors use batSn if available (Line 586-587 coverage)."""
+    """A battery sensor is identified by the inverter serial (stable across
+    restarts) but still grouped under the battery device via batSn."""
     coordinator = MagicMock()
     coordinator.data = {
         "INV123": {
@@ -731,11 +748,14 @@ def test_battery_serial_mapping(base_sensor):
     description = MagicMock()
     description.key = "batSoc"
 
-    # This should hit the battery SN block
     sensor = sensor_mod.HyxiSensor(coordinator, "INV123", description)
+    sensor.hass = MagicMock()
 
-    assert sensor._actual_sn == "BAT_REAL_123"
-    assert sensor.device_info["identifiers"] == {("hyxi_cloud", "BAT_REAL_123")}
+    # Identity: inverter serial, not batSn -- see _migrate_battery_sensor_unique_ids.
+    assert sensor._attr_unique_id == "hyxi_INV123_batSoc"
+    assert sensor.entity_id == "sensor.hyxi_inv123_batsoc"
+    # Grouping: still the battery device.
+    assert sensor.device_info["identifiers"] == {("hyxi_cloud_dev", "BAT_REAL_123")}
     assert sensor.device_info["name"] == "Battery BAT_REAL_123"
 
 
@@ -754,25 +774,236 @@ def test_hyxi_base_sensor_conversion_errors(base_sensor):
 
 
 def test_log_glitch_once(base_sensor):
-    """Verify that _log_glitch_once logs a glitch value only once."""
+    """Verify that _log_glitch_once logs a value only once per distinct value,
+    defaulting to DEBUG level (callers like the enum out-of-range guard can
+    override via `level=`)."""
     sensor, _ = base_sensor
 
-    with patch("custom_components.hyxi_cloud.sensor._LOGGER.debug") as mock_debug:
+    with patch("custom_components.hyxi_cloud_dev.sensor._LOGGER.log") as mock_log:
         # First time with value 123.4
         sensor._log_glitch_once(123.4, "Test glitch %s", 123.4)
-        mock_debug.assert_called_once_with("Test glitch %s", 123.4)
+        mock_log.assert_called_once_with(logging.DEBUG, "Test glitch %s", 123.4)
         assert sensor._last_logged_glitch == 123.4
-        mock_debug.reset_mock()
+        mock_log.reset_mock()
 
         # Second time with same value 123.4 - should NOT log
         sensor._log_glitch_once(123.4, "Test glitch %s", 123.4)
-        mock_debug.assert_not_called()
+        mock_log.assert_not_called()
         assert sensor._last_logged_glitch == 123.4
 
         # Third time with a DIFFERENT value 123.5 - should log again
         sensor._log_glitch_once(123.5, "Test glitch %s", 123.5)
-        mock_debug.assert_called_once_with("Test glitch %s", 123.5)
+        mock_log.assert_called_once_with(logging.DEBUG, "Test glitch %s", 123.5)
         assert sensor._last_logged_glitch == 123.5
+
+        # A non-default level (e.g. WARNING) is passed straight through.
+        mock_log.reset_mock()
+        sensor._log_glitch_once("9", "Test warning %s", "9", level=logging.WARNING)
+        mock_log.assert_called_once_with(logging.WARNING, "Test warning %s", "9")
+        assert sensor._last_logged_glitch == "9"
+
+
+@pytest.fixture
+def enum_status_sensor():
+    """Fixture to create an ENUM-classed sensor for testing the
+    out-of-range guard in _update_native_value."""
+    coordinator = MagicMock()
+    coordinator.data = {"SN123": {"metrics": {"status": "2"}}}
+    description = MagicMock()
+    description.key = "status"
+    description.native_unit_of_measurement = None
+    description.device_class = sensor_mod.SensorDeviceClass.ENUM
+    description.options = ["0", "1", "2"]
+
+    sensor = sensor_mod.HyxiSensor(coordinator, "SN123", description)
+    sensor.hass = None
+    return sensor, coordinator
+
+
+def test_enum_value_in_options_passes_through(enum_status_sensor):
+    """A value present in `options` is reported as-is, without logging."""
+    sensor, coordinator = enum_status_sensor
+    coordinator.data["SN123"]["metrics"]["status"] = "1"
+
+    with patch.object(sensor, "_log_glitch_once") as mock_log_once:
+        sensor._handle_coordinator_update()
+
+    assert sensor.native_value == "1"
+    mock_log_once.assert_not_called()
+
+
+def test_enum_value_out_of_range_reports_unknown(enum_status_sensor):
+    """A value outside `options` is reported as None (unknown) and logged
+    once at WARNING, instead of being passed through to a state HA's real
+    SensorEntity.state would reject."""
+    sensor, coordinator = enum_status_sensor
+    coordinator.data["SN123"]["metrics"]["status"] = "9"
+
+    with patch.object(sensor, "_log_glitch_once") as mock_log_once:
+        sensor._handle_coordinator_update()
+
+    assert sensor.native_value is None
+    mock_log_once.assert_called_once()
+    args, kwargs = mock_log_once.call_args
+    assert args[0] == "9"
+    assert kwargs.get("level") == logging.WARNING
+
+
+def test_enum_out_of_range_warns_again_after_a_valid_reading(enum_status_sensor):
+    """A bad value that recurs after a valid reading in between must warn
+    again, not stay silenced by the dedup marker from its first occurrence."""
+    sensor, coordinator = enum_status_sensor
+
+    coordinator.data["SN123"]["metrics"]["status"] = "9"
+    with patch.object(sensor, "_log_glitch_once") as mock_log_once:
+        sensor._handle_coordinator_update()
+    mock_log_once.assert_called_once()
+
+    coordinator.data["SN123"]["metrics"]["status"] = "2"
+    sensor._handle_coordinator_update()
+    assert sensor.native_value == "2"
+
+    coordinator.data["SN123"]["metrics"]["status"] = "9"
+    with patch.object(sensor, "_log_glitch_once") as mock_log_once:
+        sensor._handle_coordinator_update()
+    mock_log_once.assert_called_once()
+
+
+def test_enum_empty_options_accepts_any_value(enum_status_sensor):
+    """`options=[]` means no constraint, matching the truthiness check HA's
+    own SensorEntity.state uses (`if options and value not in options`) --
+    regression test for using `if options` rather than `is not None`."""
+    sensor, coordinator = enum_status_sensor
+    sensor.entity_description.options = []
+    coordinator.data["SN123"]["metrics"]["status"] = "anything"
+
+    with patch.object(sensor, "_log_glitch_once") as mock_log_once:
+        sensor._handle_coordinator_update()
+
+    assert sensor.native_value == "anything"
+    mock_log_once.assert_not_called()
+
+
+def test_hybrid_nominal_capacity_carries_the_hardware_confirmed_kwh_unit():
+    """HYXI's hybrid doc gives no unit for register 1097, but a user with a
+    26.5 kWh nameplate read 25 -- kWh, magnitude rules out Ah/Wh. See
+    docs/modbus-provenance.md."""
+    from homeassistant.components.sensor import SensorDeviceClass
+
+    nominal = sensor_mod.SENSOR_TYPES_BY_KEY["batNominalCapacity"]
+    assert nominal.native_unit_of_measurement == "kWh"
+    assert nominal.device_class == SensorDeviceClass.ENERGY_STORAGE
+
+
+def test_observed_undocumented_enum_values_are_declared_not_hidden():
+    """invSts=6 is undocumented but observed on real hybrid inverter
+    hardware. It is declared with no state translation -- shown as the raw
+    number rather than "unknown" -- without guessing what it means."""
+    invsts = sensor_mod.SENSOR_TYPES_BY_KEY["invSts"]
+    assert invsts.options == ["0", "1", "2", "3", "4", "6"]
+
+
+@pytest.mark.parametrize(
+    ("key", "expected"),
+    [
+        (
+            "currentOperatingMode",
+            {"1", "2", "3", "4", "5", "6", "7"}
+            | {str(n) for n in range(11, 19)}
+            | {"31", "32"},
+        ),
+        ("selfTestStatus", {str(n) for n in range(10)}),
+    ],
+)
+def test_hybrid_mode_and_self_test_options_all_have_shipped_labels(key, expected):
+    """Every value HYXI documented for registers 1265 and 23 is declared,
+    and each has a label in the shipped en.json."""
+    from tests.test_translations import load_translation
+
+    states = load_translation("en.json")["entity"]["sensor"][key.lower()]["state"]
+    description = sensor_mod.SENSOR_TYPES_BY_KEY[key]
+    assert description.options is not None
+    assert set(description.options) == expected
+    assert set(states) == expected
+
+
+def _invsts_sensor(raw_device_code: str, *, modbus: bool) -> sensor_mod.HyxiSensor:
+    """Build an invSts HyxiSensor for a given device family/transport.
+
+    Takes the *raw* device_type_code (what a real client actually
+    publishes, e.g. "MICRO_STORAGE_ALL_IN_ONE" for HALO) and lets the real
+    get_raw_device_code()/normalize_device_type() run on it, rather than
+    patching normalize_device_type's return value directly. A previous
+    version of this helper did the latter and it masked a real bug: HALO's
+    real raw code normalizes to "micro_ess", not the "all_in_one" this
+    suite was patching in, so _INVSTS_MODBUS_OVERRIDES's HALO entry never
+    actually matched in production while these tests stayed green.
+    """
+    coordinator = MagicMock()
+    coordinator.data = {
+        "SN123": {"metrics": {"invSts": "1"}, "device_type_code": raw_device_code}
+    }
+    coordinator.entry.data = (
+        {const_mod.CONF_TRANSPORT: const_mod.TRANSPORT_MODBUS} if modbus else {}
+    )
+    return sensor_mod.HyxiSensor(
+        coordinator, "SN123", sensor_mod.SENSOR_TYPES_BY_KEY["invSts"]
+    )
+
+
+def test_invsts_gets_the_hybrid_translation_and_options_on_modbus():
+    """A hybrid-inverter Modbus entry sees register 22's own labels, not
+    Cloud's unrelated invsts scheme (docs/modbus-provenance.md rule 6).
+
+    Asserts on `_attr_translation_key` too, not just entity_description:
+    HA's real Entity.translation_key property checks _attr_translation_key
+    *first* and only falls back to entity_description.translation_key if
+    that attribute is absent, so it's the one that actually decides what
+    label HA looks up -- a stale `_attr_translation_key` would make the
+    whole override a no-op despite entity_description looking correct.
+    """
+    sensor = _invsts_sensor("HYBRID_INVERTER", modbus=True)
+    assert sensor.entity_description.translation_key == "invsts_hybrid"
+    assert sensor._attr_translation_key == "invsts_hybrid"
+    assert sensor.entity_description.options == [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+    ]
+
+
+def test_invsts_gets_the_halo_translation_and_options_on_modbus():
+    """A HALO Modbus entry sees register 4101's own labels.
+
+    Uses HALO's real device_type_code (MICRO_STORAGE_ALL_IN_ONE, matching
+    client.py's MICRO_ESS_DEVICE_CODE), not the "all_in_one" family name --
+    normalize_device_type maps that code to "micro_ess" via DEVICE_TYPE_KEYS'
+    direct lookup, never "all_in_one" (a separate, Cloud-only family this
+    override doesn't apply to).
+    """
+    sensor = _invsts_sensor("MICRO_STORAGE_ALL_IN_ONE", modbus=True)
+    assert sensor.entity_description.translation_key == "invsts_halo"
+    assert sensor._attr_translation_key == "invsts_halo"
+    assert sensor.entity_description.options == ["1", "3", "6", "7"]
+
+
+def test_invsts_keeps_the_cloud_default_when_not_modbus():
+    """Cloud entries keep the shared SENSOR_TYPES description untouched,
+    even for a device_type that has a Modbus override (hybrid_inverter is
+    a valid Cloud device type too -- only the transport decides here)."""
+    sensor = _invsts_sensor("HYBRID_INVERTER", modbus=False)
+    assert sensor.entity_description is sensor_mod.SENSOR_TYPES_BY_KEY["invSts"]
+
+
+def test_invsts_keeps_the_cloud_default_for_an_unmapped_modbus_family():
+    """A Modbus device_type with no entry in _INVSTS_MODBUS_OVERRIDES (not
+    hybrid or HALO) falls back to the Cloud default rather than crashing."""
+    sensor = _invsts_sensor("MICRO_INVERTER", modbus=True)
+    assert sensor.entity_description is sensor_mod.SENSOR_TYPES_BY_KEY["invSts"]
 
 
 @pytest.mark.asyncio
@@ -794,7 +1025,7 @@ async def test_base_sensor_added_to_hass_invalid_restoration():
     last_state.state = "not-a-number"
     sensor.async_get_last_state = AsyncMock(return_value=last_state)
 
-    with patch("custom_components.hyxi_cloud.sensor._LOGGER.debug") as mock_debug:
+    with patch("custom_components.hyxi_cloud_dev.sensor._LOGGER.debug") as mock_debug:
         await sensor.async_added_to_hass()
 
         # Verify that _last_valid_value is None
@@ -810,10 +1041,15 @@ async def test_base_sensor_added_to_hass_invalid_restoration():
 
 def test_anti_spike_direct_call(base_sensor):
     """Directly test _check_anti_spike logic and coverage."""
+    from datetime import timedelta
+
+    import homeassistant.util.dt as dt_util
+
     sensor, _ = base_sensor
 
-    # Initialize _last_valid_value
+    # Initialize _last_valid_value and time
     sensor._last_valid_value = 100.0
+    sensor._last_valid_time = dt_util.utcnow()
 
     # Valid jump <= 100.0 returns None (meaning let it through)
     assert sensor._check_anti_spike(200.0) is None
@@ -823,11 +1059,19 @@ def test_anti_spike_direct_call(base_sensor):
         assert sensor._check_anti_spike(200.1) == 100.0
         mock_log.assert_called_once_with(
             200.1,
-            "HYXI High-Spike Filter: Ignoring impossible jump on %s from %s to %s",
+            "HYXI High-Spike Filter: Ignoring impossible jump on %s from %s to %s (max allowed: %s)",
             sensor.entity_description.key,
             100.0,
             200.1,
+            100.0,
         )
+
+    # If the last update was a long time ago (e.g. 3 hours), a larger jump is allowed
+    sensor._last_valid_time = dt_util.utcnow() - timedelta(hours=3)
+    # Allowed jump is 100.0 + 50.0 * 3 = 250.0. A jump of 249.0 should be allowed.
+    assert sensor._check_anti_spike(349.0) is None
+    # A jump of 251.0 should still be blocked
+    assert sensor._check_anti_spike(351.0) == 100.0
 
 
 def test_anti_dip_direct_call(base_sensor):
@@ -844,10 +1088,13 @@ def test_anti_dip_direct_call(base_sensor):
 
 def test_process_numeric_value_anti_spike(base_sensor):
     """Test the return path for _check_anti_spike inside _process_numeric_value."""
+    import homeassistant.util.dt as dt_util
+
     sensor, _ = base_sensor
 
-    # Seed an existing valid value
+    # Seed an existing valid value and time
     sensor._last_valid_value = 100.0
+    sensor._last_valid_time = dt_util.utcnow()
 
     # Pass a value that creates a spike > 100.0
     # _process_numeric_value handles rounding internally, so 200.11 will trigger the spike block
@@ -859,7 +1106,6 @@ def test_process_numeric_value_anti_spike(base_sensor):
 @pytest.mark.asyncio
 async def test_async_setup_entry_null_string_filtering():
     """Verify that metrics with 'null' or 'NA' strings are filtered out during registration."""
-    from custom_components.hyxi_cloud.const import DOMAIN
 
     hass = MagicMock()
     entry = MagicMock()
@@ -869,18 +1115,16 @@ async def test_async_setup_entry_null_string_filtering():
     coordinator = MagicMock()
     # We provide one valid metric and several 'null' equivalent ones
     coordinator.data = {
-        "INV123": {
-            "device_type_code": "HYBRID_INVERTER",
+        "COLL123": {
+            "device_type_code": "COLLECTOR",
             "metrics": {
-                "totalE": "123.4",  # Valid
-                "batSoc": "null",  # Should be filtered
-                "pbat": "NA",  # Should be filtered
-                "batV": "--",  # Should be filtered
-                "batI": "none",  # Should be filtered
+                "pvPower": "1200.5",  # Valid
+                "invSts": "null",  # Should be filtered
+                "gridSts": "NA",  # Should be filtered
             },
         }
     }
-    hass.data = {DOMAIN: {"test_entry": coordinator}}
+    entry.runtime_data = coordinator
 
     registered_entities = []
 
@@ -895,53 +1139,15 @@ async def test_async_setup_entry_null_string_filtering():
         if hasattr(entity, "entity_description")
     ]
 
-    # Verify 'totalE' is there but 'batSoc', 'pbat', etc., are NOT
-    assert "totalE" in registered_keys
-    assert "batSoc" not in registered_keys
-    assert "pbat" not in registered_keys
-    assert "batV" not in registered_keys
-    assert "batI" not in registered_keys
-
-
-def test_get_metric_float_method():
-    """Test the _get_metric_float method safely extracts floats from metrics."""
-    from unittest.mock import MagicMock
-
-    from custom_components.hyxi_cloud.sensor import HyxiSensor
-
-    coordinator = MagicMock()
-    coordinator.data = {
-        "sn_123": {
-            "metrics": {
-                "valid": "5.5",
-                "int": "10",
-                "empty": "",
-                "null_str": "null",
-                "invalid": "abc",
-                "none": None,
-            }
-        }
-    }
-
-    sensor = HyxiSensor.__new__(HyxiSensor)  # pylint: disable=no-value-for-parameter
-    sensor.coordinator = coordinator
-    sensor._sn = "sn_123"
-    sensor._dev_data = coordinator.data.get("sn_123") or {}
-    sensor._metrics = sensor._dev_data.get("metrics") or {}
-
-    assert sensor._get_metric_float("valid") == 5.5
-    assert sensor._get_metric_float("int") == 10.0
-    assert sensor._get_metric_float("empty") is None
-    assert sensor._get_metric_float("null_str") is None
-    assert sensor._get_metric_float("invalid") is None
-    assert sensor._get_metric_float("none") is None
-    assert sensor._get_metric_float("missing") is None
+    # Verify 'pvPower' is there but 'invSts', 'gridSts', etc., are NOT
+    assert "pvPower" in registered_keys
+    assert "invSts" not in registered_keys
+    assert "gridSts" not in registered_keys
 
 
 @pytest.mark.asyncio
 async def test_new_telemetry_keys_registration_and_parsing():
     """Verify that all 29 new telemetry/Micro ESS sensors are registered and cast correctly."""
-    from custom_components.hyxi_cloud.const import DOMAIN
 
     hass = MagicMock()
     entry = MagicMock()
@@ -980,17 +1186,15 @@ async def test_new_telemetry_keys_registration_and_parsing():
                 "batTcl": "22.1",  # float (battery)
                 "batIcm": "50.0",  # float (battery)
                 "batIdm": "100.0",  # float (battery)
-                "batCharge": "15.5",  # float (battery)
-                "batDisCharge": "12.3",  # float (battery)
-                "totalEchg": "1500.5",  # float (battery)
-                "totalEdchg": "1200.2",  # float (battery)
+                "bat_charge_total": "1500.5",  # float (battery)
+                "bat_discharge_total": "1200.2",  # float (battery)
                 "batP": "150.7",  # float (battery)
                 "ratedFrequency": "50",  # integer (from queryDeviceInfo)
                 "batSn": "BAT_REAL_123",
             },
         }
     }
-    hass.data = {DOMAIN: {"test_entry": coordinator}}
+    entry.runtime_data = coordinator
 
     registered_entities = []
 
@@ -1002,6 +1206,7 @@ async def test_new_telemetry_keys_registration_and_parsing():
     registered_keys = []
     registered_by_key = {}
     for entity in registered_entities:
+        entity.hass = MagicMock()  # device_info reads it (via_device_id lookup)
         if hasattr(entity, "entity_description"):
             key = entity.entity_description.key
             registered_keys.append(key)
@@ -1034,10 +1239,8 @@ async def test_new_telemetry_keys_registration_and_parsing():
         "batTcl",
         "batIcm",
         "batIdm",
-        "batCharge",
-        "batDisCharge",
-        "totalEchg",
-        "totalEdchg",
+        "bat_charge_total",
+        "bat_discharge_total",
         "batP",
         "ratedFrequency",
     ]
@@ -1059,7 +1262,8 @@ async def test_new_telemetry_keys_registration_and_parsing():
     assert registered_by_key["dcSideTemper"].native_value == 50.1
     assert registered_by_key["batP"].native_value == 150.7
 
-    # Verify battery SN routing
+    # Battery sensors: identified by the inverter serial, grouped under the
+    # battery device.
     battery_keys = [
         "batVch",
         "batVcl",
@@ -1067,15 +1271,583 @@ async def test_new_telemetry_keys_registration_and_parsing():
         "batTcl",
         "batIcm",
         "batIdm",
-        "batCharge",
-        "batDisCharge",
-        "totalEchg",
-        "totalEdchg",
+        "bat_charge_total",
+        "bat_discharge_total",
         "batP",
     ]
     for key in battery_keys:
         sensor_entity = registered_by_key[key]
-        assert sensor_entity._actual_sn == "BAT_REAL_123"
+        assert sensor_entity._attr_unique_id == f"hyxi_INV123_{key}"
         assert sensor_entity.device_info["identifiers"] == {
-            ("hyxi_cloud", "BAT_REAL_123")
+            ("hyxi_cloud_dev", "BAT_REAL_123")
         }
+
+
+# --- EMSensor and EM platform tests ---
+
+
+@pytest.mark.asyncio
+async def test_em_sensor_lifecycle():
+    """Verify EMSensor lifecycle, callbacks, and value getters."""
+    coordinator = MagicMock()
+    coordinator.engine = None
+
+    device_info = MagicMock()
+    sensor_def = sensor_mod.EMSensorDef(
+        key="p1_average",
+        device_info=device_info,
+        unit="W",
+    )
+
+    # 1. Init
+    sensor = sensor_mod.EMSensor(coordinator, "SN123", sensor_def)
+    assert sensor._attr_unique_id == "hyxi_SN123_em_p1_average"
+
+    # 2. Added to HASS without engine
+    await sensor.async_added_to_hass()
+
+    # 3. Added to HASS with engine
+    mock_engine = MagicMock()
+    coordinator.engine = mock_engine
+    await sensor.async_added_to_hass()
+    mock_engine.register_update_callback.assert_called_once_with(sensor._engine_updated)
+
+    # 4. Engine updated triggers state write
+    sensor.hass = MagicMock()
+    sensor.async_write_ha_state = MagicMock()
+    sensor._engine_updated()
+    sensor.async_write_ha_state.assert_called_once()
+
+    # 5. Native value lookup: engine is None
+    coordinator.engine = None
+    assert sensor.native_value is None
+
+    # 6. Native value lookup: valid value from engine
+    coordinator.engine = mock_engine
+    mock_engine.p1_avg = 123.456
+    assert sensor.native_value == 123.5
+
+    # 7. Native value lookup: non-float value
+    sensor._key = "status"
+    mock_engine.status = "running"
+    assert sensor.native_value == "running"
+
+    # 8. Native value lookup: key with no entry in _VALUE_GETTERS
+    sensor._key = "not_a_real_key"
+    assert sensor.native_value is None
+
+    # 9. Native value lookup: getter maps to a callable (method), not a plain
+    # attribute -- e.g. battery_energy_available_wh() is a method on the real
+    # engine, unlike decision/status/p1_avg which are properties.
+    sensor._key = "battery_energy_available"
+    mock_engine.battery_energy_available_wh = MagicMock(return_value=456.78)
+    assert sensor.native_value == 456.8
+    mock_engine.battery_energy_available_wh.assert_called_once()
+
+    # 10. Will remove from HASS
+    await sensor.async_will_remove_from_hass()
+    mock_engine.unregister_update_callback.assert_called_once_with(
+        sensor._engine_updated
+    )
+
+
+@pytest.mark.asyncio
+async def test_hyxi_last_sent_mode_sensor_lifecycle():
+    """Verify HyxiLastSentModeSensor added to HASS and state restoration."""
+    coordinator = MagicMock()
+    coordinator.data = {"SN123": {"device_name": "Test Inverter", "model": "H5K-HT"}}
+
+    # 1. Init
+    sensor = sensor_mod.HyxiLastSentModeSensor(coordinator, "SN123")
+    assert sensor._attr_unique_id == "hyxi_SN123_last_sent_mode"
+    assert sensor.device_info["name"] == "Test Inverter"
+
+    # 2. Added to HASS: no state to restore
+    sensor.async_get_last_state = AsyncMock(return_value=None)
+    await sensor.async_added_to_hass()
+
+    # 2b. Added to HASS: restored state is a placeholder (unknown/unavailable/
+    # empty), not a real mode -- must not be replayed to the controller.
+    coordinator.protection_controllers = {"SN123": MagicMock()}
+    for placeholder in ("unknown", "unavailable", ""):
+        placeholder_state = MagicMock()
+        placeholder_state.state = placeholder
+        sensor.async_get_last_state = AsyncMock(return_value=placeholder_state)
+        await sensor.async_added_to_hass()
+        coordinator.protection_controllers[
+            "SN123"
+        ].restore_last_sent_mode.assert_not_called()
+
+    # 3. Added to HASS: restore state, no controller
+    last_state = MagicMock()
+    last_state.state = "idle"
+    sensor.async_get_last_state = AsyncMock(return_value=last_state)
+    coordinator.protection_controllers = {}
+    await sensor.async_added_to_hass()
+
+    # 4. Added to HASS: restore state with controller
+    mock_controller = MagicMock()
+    coordinator.protection_controllers = {"SN123": mock_controller}
+    await sensor.async_added_to_hass()
+    mock_controller.restore_last_sent_mode.assert_called_once_with("idle")
+
+    # 5. Native value lookup
+    mock_controller.last_sent_mode = "charge"
+    assert sensor.native_value == "charge"
+
+    # 6. Native value lookup: no controller
+    coordinator.protection_controllers = {}
+    assert sensor.native_value is None
+
+
+def test_hyxi_subscription_status_sensor():
+    """Verify combined subscription status logic and attributes."""
+    coordinator = MagicMock()
+    coordinator.push_status = "active"
+    coordinator.push_url = "http://push.url"
+    coordinator.subscribe_code = "123"
+    coordinator.push_error = None
+    coordinator.last_push_received = None
+
+    coordinator.alarm_push_status = "active"
+    coordinator.alarm_push_url = "http://alarm.url"
+    coordinator.alarm_subscribe_code = "456"
+    coordinator.alarm_push_error = None
+    coordinator.alarm_last_push_received = None
+
+    entry = MagicMock()
+    entry.entry_id = "entry_id"
+    entry.options = {"push_rate": 60}
+
+    sensor = sensor_mod.HyxiSubscriptionStatusSensor(coordinator, entry)
+
+    # 1. Combined active
+    assert sensor.native_value == "active"
+
+    # 2. Combined partial
+    coordinator.alarm_push_status = "inactive"
+    sensor._update_value()
+    assert sensor.native_value == "partial"
+
+    # 3. Combined inactive
+    coordinator.push_status = "inactive"
+    sensor._update_value()
+    assert sensor.native_value == "inactive"
+
+    # 4. Combined error
+    coordinator.push_status = "error"
+    sensor._update_value()
+    assert sensor.native_value == "error"
+
+    # 5. Extra state attributes
+    import datetime
+
+    dt = datetime.datetime(2026, 6, 2, 8, 0, 0, tzinfo=datetime.UTC)
+    coordinator.last_push_received = dt
+    coordinator.alarm_last_push_received = dt
+
+    attrs = sensor.extra_state_attributes
+    assert attrs["data_push"]["status"] == "error"
+    assert attrs["data_push"]["last_push_received"] == dt.isoformat()
+    assert attrs["alarm_push"]["status"] == "inactive"
+    assert attrs["alarm_push"]["last_push_received"] == dt.isoformat()
+    assert attrs["alarm_push"]["error"] is None
+
+    # 6. Alarm push failure surfaces its own error message, independently of
+    # data push -- previously alarm_push had no error key at all.
+    coordinator.alarm_push_error = "request failed (code=B004002): ..."
+    attrs = sensor.extra_state_attributes
+    assert attrs["alarm_push"]["error"] == "request failed (code=B004002): ..."
+
+
+def test_hyxi_sensor_advanced_mappings(base_sensor):
+    """Verify via_device linkage and fallback in HyxiSensor.
+
+    acP is asserted to pass through unmodified: it used to be adjusted by
+    subtracting an "acl" metric and scaling by 0.96, but that had no
+    verifiable basis (see the comment above _parse_device_type in
+    sensor.py) and was removed.
+    """
+    sensor, coordinator = base_sensor
+
+    # Setup inverter with extra metrics
+    coordinator.data = {
+        "INV123": {
+            "device_name": "Test Inverter",
+            "model": "H5K-HT",
+            "metrics": {
+                "acP": 150.0,
+                "parentSn": "COLLECTOR_123",
+            },
+        }
+    }
+
+    # 1. Parent Sn via_device_id link
+    sensor.entity_description.key = "acP"
+    sensor._sn = "INV123"
+    sensor._dev_data = coordinator.data["INV123"]
+    sensor._metrics = sensor._dev_data["metrics"]
+    sensor.hass = MagicMock()
+
+    with patch(
+        "custom_components.hyxi_cloud_dev.sensor.via_device_id",
+        return_value="collector-device-id",
+    ) as mock_via:
+        assert sensor.device_info["via_device_id"] == "collector-device-id"
+    mock_via.assert_called_once_with(
+        sensor.hass, sensor.coordinator.entry.entry_id, "COLLECTOR_123", "INV123"
+    )
+
+    # 1a. acP actually passes through unmodified -- via _handle_coordinator_update
+    # so _parser_func/native_value are recomputed the same way a real
+    # coordinator refresh would, not just via_device's dict lookup above.
+    sensor._parser_func = sensor._parse_default
+    sensor._last_valid_value = None  # Reset baseline
+    sensor._handle_coordinator_update()
+    assert sensor.native_value == 150.0
+
+    # 2. Micro Inverter fallback: acE is None or 0.0 -> uses efpv
+    sensor.entity_description.key = "acE"
+    sensor._device_type = "micro_inverter"
+    sensor._parser_func = sensor._parse_default
+
+    # acE is 0.0, efpv is 12.34
+    sensor._metrics["acE"] = 0.0
+    sensor._metrics["efpv"] = 12.34
+    sensor._last_valid_value = None  # Reset baseline
+    sensor._handle_coordinator_update()
+    assert sensor.native_value == 12.34
+
+
+def test_same_quantity_fallback_table(base_sensor):
+    """Verify the _SAME_QUANTITY_FALLBACKS-driven substitutions for gridF
+    and batTmp: fires only when the primary key is missing/null and only
+    on the intended device types, and -- unlike acE -- does *not* treat
+    0.0 as missing (gridF/batTmp entries leave treat_zero_as_null unset).
+    """
+    sensor, coordinator = base_sensor
+    sensor._parser_func = sensor._parse_default
+    sensor._sn = "INV123"
+    coordinator.data = {"INV123": {"device_name": "Test Inverter", "metrics": {}}}
+    metrics = coordinator.data["INV123"]["metrics"]
+
+    def set_and_read(key, device_type, values):
+        sensor.entity_description.key = key
+        sensor._device_type = device_type
+        metrics.clear()
+        metrics.update(values)
+        sensor._last_valid_value = None  # Reset anti-dip/spike baseline
+        sensor._handle_coordinator_update()
+        return sensor.native_value
+
+    # gridF missing -> falls back to "f", but only on the intended device
+    # types (grid_connected_inverter/micro_inverter/hybrid_inverter/
+    # all_in_one).
+    assert set_and_read("gridF", "micro_inverter", {"f": 50.02}) == 50.02
+    # A real hybrid inverter's REST poll carries the grid frequency as "f"
+    # and never sends "gridF" at all.
+    assert set_and_read("gridF", "hybrid_inverter", {"f": 49.99}) == 49.99
+    assert set_and_read("gridF", "all_in_one", {"f": 50.02}) == 50.02
+    assert set_and_read("gridF", "collector", {"f": 50.02}) is None
+
+    # gridF present as 0.0 -> NOT treated as missing (unlike acE).
+    assert set_and_read("gridF", "micro_inverter", {"gridF": 0.0, "f": 50.02}) == 0.0
+
+    # batTmp missing -> falls back to "batTch", but only on the intended
+    # device types (hybrid_inverter/all_in_one).
+    assert set_and_read("batTmp", "hybrid_inverter", {"batTch": 28.5}) == 28.5
+    assert set_and_read("batTmp", "micro_inverter", {"batTch": 28.5}) is None
+
+    # batTmp present as 0.0 -> NOT treated as missing (unlike acE).
+    assert (
+        set_and_read("batTmp", "hybrid_inverter", {"batTmp": 0.0, "batTch": 28.5})
+        == 0.0
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control")
+async def test_async_setup_entry_em_and_battery_options(monkeypatch):
+    """Verify async_setup_entry registers EM and last_sent_mode sensors when enabled."""
+
+    # Stub dependencies directly on the module dictionary to bypass MagicMock discrepancies
+    monkeypatch.setattr(sensor_mod, "is_battery_control_enabled", lambda entry: True)
+    monkeypatch.setattr(sensor_mod, "detect_phase_type", lambda d: "three_phase")
+    monkeypatch.setattr(sensor_mod, "CONF_EM_ENABLED", "em_enabled")
+    monkeypatch.setattr(sensor_mod, "CONF_EM_INVERTER_SN", "em_inverter_sn")
+
+    hass = MagicMock()
+    entry = MagicMock()
+    entry.entry_id = "test_entry"
+    entry.options = {
+        "em_enabled": True,
+        "em_inverter_sn": "INV123",
+        "enable_battery_control": True,
+    }
+
+    coordinator = MagicMock()
+    coordinator.data = {
+        "INV123": {
+            "device_type_code": "1",  # HYBRID_INVERTER
+            "model": "H5K-HT",
+            "device_name": "Test Inverter",
+            "metrics": {"batSoc": 50},
+        }
+    }
+    entry.runtime_data = coordinator
+
+    registered_entities = []
+
+    def mock_async_add_entities(entities):
+        registered_entities.extend(entities)
+
+    # We mock _LOGGER.isEnabledFor(logging.DEBUG) to True to cover that block
+    with patch(
+        "custom_components.hyxi_cloud_dev.sensor._LOGGER.isEnabledFor",
+        return_value=True,
+    ):
+        await sensor_mod.async_setup_entry(hass, entry, mock_async_add_entities)
+
+    registered_keys = []
+    for entity in registered_entities:
+        if hasattr(entity, "entity_description"):
+            registered_keys.append(entity.entity_description.key)
+        elif hasattr(entity, "_key"):
+            registered_keys.append(entity._key)
+        elif hasattr(entity, "_attr_unique_id"):
+            registered_keys.append(entity._attr_unique_id)
+
+    # EM sensors should be registered
+    assert "p1_average" in registered_keys
+    # last_sent_mode sensor should be registered
+    assert "hyxi_INV123_last_sent_mode" in registered_keys
+
+
+# --- HyxiBatteryEnergyPeriodSensor ----------------------------------------
+
+
+def _period_sensor(direction="charge", period="today", metrics=None):
+    coordinator = MagicMock()
+    coordinator.data = {"INV1": {"metrics": dict(metrics or {})}}
+    return sensor_mod.HyxiBatteryEnergyPeriodSensor(
+        coordinator, "INV1", direction, period
+    )
+
+
+def _at(sensor, moment):
+    with patch(
+        "custom_components.hyxi_cloud_dev.sensor.dt_util.now", return_value=moment
+    ):
+        sensor._recompute()
+
+
+@pytest.mark.parametrize(
+    ("period", "expected_month", "expected_day"),
+    [("today", 9, 3), ("week", 8, 31), ("month", 9, 1), ("year", 1, 1)],
+)
+def test_period_start_boundaries(period, expected_month, expected_day):
+    from datetime import UTC
+
+    moment = datetime(2026, 9, 3, 14, 30, tzinfo=UTC)
+    start = sensor_mod._period_start(moment, period)
+    assert (start.month, start.day) == (expected_month, expected_day)
+    assert (start.hour, start.minute, start.second) == (0, 0, 0)
+
+
+def test_period_sensor_derives_delta_from_lifetime_counter():
+    from datetime import UTC
+
+    sensor = _period_sensor(metrics={"bat_charge_total": 100.0})
+    _at(sensor, datetime(2026, 9, 3, 12, 0, tzinfo=UTC))
+    assert sensor.native_value == 0.0  # anchored on the first read
+
+    sensor.coordinator.data["INV1"]["metrics"]["bat_charge_total"] = 104.5
+    _at(sensor, datetime(2026, 9, 3, 18, 0, tzinfo=UTC))
+    assert sensor.native_value == 4.5
+
+
+def test_period_sensor_rolls_over_at_the_period_boundary():
+    from datetime import UTC
+
+    sensor = _period_sensor(period="today", metrics={"bat_charge_total": 100.0})
+    _at(sensor, datetime(2026, 9, 3, 23, 0, tzinfo=UTC))
+
+    sensor.coordinator.data["INV1"]["metrics"]["bat_charge_total"] = 108.0
+    _at(sensor, datetime(2026, 9, 4, 1, 0, tzinfo=UTC))
+    # Re-anchored to the last pre-boundary reading (100), not the first one
+    # after (108), so the 8 kWh gained across the gap isn't dropped.
+    assert sensor._anchor == 100.0
+    assert sensor.native_value == 8.0
+
+
+def test_period_sensor_prefers_the_device_daily_counter():
+    from datetime import UTC
+
+    sensor = _period_sensor(
+        period="today",
+        metrics={"bat_charge_total": 900.0, "bat_charge_today": 6.2},
+    )
+    _at(sensor, datetime(2026, 9, 3, 12, 0, tzinfo=UTC))
+    assert sensor.native_value == 6.2
+    assert sensor._anchor is None  # derivation path never taken
+
+
+def test_period_sensor_week_ignores_the_device_daily_counter():
+    from datetime import UTC
+
+    sensor = _period_sensor(
+        direction="discharge",
+        period="week",
+        metrics={"bat_discharge_total": 50.0, "bat_discharge_today": 3.0},
+    )
+    _at(sensor, datetime(2026, 9, 3, 12, 0, tzinfo=UTC))
+    assert sensor.native_value == 0.0  # derived from the lifetime counter
+
+
+def test_period_sensor_survives_a_single_spurious_low_reading():
+    from datetime import UTC
+
+    sensor = _period_sensor(metrics={"bat_charge_total": 40.0})
+    _at(sensor, datetime(2026, 9, 3, 12, 0, tzinfo=UTC))
+    sensor.coordinator.data["INV1"]["metrics"]["bat_charge_total"] = 44.0
+    _at(sensor, datetime(2026, 9, 3, 12, 5, tzinfo=UTC))
+    assert sensor.native_value == 4.0
+
+    # One near-zero sample then a recovery -- must NOT re-anchor (CodeRabbit
+    # 40 -> 0.5 -> 40.5 case), or the recovery reads as 40 kWh of "new" energy.
+    sensor.coordinator.data["INV1"]["metrics"]["bat_charge_total"] = 0.5
+    _at(sensor, datetime(2026, 9, 3, 12, 10, tzinfo=UTC))
+    assert sensor.native_value == 0.0
+    assert sensor._anchor == 40.0
+    sensor.coordinator.data["INV1"]["metrics"]["bat_charge_total"] = 44.5
+    _at(sensor, datetime(2026, 9, 3, 12, 15, tzinfo=UTC))
+    assert sensor.native_value == 4.5
+
+
+def test_period_sensor_reanchors_on_a_confirmed_counter_reset():
+    from datetime import UTC
+
+    sensor = _period_sensor(metrics={"bat_charge_total": 100.0})
+    _at(sensor, datetime(2026, 9, 3, 12, 0, tzinfo=UTC))
+
+    # Near-zero for two consecutive reads -> real reset (battery swap).
+    for minute in (5, 10):
+        sensor.coordinator.data["INV1"]["metrics"]["bat_charge_total"] = 0.3
+        _at(sensor, datetime(2026, 9, 3, 12, minute, tzinfo=UTC))
+    assert sensor._anchor == 0.3
+    sensor.coordinator.data["INV1"]["metrics"]["bat_charge_total"] = 1.5
+    _at(sensor, datetime(2026, 9, 3, 12, 15, tzinfo=UTC))
+    assert sensor.native_value == 1.2
+
+
+def test_period_sensor_is_unknown_without_a_source_value():
+    from datetime import UTC
+
+    sensor = _period_sensor(metrics={})
+    _at(sensor, datetime(2026, 9, 3, 12, 0, tzinfo=UTC))
+    assert sensor.native_value is None
+
+
+def test_period_sensor_ignores_non_numeric_and_non_finite_values():
+    from datetime import UTC
+
+    for bad in ("n/a but not null", "inf", "nan", "-inf"):
+        sensor = _period_sensor(metrics={"bat_charge_total": bad})
+        _at(sensor, datetime(2026, 9, 3, 12, 0, tzinfo=UTC))
+        assert sensor.native_value is None, bad
+
+
+def test_period_sensor_enabled_by_default_only_for_today_and_month():
+    enabled = {
+        p: _period_sensor(period=p)._attr_entity_registry_enabled_default
+        for p in ("today", "week", "month", "year")
+    }
+    assert enabled == {"today": True, "week": False, "month": True, "year": False}
+
+
+def _hyxi_sensor(key, metrics, device_type_code=None):
+    coordinator = MagicMock()
+    dev_data = {"metrics": dict(metrics)}
+    if device_type_code is not None:
+        dev_data["device_type_code"] = device_type_code
+    coordinator.data = {"INV1": dev_data}
+    description = MagicMock()
+    description.key = key
+    description.translation_key = None
+    description.native_unit_of_measurement = "kWh"
+    description.state_class = "total_increasing"
+    return sensor_mod.HyxiSensor(coordinator, "INV1", description)
+
+
+def test_etodayin_demoted_when_grid_import_today_present():
+    """On the hybrid Modbus day block grid_import_today shadows eTodayIn,
+    so eTodayIn ships disabled there."""
+    demoted = _hyxi_sensor("eTodayIn", {"eTodayIn": "2.0", "grid_import_today": "3.0"})
+    assert demoted._attr_entity_registry_enabled_default is False
+
+
+def test_etodayin_stays_default_without_grid_import_today():
+    """HALO reports eTodayIn but never grid_import_today -- it stays on."""
+    kept = _hyxi_sensor("eTodayIn", {"eTodayIn": "2.0"})
+    assert not hasattr(kept, "_attr_entity_registry_enabled_default")
+    # grid_import_today itself is not demoted by anything.
+    grid = _hyxi_sensor("grid_import_today", {"grid_import_today": "3.0"})
+    assert not hasattr(grid, "_attr_entity_registry_enabled_default")
+
+
+def test_etodayin_stays_default_when_sentinel_present_but_null():
+    """grid_import_today present as a null placeholder doesn't count as a
+    reading -- eTodayIn stays on rather than being demoted with nothing to
+    replace it."""
+    kept = _hyxi_sensor("eTodayIn", {"eTodayIn": "2.0", "grid_import_today": "--"})
+    assert not hasattr(kept, "_attr_entity_registry_enabled_default")
+
+
+def test_f_demoted_when_gridf_resolves_via_fallback():
+    """A hybrid inverter never sends "gridF" directly, only "f" -- but
+    gridF's own same-quantity fallback resolves to that same reading, so
+    the raw f sensor is demoted rather than showing an identical value
+    alongside gridF."""
+    demoted = _hyxi_sensor("f", {"f": "49.99"}, "HYBRID_INVERTER")
+    assert demoted._attr_entity_registry_enabled_default is False
+
+
+def test_f_stays_default_when_gridf_has_no_effective_value():
+    """A device type outside gridF's fallback list (e.g. a collector)
+    never resolves gridF from f, so f is not demoted."""
+    kept = _hyxi_sensor("f", {"f": "49.99"}, "COLLECTOR")
+    assert not hasattr(kept, "_attr_entity_registry_enabled_default")
+
+
+def test_f_stays_default_when_gridf_has_its_own_reading():
+    """If gridF ever carries its own genuine reading instead of relying on
+    the f fallback, f is left alone -- they may not be the same number."""
+    kept = _hyxi_sensor("f", {"f": "49.99", "gridF": "50.05"}, "HYBRID_INVERTER")
+    assert not hasattr(kept, "_attr_entity_registry_enabled_default")
+
+
+def test_battch_demoted_when_battmp_resolves_via_fallback():
+    """A hybrid inverter omitting batTmp falls back to batTch (max cell
+    temperature) for the same reading, so the raw batTch sensor is
+    demoted rather than showing an identical value alongside batTmp."""
+    demoted = _hyxi_sensor("batTch", {"batTch": "28.5"}, "HYBRID_INVERTER")
+    assert demoted._attr_entity_registry_enabled_default is False
+
+
+def test_battch_stays_default_when_battmp_has_no_effective_value():
+    """A device type outside batTmp's fallback list (e.g. a micro
+    inverter, which has no battery) never resolves batTmp from batTch, so
+    batTch is not demoted."""
+    kept = _hyxi_sensor("batTch", {"batTch": "28.5"}, "MICRO_INVERTER")
+    assert not hasattr(kept, "_attr_entity_registry_enabled_default")
+
+
+def test_battch_stays_default_when_battmp_has_its_own_reading():
+    """Modbus reports batTmp (overall battery temperature) and batTch (max
+    cell temperature) as two distinct real registers -- when batTmp has
+    its own genuine reading, batTch is not a duplicate and is not
+    demoted."""
+    kept = _hyxi_sensor(
+        "batTch", {"batTch": "28.5", "batTmp": "26.0"}, "HYBRID_INVERTER"
+    )
+    assert not hasattr(kept, "_attr_entity_registry_enabled_default")

@@ -2,75 +2,279 @@
   "config": {
     "step": {
       "user": {
-        "title": "Conectarse a HYXI Cloud",
-        "description": "Ingrese sus **credenciales de API de desarrollador (AK/SK)**. Puede generarlas en la [Plataforma de desarrolladores de HYXIPOWER]({link}).\n\n**Nota:** Esto requiere una cuenta de desarrollador independiente. Si su correo electrónico de desarrollador es diferente al de su aplicación, primero debe **Compartir su Planta** desde la aplicación al correo electrónico de desarrollador.",
+        "title": "¿Cómo debería Home Assistant conectarse a su sistema HYXI?",
+        "description": "**HYXI Cloud** funciona en cualquier lugar y cubre todos los dispositivos de su cuenta, pero depende de los servidores de HYXI y de su conexión a internet.\n\n**Modbus local** se comunica directamente con un inversor a través de RS485. Requiere cableado y un adaptador, pero consulta mucho más rápido, sigue funcionando sin internet y puede controlar dispositivos que la API en la nube rechaza.",
         "data": {
-          "access_key": "Clave de acceso (AK)",
-          "secret_key": "Clave secreta (SK)"
+          "transport": "Método de conexión"
         }
       },
       "reauth_confirm": {
         "title": "Re-autenticar HYXI Cloud",
-        "description": "Su clave de acceso o clave secreta ya no es válida. Ingrese sus nuevas credenciales para reanudar el monitoreo solar. Puede encontrarlas en la [Plataforma de desarrolladores de HYXIPOWER]({link}).",
+        "description": "Su clave de acceso o clave secreta ya no es válida. Ingrese sus nuevas credenciales para reanudar el monitoreo solar. Puede encontrarlas en la [Plataforma de desarrolladores de HYXIPOWER]({link}). Si su cuenta se trasladó a una región de servidor diferente, puede corregirlo a continuación.",
         "data": {
           "access_key": "Clave de acceso (AK)",
-          "secret_key": "Clave secreta (SK)"
+          "secret_key": "Clave secreta (SK)",
+          "region": "Región del servidor"
+        }
+      },
+      "cloud": {
+        "title": "Conectarse a HYXI Cloud",
+        "description": "Ingrese sus **credenciales de API de desarrollador (AK/SK)**. Puede generarlas en la [Plataforma de desarrolladores de HYXIPOWER]({link}).\n\n**Nota:** Esto requiere una cuenta de desarrollador independiente. Si su correo electrónico de desarrollador es diferente al de su aplicación, primero debe **Compartir su Planta** desde la aplicación al correo electrónico de desarrollador.",
+        "data": {
+          "access_key": "Clave de acceso (AK)",
+          "secret_key": "Clave secreta (SK)",
+          "region": "Región del servidor",
+          "enable_realtime_push": "Activar Push Webhook en Tiempo Real"
+        },
+        "data_description": {
+          "enable_realtime_push": "Si está activado, HYXI envía datos en tiempo real y alarmas a Home Assistant en cuanto se producen. Para ello se necesita una URL HTTPS pública a la que pueda llegar la nube de HYXI; la siguiente página pregunta cuál. Desactivado por defecto; la frecuencia de envío se puede configurar más tarde en las opciones."
+        }
+      },
+      "cloud_push": {
+        "title": "URL de retorno para el envío",
+        "description": "La nube de HYXI envía los datos a una dirección HTTPS pública de Home Assistant. Deja el campo vacío para usar Home Assistant Cloud o la URL externa de Home Assistant (Ajustes → Sistema → Red), o introduce la tuya.",
+        "data": {
+          "realtime_push_url": "URL de Callback Personalizada (opcional, valor predeterminado dinámico)"
+        },
+        "data_description": {
+          "realtime_push_url": "Opcional. Una dirección HTTPS pública a la que la nube de HYXI debe enviar los datos, si no es Home Assistant Cloud ni la URL externa de Home Assistant. Introduce solo la URL base; la ruta del webhook se añade automáticamente."
+        }
+      },
+      "modbus": {
+        "title": "¿Cómo está conectado el bus RS485?",
+        "description": "Elija cómo accede Home Assistant a los terminales RS485 del inversor.\n\nUna **pasarela Modbus TCP** se sitúa cerca del inversor y se accede a través de su red. Un **puerto serie** es un adaptador USB-RS485 conectado al equipo que ejecuta Home Assistant.",
+        "data": {
+          "modbus_type": "Tipo de conexión"
+        }
+      },
+      "modbus_tcp": {
+        "title": "Pasarela Modbus TCP",
+        "description": "Introduzca la dirección de la pasarela RS485 a Ethernet.\n\nLa **dirección esclava** es el ID Modbus del inversor, que es 1 a menos que lo haya cambiado. Si varios dispositivos comparten el bus, cada uno necesita la suya propia.",
+        "data": {
+          "modbus_host": "Host o dirección IP de la pasarela",
+          "modbus_port": "Puerto",
+          "modbus_unit": "Dirección esclava"
+        }
+      },
+      "modbus_serial": {
+        "title": "Puerto serie",
+        "description": "Introduzca el dispositivo serie de su adaptador USB-RS485, por ejemplo `/dev/ttyUSB0`.\n\nConserve la velocidad en baudios de fábrica a menos que la haya cambiado en el inversor. La **dirección esclava** es el ID Modbus del inversor, que es 1 por defecto.",
+        "data": {
+          "modbus_device": "Dispositivo serie",
+          "modbus_baudrate": "Velocidad en baudios",
+          "modbus_unit": "Dirección esclava"
+        }
+      },
+      "reconfigure": {
+        "title": "¿Cómo está conectado el bus RS485?",
+        "description": "Cambie el tipo de conexión si ha pasado de una pasarela de red a un adaptador USB (o viceversa), o mantenga el actual para continuar.",
+        "data": {
+          "modbus_type": "Tipo de conexión"
+        }
+      },
+      "reconfigure_tcp": {
+        "title": "Pasarela Modbus TCP",
+        "description": "Actualice los detalles de la pasarela RS485 a Ethernet. La conexión se vuelve a probar y el dispositivo se vuelve a identificar antes de guardar.",
+        "data": {
+          "modbus_host": "Host o dirección IP de la pasarela",
+          "modbus_port": "Puerto",
+          "modbus_unit": "Dirección esclava"
+        }
+      },
+      "reconfigure_serial": {
+        "title": "Puerto serie",
+        "description": "Actualice los detalles de su adaptador USB-RS485. La conexión se vuelve a probar y el dispositivo se vuelve a identificar antes de guardar.",
+        "data": {
+          "modbus_device": "Dispositivo serie",
+          "modbus_baudrate": "Velocidad en baudios",
+          "modbus_unit": "Dirección esclava"
         }
       }
     },
     "error": {
       "cannot_connect": "Error al conectar con los servidores de HYXI",
       "invalid_auth": "Clave de acceso o clave secreta no válida",
+      "vpp_keys": "Estas son claves API con autorización VPP. Esta integración necesita claves con autorización de usuario o de planta: créalas en tu propia cuenta de desarrollador en open.hyxicloud.com.",
       "unknown": "Ocurrió un error inesperado",
-      "no_devices": "No se encontraron plantas ni dispositivos. Si su correo electrónico de desarrollador es diferente al de su aplicación, primero debe compartir su planta desde la aplicación al correo electrónico de desarrollador."
+      "no_devices": "No se encontraron plantas ni dispositivos. Si su correo electrónico de desarrollador es diferente al de su aplicación, primero debe compartir su planta desde la aplicación al correo electrónico de desarrollador.",
+      "no_device": "Nada respondió en el bus. Compruebe el cableado, la dirección esclava y la velocidad en baudios.",
+      "gateway_unreachable": "No se pudo conectar con la pasarela. Compruebe el host y el puerto, y que esté encendida y accesible en su red.",
+      "modbus_unavailable": "La compatibilidad con Modbus no está instalada. Reinicie Home Assistant e inténtelo de nuevo.",
+      "unidentified_family": "Un dispositivo respondió, pero no se pudo confirmar que fuera un inversor HALO o híbrido compatible. Compruebe la dirección esclava, o que se trate de un modelo compatible.",
+      "no_public_url": "El envío necesita una URL HTTPS pública a la que pueda llegar la nube de HYXI. Configura Home Assistant Cloud o una URL HTTPS externa (Ajustes → Sistema → Red), o introduce una URL personalizada que empiece por https://."
     },
     "abort": {
       "already_configured": "Esta cuenta de HYXI ya está configurada.",
-      "reauth_successful": "La re-autenticación fue exitosa"
+      "reauth_successful": "La re-autenticación fue exitosa",
+      "reconfigure_successful": "La conexión Modbus se actualizó correctamente."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Configuración del Sistema HYXI",
-        "description": "Ajuste cómo se comunica su integración con HYXI Cloud.\n\n---",
+        "description": "Ajuste cómo se comunica su integración con HYXI.",
         "data": {
           "update_interval": "Intervalo de actualización (1-60 minutos, por defecto: 5)",
+          "update_interval_modbus": "Intervalo de actualización (1-60 segundos, por defecto: 15)",
           "back_discovery": "Habilitar descubrimiento mediante alarmas (Avanzado)",
           "enable_battery_control": "Activar control y protección del dispositivo",
-          "enable_energy_manager": "Enable Energy Manager Standalone (Beta)",
-          "rt_enabled": "Enable Real-Time Push (Beta)"
-        }
-      },
-      "real_time_push": {
-        "title": "Real-Time Push",
-        "description": "Configure webhook-based real-time data delivery from the HYXI Cloud. Requires a publicly accessible URL.",
-        "data": {
-          "rt_url_mode": "URL Mode",
-          "rt_external_url": "External URL (for Manual mode)",
-          "rt_push_rate_ms": "Push Interval (ms)"
+          "enable_energy_manager": "Activar Gestor de Energía Independiente (Beta)",
+          "enable_realtime_push": "Activar Push Webhook en Tiempo Real",
+          "realtime_push_rate": "Frecuencia de Actualización Push (milisegundos, rango: 5000-3600000)",
+          "realtime_push_url": "URL de Callback Personalizada (opcional, valor predeterminado dinámico)"
+        },
+        "data_description": {
+          "enable_battery_control": "Actívelo con precaución si su inversor ya está gestionado por su proveedor de energía o está inscrito en un programa de Planta de Energía Virtual (VPP). El envío de comandos mientras su proveedor tiene el control puede entrar en conflicto con su programa de despacho."
         }
       },
       "energy_manager": {
-        "title": "Energy Manager",
-        "description": "Configure the Energy Manager to optimize battery usage based on solar production, grid meter, and forecast data.",
+        "title": "Gestor de Energía",
+        "description": "Configure el Gestor de Energía para optimizar el uso de la batería según la producción solar, el medidor de red y los datos de previsión. Una batería acoplada en CA, como una HALO, no tiene entrada solar propia: añada abajo los sensores de potencia de sus inversores solares, o el Gestor de Energía no podrá cargarla con energía solar. Si su batería no informa su capacidad (como una HALO acoplada en CA), active a continuación la anulación de la capacidad de la batería.",
         "data": {
-          "em_p1_entity": "P1 Smart Meter (power sensor)",
-          "em_forecast_entity": "Solar Forecast Remaining Today (optional)",
-          "em_forecast_power_entity": "Solar Forecast Current Power (optional)",
-          "em_inverter_sn": "Inverter to Control",
-          "em_battery_capacity_override": "Override Battery Capacity",
-          "em_battery_capacity_wh": "Battery Capacity (Wh)",
-          "em_loop_interval": "Decision Loop Interval (seconds)",
-          "em_dry_run": "Dry-Run Mode (no API calls)"
+          "em_p1_entity": "Medidor Inteligente P1 (sensor de potencia)",
+          "em_extra_pv_entities": "Potencia de los inversores solares (no este dispositivo)",
+          "em_big_load_entities": "Potencia de grandes cargas (cargador VE, bomba de calor)",
+          "em_forecast_entity": "Previsión Solar Restante Hoy (opcional)",
+          "em_inverter_sn": "Inversor a Controlar",
+          "em_battery_capacity_override": "Anular Capacidad de la Batería",
+          "em_battery_capacity_wh": "Capacidad de la Batería (Wh)",
+          "em_loop_interval": "Intervalo del Bucle de Decisión (segundos)",
+          "em_dry_run": "Modo de Prueba (sin llamadas API)",
+          "em_tariff_supplier": "Proveedor de energía (precios dinámicos)",
+          "em_ai_enabled": "Planificador de energía con IA (opcional)"
+        },
+        "data_description": {
+          "em_extra_pv_entities": "Sensores de potencia de inversores solares que este dispositivo no mide, como un SolarEdge. Su producción se suma a la FV propia de este dispositivo cuando el Gestor de Energía decide si cargar la batería con energía solar. Use sensores que se actualicen cada pocos segundos.",
+          "em_big_load_entities": "Sensores de potencia de grandes cargas como un cargador de vehículo eléctrico o una bomba de calor. El Gestor de Energía no descarga la batería en ellas: mientras una funciona y la energía solar no la cubre, la batería solo cubre el resto de la casa, y la asistencia de batería por carga alta las excluye. Use sensores que se actualicen cada pocos segundos.",
+          "em_tariff_supplier": "Elige tu proveedor para que el Energy Manager pueda leer tus precios dinámicos de electricidad. Deja \"No dynamic prices\" si tienes un contrato de precio fijo.",
+          "em_ai_enabled": "Un modelo de IA planifica la batería, la bomba de calor y las cargas grandes según precios, previsión solar y temperaturas. Los datos van al modelo que elija a continuación."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Fuente de precios para {supplier}",
+        "description": "¿De dónde debe leer el Energy Manager los precios de {supplier}? Estas integraciones los publican:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Sensor de precio de una integración instalada (recomendado)",
+          "em_tariff_enever": "Feed de precios de Enever (token gratuito de Enever)",
+          "em_tariff_day_ahead": "Precio de mercado diario de EnergyZero (sin clave) más tus costes",
+          "em_tariff_entsoe": "Precio de mercado diario de ENTSO-E (token de seguridad) más tus costes"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Sensor de precio",
+        "description": "⚠️ Instala y configura primero la integración y luego elige aquí su sensor del precio actual de la electricidad. Para {supplier}:\n{integrations}\n\nEl Energy Manager lee la lista de precios de los atributos del sensor, o la pide a la integración si ofrece una acción de precios.",
+        "data": {
+          "em_tariff_price_entity": "Sensor del precio de la electricidad"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Feed de precios de Enever",
+        "description": "Enever publica los precios finales de {supplier} y de la mayoría de los demás proveedores neerlandeses. Solicita un token gratuito en enever.nl (Prijzenfeeds). El token gratuito permite 250 solicitudes al mes; el Energy Manager usa unas tres al día.",
+        "data": {
+          "em_tariff_api_key": "Token de API"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "Precios diarios de ENTSO-E",
+        "description": "Precios del mercado diario para cualquier zona de oferta europea. Regístrate en transparency.entsoe.eu y solicita acceso a la API para obtener un token de seguridad. Añade los costes de tu proveedor en la página siguiente.",
+        "data": {
+          "em_tariff_api_key": "Token de seguridad",
+          "em_tariff_area": "Zona de oferta (código EIC)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Precios y comercio con la batería",
+        "description": "Tu precio es (precio de la fuente + margen + impuesto sobre la energía) × (1 + IVA). Déjalos en 0 si la fuente ya da precios finales, como hacen las integraciones de proveedores y Enever. El precio de vertido es el precio de la fuente más el ajuste de vertido, salvo que elijas un sensor de precio de vertido.",
+        "data": {
+          "em_tariff_markup": "Margen del proveedor",
+          "em_tariff_energy_tax": "Impuesto sobre la energía",
+          "em_tariff_vat_pct": "IVA",
+          "em_tariff_feed_in_adjust": "Ajuste de vertido",
+          "em_tariff_feed_in_entity": "Sensor del precio de vertido (opcional)",
+          "em_tariff_efficiency_pct": "Eficiencia de ida y vuelta de la batería",
+          "em_tariff_wear_cost": "Coste de desgaste de la batería",
+          "em_tariff_grid_charge": "Permitir cargar desde la red en horas baratas",
+          "em_tariff_export": "Permitir vender energía de la batería a la red"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Desactivado por defecto. Si está activado, el consejo de precio puede cargar la batería desde la red en las horas más baratas si siguen horas más caras que compensen las pérdidas y el desgaste.",
+          "em_tariff_export": "Desactivado por defecto. Si está activado, el consejo de precio puede vender energía de la batería cuando el precio de vertido supera lo que cuesta volver a cargarla."
+        }
+      },
+      "em_ai_backend": {
+        "title": "Modelo de IA",
+        "description": "¿Cómo llega el Energy Manager al modelo? Las tareas de IA usan las integraciones de IA configuradas en Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama y otras). Use un endpoint compatible con OpenAI para un servidor local llama.cpp, LM Studio o vLLM.",
+        "menu_options": {
+          "em_ai_ai_task": "Tarea de IA de una integración de IA de Home Assistant (recomendado)",
+          "em_ai_openai": "Endpoint compatible con OpenAI (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "Tarea de IA",
+        "description": "Elija la entidad de tarea de IA o déjela vacía para usar la predeterminada de Ajustes > Sistema > IA.",
+        "data": {
+          "em_ai_task_entity": "Entidad de tarea de IA (opcional)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "Endpoint compatible con OpenAI",
+        "description": "La URL base del servidor, por ejemplo http://192.168.1.10:8080/v1 para llama.cpp o http://192.168.1.10:11434/v1 para Ollama.",
+        "data": {
+          "em_ai_url": "URL base",
+          "em_ai_model": "Modelo",
+          "em_ai_api_key": "Clave API (opcional)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Datos del planificador",
+        "description": "Con qué frecuencia y con cuánta antelación se planifica, y qué tiene en cuenta el plan. Los precios vienen de los precios dinámicos configurados antes.",
+        "data": {
+          "em_ai_interval_min": "Planificar cada",
+          "em_ai_horizon_h": "Planificar con antelación",
+          "em_ai_solar_forecast_entity": "Sensor de previsión solar (opcional)",
+          "em_ai_weather_entity": "Previsión meteorológica (opcional)",
+          "em_ai_outdoor_temp_entity": "Sensor de temperatura exterior (opcional)",
+          "em_ai_load_entities": "Cargas grandes (opcional)",
+          "em_ai_import_limit_w": "Límite de importación de red al cargar (opcional)",
+          "em_ai_notes": "Notas para la IA (opcional)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "Un sensor con una previsión por horas en sus atributos, como la previsión de hoy de Solcast.",
+          "em_ai_load_entities": "Sensores o interruptores de cargas como un cargador de coche, secadora u horno. El plan sugiere cuándo usarlas.",
+          "em_ai_import_limit_w": "La carga desde la red se queda por debajo de esta importación, por ejemplo su fusible principal. Vacío: solo limita la potencia de carga.",
+          "em_ai_notes": "Lo que el modelo deba saber, por ejemplo: el coche debe estar cargado a las 07:00."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Bomba de calor",
+        "description": "Solo si una bomba de calor calienta la casa; si no, deje vacío el termostato.",
+        "data": {
+          "em_ai_climate_entity": "Termostato de la bomba de calor (opcional)",
+          "em_ai_indoor_temp_entity": "Sensor de temperatura interior (opcional)",
+          "em_ai_heat_pump_power_entity": "Sensor de potencia de la bomba de calor (opcional)",
+          "em_ai_heat_pump_cop_entity": "Sensor de COP de la bomba de calor (opcional)",
+          "em_ai_heat_pump_rated_w": "Potencia nominal de la bomba de calor (opcional)",
+          "em_ai_preheat_offset": "Margen de precalentamiento",
+          "em_ai_min_temp": "Temperatura interior mínima"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "Cuánto puede el plan precalentar por encima del objetivo, y bajar de él en horas eco.",
+          "em_ai_min_temp": "La casa nunca se enfría por debajo de esto. Con confort 10 se mantiene en el objetivo."
         }
       }
+    },
+    "error": {
+      "no_public_url": "El envío necesita una URL HTTPS pública a la que pueda llegar la nube de HYXI. Configura Home Assistant Cloud o una URL HTTPS externa (Ajustes → Sistema → Red), o introduce una URL personalizada que empiece por https://.",
+      "price_entity_missing": "Ese sensor no existe. Instala y configura primero la integración de precios y luego elige su sensor.",
+      "api_key_required": "Introduce el token.",
+      "invalid_url": "Introduzca una URL que empiece por http:// o https://."
     }
   },
   "entity": {
     "binary_sensor": {
       "connectivity": {
-        "name": "Estado de la Nube"
+        "name": "Estado de la Conexión"
       },
       "device_alarm": {
         "name": "Problemas Activos",
@@ -79,18 +283,21 @@
           "on": "Problema"
         }
       },
-"vpp_active": {
-        "name": "VPP Control Active",
-        "state": {
-          "off": "Normal Operation",
-          "on": "VPP Dispatch Active"
-        }
-      },
       "em_night_mode_active": {
-        "name": "Night Mode"
+        "name": "Modo nocturno"
       },
       "em_high_load_detected": {
-        "name": "High Load Detected"
+        "name": "Carga alta detectada"
+      },
+      "work_mode": {
+        "name": "Modo de Trabajo",
+        "state": {
+          "off": "Standby",
+          "on": "Activo"
+        }
+      },
+      "em_surplus_available": {
+        "name": "Excedente disponible"
       }
     },
     "sensor": {
@@ -102,30 +309,6 @@
       },
       "ppv": {
         "name": "Potencia solar"
-      },
-      "duisoc": {
-        "name": "SOC de la batería"
-      },
-      "cuvolt": {
-        "name": "Voltaje de la batería"
-      },
-      "cucurr": {
-        "name": "Corriente de la batería"
-      },
-      "cupower": {
-        "name": "Potencia de la batería (EMS)"
-      },
-      "cusoh": {
-        "name": "SOH de la batería"
-      },
-      "cuavgcelltemp": {
-        "name": "Temp. del paquete de baterías"
-      },
-      "duichargetoday": {
-        "name": "Carga diaria"
-      },
-      "duiunchargetoday": {
-        "name": "Descarga diaria"
       },
       "home_load": {
         "name": "Carga del hogar"
@@ -144,6 +327,12 @@
       },
       "totale": {
         "name": "Rendimiento total de energía"
+      },
+      "totaleb": {
+        "name": "Rendimiento total de energía B"
+      },
+      "totalec": {
+        "name": "Rendimiento total de energía C"
       },
       "bat_charge_total": {
         "name": "Carga total de batería"
@@ -165,6 +354,14 @@
       },
       "integration_last_updated": {
         "name": "Última actualización de la integración"
+      },
+      "modbus_connection_type": {
+        "name": "Tipo de conexión",
+        "state": {
+          "tcp_rtu": "Pasarela TCP (RTU en modo transparente)",
+          "tcp_socket": "Pasarela TCP (Modbus-TCP nativo)",
+          "serial": "Serie USB"
+        }
       },
       "batcap": {
         "name": "Capacidad de la batería"
@@ -211,6 +408,9 @@
       "etoday": {
         "name": "Energía de hoy"
       },
+      "etodayin": {
+        "name": "Energía Importada de la Red Hoy"
+      },
       "efpv": {
         "name": "Rendimiento de hoy (FV)"
       },
@@ -222,6 +422,15 @@
       },
       "ph3loadp": {
         "name": "Carga Fase 3"
+      },
+      "ph1loadv": {
+        "name": "Voltaje de Carga Fase 1"
+      },
+      "ph2loadv": {
+        "name": "Voltaje de Carga Fase 2"
+      },
+      "ph3loadv": {
+        "name": "Voltaje de Carga Fase 3"
       },
       "pv1v": {
         "name": "Voltaje PV1"
@@ -295,7 +504,8 @@
           "optimizer": "Optimizador",
           "meter": "Medidor",
           "battery": "Batería",
-          "ac_battery": "Batería de CA"
+          "ac_battery": "Batería de CA",
+          "all_in_one": "Todo en Uno"
         }
       },
       "ratedpower": {
@@ -375,6 +585,76 @@
           "1": "Encendido"
         }
       },
+      "meteronline": {
+        "name": "Medidor en línea"
+      },
+      "gridmode": {
+        "name": "Modo de red",
+        "state": {
+          "0": "Fuera de red",
+          "1": "Conexión a red"
+        }
+      },
+      "runcommand": {
+        "name": "Comando de ejecución",
+        "state": {
+          "0": "Detener",
+          "1": "Iniciar"
+        }
+      },
+      "currentoperatingmode": {
+        "name": "Modo de funcionamiento",
+        "state": {
+          "1": "Autoconsumo",
+          "2": "Respaldo (verde)",
+          "3": "Respaldo (red)",
+          "4": "Inyección a red",
+          "5": "Modo sin red",
+          "6": "Modo de calibración de SOC de batería",
+          "7": "Modo de carga forzada de batería",
+          "11": "VPP",
+          "12": "VPP (sin red)",
+          "13": "VPP (inactivo)",
+          "14": "VPP (carga)",
+          "15": "VPP (descarga)",
+          "16": "VPP (autoconsumo, exportación primero)",
+          "17": "VPP (carga forzada de respaldo)",
+          "18": "VPP (autoconsumo, carga primero)",
+          "31": "Autoconsumo con control de picos de demanda",
+          "32": "Respaldo con control de picos de demanda"
+        }
+      },
+      "vppmode": {
+        "name": "Modo VPP",
+        "state": {
+          "off": "Desactivado",
+          "0": "VPP (inactivo)",
+          "1": "VPP (carga)",
+          "2": "VPP (descarga)",
+          "3": "VPP (autoconsumo, exportación primero)"
+        }
+      },
+      "insulationresistance": {
+        "name": "Resistencia de aislamiento"
+      },
+      "leakagecurrent": {
+        "name": "Corriente de fuga"
+      },
+      "selfteststatus": {
+        "name": "Estado de autoprueba",
+        "state": {
+          "0": "Espera",
+          "1": "Autoprueba en curso (1)",
+          "2": "Autoprueba en curso (2)",
+          "3": "Autoprueba en curso (3)",
+          "4": "Autoprueba en curso (4)",
+          "5": "Autoprueba en curso (5)",
+          "6": "Autoprueba en curso (6)",
+          "7": "Autoprueba en curso (7)",
+          "8": "Autoprueba en curso (8)",
+          "9": "Autoprueba completada"
+        }
+      },
       "pvpower": {
         "name": "Potencia PV total"
       },
@@ -386,6 +666,15 @@
       },
       "dcsidetemper": {
         "name": "Temperatura del lado DC"
+      },
+      "ambienttemper": {
+        "name": "Temperatura ambiente"
+      },
+      "boosttemper": {
+        "name": "Temperatura boost"
+      },
+      "dsptemper": {
+        "name": "Temperatura DSP"
       },
       "gridf": {
         "name": "Frecuencia de red"
@@ -407,6 +696,12 @@
       },
       "offgridp": {
         "name": "Potencia fuera de red"
+      },
+      "offgridv": {
+        "name": "Voltaje fuera de red"
+      },
+      "offgridi": {
+        "name": "Corriente fuera de red"
       },
       "offgridq": {
         "name": "Potencia reactiva fuera de red"
@@ -435,44 +730,200 @@
       "batidm": {
         "name": "Corriente máxima de descarga"
       },
-      "batcharge": {
-        "name": "Energía de carga diaria"
+      "bmsstate": {
+        "name": "Estado del BMS"
       },
-      "batdischarge": {
-        "name": "Energía de descarga diaria"
+      "batoperatingstatus": {
+        "name": "Estado de funcionamiento de la batería",
+        "state": {
+          "0": "Reposo",
+          "1": "Carga",
+          "2": "Descarga",
+          "3": "Inactivo"
+        }
       },
-      "totalechg": {
-        "name": "Energía de carga total"
+      "batcapacityah": {
+        "name": "Capacidad de la batería (Ah)"
       },
-      "totaledchg": {
-        "name": "Energía de descarga total"
+      "batnominalcapacity": {
+        "name": "Capacidad nominal de la batería"
+      },
+      "llcbusvoltage": {
+        "name": "Voltaje del bus LLC"
+      },
+      "batchargev": {
+        "name": "Voltaje de carga de la batería"
+      },
+      "batchargei": {
+        "name": "Corriente de carga de la batería"
+      },
+      "batchargep": {
+        "name": "Potencia de carga de la batería"
+      },
+      "batdischargev": {
+        "name": "Voltaje de descarga de la batería"
+      },
+      "batdischargei": {
+        "name": "Corriente de descarga de la batería"
+      },
+      "batdischargep": {
+        "name": "Potencia de descarga de la batería"
       },
       "ratedfrequency": {
         "name": "Frecuencia nominal"
       },
       "last_sent_mode": {
-        "name": "Last Sent Mode"
+        "name": "Último Modo Enviado"
       },
       "em_current_decision": {
-        "name": "EM Decision"
+        "name": "Decisión EM"
       },
       "em_last_action": {
-        "name": "EM Last Action"
+        "name": "Última Acción EM"
       },
       "em_battery_energy_available": {
-        "name": "Battery Energy Available"
+        "name": "Energía de Batería Disponible"
       },
       "em_hours_until_sunrise": {
-        "name": "Hours Until Sunrise"
+        "name": "Horas hasta el Amanecer"
       },
       "em_hours_until_sunset": {
-        "name": "Hours Until Sunset"
+        "name": "Horas hasta el Atardecer"
       },
       "em_p1_average": {
-        "name": "P1 Average Power"
+        "name": "Potencia Media P1"
       },
       "em_status": {
-        "name": "EM Status"
+        "name": "Estado EM"
+      },
+      "realtime_subscription_status": {
+        "name": "Estado de Suscripción en Tiempo Real",
+        "state": {
+          "active": "Activo",
+          "inactive": "Inactivo",
+          "error": "Error"
+        }
+      },
+      "battmp": {
+        "name": "Temperatura de la batería"
+      },
+      "batp": {
+        "name": "Potencia de la batería (Raw)"
+      },
+      "totalent": {
+        "name": "Energía Total Importada de la Red"
+      },
+      "totalept": {
+        "name": "Energía Total Exportada a la Red"
+      },
+      "q": {
+        "name": "Potencia Reactiva"
+      },
+      "micro_ac_power_total": {
+        "name": "Potencia CA total de microinversores"
+      },
+      "micro_daily_yield_total": {
+        "name": "Rendimiento diario total de microinversores"
+      },
+      "bat_charge_today": {
+        "name": "Carga de batería hoy"
+      },
+      "bat_charge_week": {
+        "name": "Carga de batería esta semana"
+      },
+      "bat_charge_month": {
+        "name": "Carga de batería este mes"
+      },
+      "bat_charge_year": {
+        "name": "Carga de batería este año"
+      },
+      "bat_discharge_today": {
+        "name": "Descarga de batería hoy"
+      },
+      "bat_discharge_week": {
+        "name": "Descarga de batería esta semana"
+      },
+      "bat_discharge_month": {
+        "name": "Descarga de batería este mes"
+      },
+      "bat_discharge_year": {
+        "name": "Descarga de batería este año"
+      },
+      "grid_import_today": {
+        "name": "Importación de red hoy"
+      },
+      "grid_export_today": {
+        "name": "Exportación a red hoy"
+      },
+      "home_load_today": {
+        "name": "Consumo del hogar hoy"
+      },
+      "invsts_hybrid": {
+        "name": "Estado del inversor",
+        "state": {
+          "0": "Inicialización",
+          "1": "Espera",
+          "2": "Arranque lado CC",
+          "3": "Arranque de autoprueba",
+          "4": "Espera de autoprueba",
+          "5": "Funcionamiento del inversor",
+          "6": "Funcionamiento en estado estable"
+        }
+      },
+      "invsts_halo": {
+        "name": "Estado del inversor",
+        "state": {
+          "1": "Espera",
+          "3": "Autoprueba",
+          "6": "En funcionamiento",
+          "7": "Detenido"
+        }
+      },
+      "em_usable_surplus": {
+        "name": "Excedente utilizable"
+      },
+      "em_electricity_price": {
+        "name": "Precio de la electricidad"
+      },
+      "em_feed_in_price": {
+        "name": "Precio de vertido"
+      },
+      "em_price_advice": {
+        "name": "Consejo de precio",
+        "state": {
+          "grid_charge": "Cargar desde la red",
+          "hold": "Conservar batería",
+          "self_consume": "Usar batería",
+          "export": "Vender a la red"
+        }
+      },
+      "em_ai_plan": {
+        "name": "Plan de IA",
+        "state": {
+          "waiting": "En espera",
+          "running": "Planificando",
+          "ok": "Plan listo",
+          "failed": "Fallido",
+          "invalid": "Rechazado"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "Acción de batería IA",
+        "state": {
+          "charge": "Cargar",
+          "discharge": "Descargar",
+          "hold": "Mantener",
+          "self_consume": "Autoconsumo"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "Acción de calefacción IA",
+        "state": {
+          "off": "Apagado",
+          "eco": "Eco",
+          "normal": "Normal",
+          "preheat": "Precalentar"
+        }
       }
     },
     "number": {
@@ -485,62 +936,125 @@
       "micro_power_limit": {
         "name": "Límite de potencia"
       },
+      "feed_in_power_limit": {
+        "name": "Límite de Potencia de Inyección"
+      },
+      "vpp_min_soc": {
+        "name": "SOC Mínimo VPP"
+      },
+      "force_charge_start_soc": {
+        "name": "SOC de Inicio de Carga Forzada"
+      },
+      "force_charge_stop_soc": {
+        "name": "SOC de Fin de Carga Forzada"
+      },
+      "off_grid_min_soc": {
+        "name": "SOC Mínimo Fuera de Red"
+      },
+      "self_use_soc": {
+        "name": "SOC de Reserva de Autoconsumo"
+      },
+      "discharge_min_soc": {
+        "name": "SOC Mínimo de Descarga"
+      },
+      "backup_soc": {
+        "name": "SOC de Reserva de Respaldo"
+      },
+      "forced_charge_soc": {
+        "name": "SOC de Carga Forzada"
+      },
+      "feed_in_soc": {
+        "name": "Umbral de SOC de Inyección"
+      },
+      "off_grid_soc": {
+        "name": "Umbral de SOC de Modo Fuera de Red"
+      },
+      "feed_in_power": {
+        "name": "Límite de Potencia de Inyección"
+      },
+      "max_charge_current": {
+        "name": "Corriente Máx de Carga"
+      },
+      "max_discharge_current": {
+        "name": "Corriente Máx de Descarga"
+      },
       "soc_min": {
-        "name": "SOC Minimum"
+        "name": "SOC Mínimo"
       },
       "soc_max": {
-        "name": "SOC Maximum"
+        "name": "SOC Máximo"
       },
       "soc_min_hysteresis_pct": {
-        "name": "SOC Min Hysteresis"
+        "name": "Histéresis SOC Mín"
       },
       "soc_max_hysteresis_pct": {
-        "name": "SOC Max Hysteresis"
+        "name": "Histéresis SOC Máx"
       },
       "em_high_load_threshold": {
-        "name": "High Load Threshold"
+        "name": "Umbral de Carga Alta"
       },
       "em_max_charge_power": {
-        "name": "Max Charge Power"
+        "name": "Potencia Máx de Carga"
       },
       "em_max_discharge_power": {
-        "name": "Max Discharge Power"
+        "name": "Potencia Máx de Descarga"
       },
       "em_min_solar_for_charge": {
-        "name": "Min Solar for Charge"
+        "name": "Solar Mín para Carga"
       },
       "em_mode_switch_cooldown": {
-        "name": "Mode Switch Cooldown"
+        "name": "Tiempo de Espera Cambio de Modo"
       },
       "em_power_change_threshold": {
-        "name": "Power Change Threshold"
+        "name": "Umbral Cambio de Potencia"
       },
       "em_power_adjust_cooldown": {
-        "name": "Power Adjust Cooldown"
+        "name": "Tiempo de Espera Ajuste de Potencia"
       },
       "em_night_buffer_pct": {
-        "name": "Night Buffer"
+        "name": "Margen Nocturno"
       },
       "em_avg_night_consumption": {
-        "name": "Avg Night Consumption"
+        "name": "Consumo Nocturno Medio"
       },
       "em_charge_margin": {
-        "name": "Charge Margin"
+        "name": "Margen de Carga"
       },
       "em_charge_entry_threshold": {
-        "name": "Charge Entry Threshold"
+        "name": "Umbral de Entrada de Carga"
       },
       "em_charge_reentry_delay": {
-        "name": "Charge Re-entry Delay"
+        "name": "Retraso de Reentrada de Carga"
       },
       "em_bottomout_cooldown": {
-        "name": "Bottom-out Cooldown"
+        "name": "Tiempo de Espera Mínimo"
       },
       "em_max_grid_export": {
-        "name": "Max Grid Export"
+        "name": "Exportación Máx a Red"
       },
       "em_p1_smoothing_period": {
-        "name": "P1 Smoothing Period"
+        "name": "Período de Suavizado P1"
+      },
+      "em_surplus_on_threshold": {
+        "name": "Umbral de activación del excedente"
+      },
+      "em_surplus_off_threshold": {
+        "name": "Umbral de desactivación del excedente"
+      },
+      "em_surplus_on_delay": {
+        "name": "Retardo de activación del excedente"
+      },
+      "em_surplus_off_delay": {
+        "name": "Retardo de desactivación del excedente"
+      },
+      "em_surplus_battery_reserve": {
+        "name": "Reserva de batería del excedente"
+      },
+      "em_ai_comfort": {
+        "name": "Confort frente a coste"
+      },
+      "em_ai_target_temperature": {
+        "name": "Temperatura interior objetivo"
       }
     },
     "switch": {
@@ -550,20 +1064,35 @@
       "micro_power": {
         "name": "Alimentación"
       },
+      "micro_ess_power": {
+        "name": "Alimentación"
+      },
+      "anti_starvation": {
+        "name": "Protección contra descarga profunda"
+      },
       "em_grid_charge_allowed": {
-        "name": "Grid Charge Allowed"
+        "name": "Carga de Red Permitida"
       },
       "em_enabled": {
-        "name": "Energy Manager"
+        "name": "Gestor de Energía"
       },
       "em_high_load_battery_assist": {
-        "name": "High Load Battery Assist"
+        "name": "Asistencia de Batería con Carga Alta"
       },
       "em_night_mode": {
-        "name": "Night Mode"
+        "name": "Modo Nocturno"
       },
       "em_export_limiting": {
-        "name": "Export Limiting"
+        "name": "Limitación de Exportación"
+      },
+      "dispatch": {
+        "name": "Control de despacho de la batería"
+      },
+      "em_ai_follow_plan": {
+        "name": "Seguir el plan de IA"
+      },
+      "em_ai_steer_heating": {
+        "name": "La IA controla la calefacción"
       }
     },
     "button": {
@@ -582,6 +1111,15 @@
       "mode_self_consume": {
         "name": "Modo: Autoconsumo"
       },
+      "work_mode_self_use": {
+        "name": "Modo de trabajo: Autoconsumo"
+      },
+      "work_mode_grid_backup": {
+        "name": "Modo de trabajo: Respaldo de red"
+      },
+      "work_mode_tou": {
+        "name": "Modo de trabajo: Tarifa por horas (TOU)"
+      },
       "peak_shaving_close": {
         "name": "Control de picos de demanda: Desactivar"
       },
@@ -597,9 +1135,95 @@
       "peak_shaving_hold": {
         "name": "Control de picos de demanda: Mantener"
       },
+      "power_on": {
+        "name": "Encender"
+      },
+      "power_off": {
+        "name": "Apagar"
+      },
+      "restart": {
+        "name": "Reiniciar"
+      },
       "clear_alarms": {
         "name": "Borrar alarmas activas"
+      },
+      "renew_realtime_subscription": {
+        "name": "Renovar Suscripciones Push"
+      },
+      "refresh_settings": {
+        "name": "Actualizar Configuración"
+      },
+      "em_ai_replan": {
+        "name": "Replanificar ahora"
       }
+    }
+  },
+  "selector": {
+    "battery_mode": {
+      "options": {
+        "idle": "Inactivo",
+        "charge": "Carga",
+        "discharge": "Descarga",
+        "self_consume": "Autoconsumo"
+      }
+    }
+  },
+  "services": {
+    "cancel_subscription": {
+      "name": "Cancelar suscripción",
+      "description": "Cancelar manualmente una suscripción push/alarma activa o huérfana en el servidor HYXI Cloud.",
+      "fields": {
+        "subscribe_code": {
+          "name": "Código de suscripción",
+          "description": "El código de suscripción de 32 caracteres. El atributo \"subscriptions\" del sensor Subscription Status muestra todas las suscripciones que HYXI tiene para tus claves de API, con su código y URL de retorno."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "The HYXI Cloud entry whose API keys created the subscription. When omitted, the entry whose subscription list holds the code is used, or the only HYXI Cloud entry."
+        }
+      }
+    },
+    "set_battery_mode": {
+      "name": "Establecer modo de batería",
+      "description": "Envía un comando de modo de funcionamiento de la batería a un inversor HYXI. Requiere que \"Control y protección del dispositivo\" esté activado para esa entrada, y se rechaza mientras el Gestor de Energía controla el inversor de destino, salvo que se active Forzar.",
+      "fields": {
+        "mode": {
+          "name": "Modo",
+          "description": "El modo de funcionamiento de la batería al que cambiar."
+        },
+        "power": {
+          "name": "Potencia",
+          "description": "Potencia de carga o descarga en vatios. Se ignora para inactivo y autoconsumo. Si se omite, se usa el número de Potencia de carga/descarga del inversor, o 100 W si nunca se ha establecido."
+        },
+        "force": {
+          "name": "Forzar",
+          "description": "Envía el comando incluso mientras el Gestor de Energía controla este inversor. El Gestor de Energía lo volverá a anular en su siguiente decisión."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_loaded": {
+      "message": "The chosen entry is not a loaded HYXI Cloud entry."
+    },
+    "entry_is_modbus": {
+      "message": "The chosen entry is a Modbus entry; subscriptions belong to HYXI Cloud entries."
+    },
+    "entry_unknown_for_code": {
+      "message": "No HYXI Cloud entry is known to hold this subscription code. Choose the entry whose API keys created it."
+    },
+    "no_cloud_entry": {
+      "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    }
+  },
+  "issues": {
+    "cloud_battery_control": {
+      "title": "Battery control isn't available over the HYXI Cloud",
+      "description": "HYXI's cloud doesn't accept battery control commands sent with your own API keys, so the battery controls, battery protection and the Energy Manager are no longer offered for {entry}, and the options that turned them on have been switched off where nothing else uses them.\n\nTo control your battery, add a local Modbus (RS485) entry for the inverter. Microinverter power control stays available over the cloud."
+    },
+    "em_stale_data": {
+      "title": "Energy Manager paused: no fresh data",
+      "description": "The Energy Manager for {entry} hasn't received fresh data from the inverter for a while, so it has stopped making decisions and leaves the battery in its last mode rather than act on old readings.\n\nIt resumes on its own once data arrives again. If this persists, check the inverter's connection (the Modbus link, or HYXI's cloud)."
     }
   }
 }

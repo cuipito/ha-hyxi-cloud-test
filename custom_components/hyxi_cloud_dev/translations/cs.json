@@ -2,75 +2,279 @@
   "config": {
     "step": {
       "user": {
-        "title": "Připojit k HYXI Cloud",
-        "description": "Zadejte své **vývojářské API údaje (AK/SK)**. Tyto údaje si můžete vygenerovat na [HYXIPOWER Developer Platform]({link}).\n\n**Poznámka:** Vyžaduje to samostatný vývojářský účet. Pokud se váš vývojářský e-mail liší od e-mailu v aplikaci, musíte nejprve v aplikaci **nasdílet svou elektrárnu (Plant)** na vývojářský e-mail.",
+        "title": "Jak by se měl Home Assistant připojit k vašemu systému HYXI?",
+        "description": "**HYXI Cloud** funguje kdekoli a pokrývá všechna zařízení ve vašem účtu, ale závisí na serverech HYXI a vašem internetovém připojení.\n\n**Lokální Modbus** komunikuje přímo s jedním měničem přes RS485. Vyžaduje kabeláž a adaptér, ale dotazuje se mnohem rychleji, funguje i bez internetu a dokáže ovládat zařízení, která cloudové API odmítá.",
         "data": {
-          "access_key": "Přístupový klíč (AK)",
-          "secret_key": "Tajný klíč (SK)"
+          "transport": "Způsob připojení"
         }
       },
       "reauth_confirm": {
         "title": "Znovu ověřit HYXI Cloud",
-        "description": "Váš přístupový klíč nebo tajný klíč již není platný. Zadejte prosím své nové údaje, abyste mohli pokračovat ve sledování solární elektrárny. Tyto údaje naleznete na [HYXIPOWER Developer Platform]({link}).",
+        "description": "Váš přístupový klíč nebo tajný klíč již není platný. Zadejte prosím své nové údaje, abyste mohli pokračovat ve sledování solární elektrárny. Tyto údaje naleznete na [HYXIPOWER Developer Platform]({link}). Pokud byl váš účet přesunut na jiný region serveru, můžete to níže opravit.",
         "data": {
           "access_key": "Přístupový klíč (AK)",
-          "secret_key": "Tajný klíč (SK)"
+          "secret_key": "Tajný klíč (SK)",
+          "region": "Oblast serveru"
+        }
+      },
+      "cloud": {
+        "title": "Připojit k HYXI Cloud",
+        "description": "Zadejte své **vývojářské API údaje (AK/SK)**. Tyto údaje si můžete vygenerovat na [HYXIPOWER Developer Platform]({link}).\n\n**Poznámka:** Vyžaduje to samostatný vývojářský účet. Pokud se váš vývojářský e-mail liší od e-mailu v aplikaci, musíte nejprve v aplikaci **nasdílet svou elektrárnu (Plant)** na vývojářský e-mail.",
+        "data": {
+          "access_key": "Přístupový klíč (AK)",
+          "secret_key": "Tajný klíč (SK)",
+          "region": "Oblast serveru",
+          "enable_realtime_push": "Povolit push v reálném čase (webhook)"
+        },
+        "data_description": {
+          "enable_realtime_push": "Když je zapnuto, HYXI posílá živá data a alarmy do Home Assistantu hned, jak nastanou. K tomu je potřeba veřejná HTTPS adresa dostupná pro cloud HYXI; na další stránce se zeptáme jaká. Ve výchozím stavu vypnuto; frekvenci push lze nastavit později v možnostech."
+        }
+      },
+      "cloud_push": {
+        "title": "URL pro zpětné volání push",
+        "description": "Cloud HYXI posílá data push na veřejnou HTTPS adresu Home Assistantu. Ponechte pole prázdné pro použití Home Assistant Cloud nebo externí URL Home Assistantu (Nastavení → Systém → Síť), nebo zadejte vlastní.",
+        "data": {
+          "realtime_push_url": "Vlastní Callback URL (volitelné, dynamická výchozí hodnota)"
+        },
+        "data_description": {
+          "realtime_push_url": "Volitelné. Veřejná HTTPS adresa, na kterou má cloud HYXI posílat data push, pokud to není Home Assistant Cloud ani externí URL Home Assistantu. Zadejte jen základní URL; cesta webhooku se doplní automaticky."
+        }
+      },
+      "modbus": {
+        "title": "Jak je připojena sběrnice RS485?",
+        "description": "Vyberte, jak Home Assistant přistupuje ke svorkám RS485 měniče.\n\n**Brána Modbus TCP** se nachází poblíž měniče a je dostupná přes vaši síť. **Sériový port** je adaptér USB-RS485 připojený k počítači, na kterém běží Home Assistant.",
+        "data": {
+          "modbus_type": "Typ připojení"
+        }
+      },
+      "modbus_tcp": {
+        "title": "Brána Modbus TCP",
+        "description": "Zadejte adresu brány RS485-Ethernet.\n\n**Adresa slave** je Modbus ID měniče, výchozí hodnota je 1, pokud jste ji nezměnili. Pokud sběrnici sdílí více zařízení, každé potřebuje vlastní adresu.",
+        "data": {
+          "modbus_host": "Hostitel nebo IP adresa brány",
+          "modbus_port": "Port",
+          "modbus_unit": "Adresa slave"
+        }
+      },
+      "modbus_serial": {
+        "title": "Sériový port",
+        "description": "Zadejte sériové zařízení pro váš adaptér USB-RS485, například `/dev/ttyUSB0`.\n\nPonechte tovární přenosovou rychlost, pokud jste ji na měniči nezměnili. **Adresa slave** je Modbus ID měniče, výchozí hodnota je 1.",
+        "data": {
+          "modbus_device": "Sériové zařízení",
+          "modbus_baudrate": "Přenosová rychlost",
+          "modbus_unit": "Adresa slave"
+        }
+      },
+      "reconfigure": {
+        "title": "Jak je připojena sběrnice RS485?",
+        "description": "Změňte typ připojení, pokud jste přešli mezi síťovou bránou a adaptérem USB, nebo ponechte současný typ pro pokračování.",
+        "data": {
+          "modbus_type": "Typ připojení"
+        }
+      },
+      "reconfigure_tcp": {
+        "title": "Brána Modbus TCP",
+        "description": "Aktualizujte údaje brány RS485-Ethernet. Připojení bude znovu otestováno a zařízení před uložením znovu identifikováno.",
+        "data": {
+          "modbus_host": "Hostitel nebo IP adresa brány",
+          "modbus_port": "Port",
+          "modbus_unit": "Adresa slave"
+        }
+      },
+      "reconfigure_serial": {
+        "title": "Sériový port",
+        "description": "Aktualizujte údaje vašeho adaptéru USB-RS485. Připojení bude znovu otestováno a zařízení před uložením znovu identifikováno.",
+        "data": {
+          "modbus_device": "Sériové zařízení",
+          "modbus_baudrate": "Přenosová rychlost",
+          "modbus_unit": "Adresa slave"
         }
       }
     },
     "error": {
       "cannot_connect": "Nepodařilo se připojit k serverům HYXI",
       "invalid_auth": "Neplatný přístupový klíč nebo tajný klíč",
+      "vpp_keys": "Toto jsou API klíče s autorizací VPP. Tato integrace potřebuje klíče s uživatelskou autorizací nebo autorizací elektrárny: vytvořte je ve svém vlastním vývojářském účtu na open.hyxicloud.com.",
       "unknown": "Došlo k neočekávané chybě",
-      "no_devices": "Nebyly nalezeny žádné elektrárny ani zařízení. Pokud se váš vývojářský e-mail liší od e-mailu aplikace, musíte nejprve sdílet svou elektrárnu z aplikace na vývojářský e-mail."
+      "no_devices": "Nebyly nalezeny žádné elektrárny ani zařízení. Pokud se váš vývojářský e-mail liší od e-mailu aplikace, musíte nejprve sdílet svou elektrárnu z aplikace na vývojářský e-mail.",
+      "no_device": "Na sběrnici nikdo neodpověděl. Zkontrolujte kabeláž, adresu slave a přenosovou rychlost.",
+      "gateway_unreachable": "Nepodařilo se připojit k bráně. Zkontrolujte hostitele a port a to, že je zapnutá a dostupná ve vaší síti.",
+      "modbus_unavailable": "Podpora Modbus není nainstalována. Restartujte Home Assistant a zkuste to znovu.",
+      "unidentified_family": "Zařízení odpovědělo, ale nepodařilo se potvrdit, že jde o podporovaný měnič HALO nebo hybridní měnič. Zkontrolujte adresu slave, nebo zda jde o podporovaný model.",
+      "no_public_url": "Push vyžaduje veřejnou HTTPS adresu dostupnou pro cloud HYXI. Nastavte Home Assistant Cloud nebo externí HTTPS URL (Nastavení → Systém → Síť), nebo zadejte vlastní URL začínající https://."
     },
     "abort": {
       "already_configured": "Tento HYXI účet je již nakonfigurován.",
-      "reauth_successful": "Opětovné ověření bylo úspěšné"
+      "reauth_successful": "Opětovné ověření bylo úspěšné",
+      "reconfigure_successful": "Připojení Modbus bylo úspěšně aktualizováno."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Konfigurace systému HYXI",
-        "description": "Upravte způsob, jakým vaše integrace komunikuje s HYXI Cloud.\n\n---",
+        "description": "Upravte způsob, jakým vaše integrace komunikuje s HYXI.",
         "data": {
           "update_interval": "Interval dotazování (1-60 minut, výchozí: 5)",
+          "update_interval_modbus": "Interval dotazování (1-60 sekund, výchozí: 15)",
           "back_discovery": "Povolit vyhledávání prostřednictvím alarmů (pro pokročilé)",
           "enable_battery_control": "Aktivovat ovládání a ochranu zařízení",
-          "enable_energy_manager": "Enable Energy Manager Standalone (Beta)",
-          "rt_enabled": "Enable Real-Time Push (Beta)"
-        }
-      },
-      "real_time_push": {
-        "title": "Real-Time Push",
-        "description": "Configure webhook-based real-time data delivery from the HYXI Cloud. Requires a publicly accessible URL.",
-        "data": {
-          "rt_url_mode": "URL Mode",
-          "rt_external_url": "External URL (for Manual mode)",
-          "rt_push_rate_ms": "Push Interval (ms)"
+          "enable_energy_manager": "Povolit samostatný Energetický manažer (Beta)",
+          "enable_realtime_push": "Povolit push v reálném čase (webhook)",
+          "realtime_push_rate": "Frekvence Push aktualizací (milisekundy, rozsah: 5000-3600000)",
+          "realtime_push_url": "Vlastní Callback URL (volitelné, dynamická výchozí hodnota)"
+        },
+        "data_description": {
+          "enable_battery_control": "Povolte opatrně, pokud váš měnič již spravuje váš dodavatel energie nebo je zapojen do programu Virtuální elektrárny (VPP). Odesílání příkazů, zatímco má váš dodavatel kontrolu, může být v rozporu s jeho plánem dispečinku."
         }
       },
       "energy_manager": {
-        "title": "Energy Manager",
-        "description": "Configure the Energy Manager to optimize battery usage based on solar production, grid meter, and forecast data.",
+        "title": "Energetický manažer",
+        "description": "Nakonfigurujte Energetický manažer pro optimalizaci využití baterie na základě solární výroby, síťového měřiče a dat předpovědi. AC propojená baterie, například HALO, nemá vlastní solární vstup: přidejte níže senzory výkonu svých solárních střídačů, jinak ji Energetický manažer nemůže nabíjet ze slunce. Pokud vaše baterie nehlásí svou kapacitu (například AC propojený HALO), zapněte níže přepsání kapacity baterie.",
         "data": {
-          "em_p1_entity": "P1 Smart Meter (power sensor)",
-          "em_forecast_entity": "Solar Forecast Remaining Today (optional)",
-          "em_forecast_power_entity": "Solar Forecast Current Power (optional)",
-          "em_inverter_sn": "Inverter to Control",
-          "em_battery_capacity_override": "Override Battery Capacity",
-          "em_battery_capacity_wh": "Battery Capacity (Wh)",
-          "em_loop_interval": "Decision Loop Interval (seconds)",
-          "em_dry_run": "Dry-Run Mode (no API calls)"
+          "em_p1_entity": "Chytrý měřič P1 (senzor výkonu)",
+          "em_extra_pv_entities": "Výkon solárních střídačů (mimo toto zařízení)",
+          "em_big_load_entities": "Výkon velkých spotřebičů (nabíječka EV, tepelné čerpadlo)",
+          "em_forecast_entity": "Zbývající solární předpověď dnes (volitelné)",
+          "em_inverter_sn": "Měnič k ovládání",
+          "em_battery_capacity_override": "Přepsat kapacitu baterie",
+          "em_battery_capacity_wh": "Kapacita baterie (Wh)",
+          "em_loop_interval": "Interval rozhodovací smyčky (sekundy)",
+          "em_dry_run": "Zkušební režim (bez volání API)",
+          "em_tariff_supplier": "Dodavatel energie (dynamické ceny)",
+          "em_ai_enabled": "AI plánovač energie (volitelné)"
+        },
+        "data_description": {
+          "em_extra_pv_entities": "Senzory výkonu solárních střídačů, které toto zařízení neměří, například SolarEdge. Jejich výkon se přičte k vlastní FV výrobě tohoto zařízení, když Energetický manažer rozhoduje, zda nabíjet baterii ze slunce. Použijte senzory, které se aktualizují každých několik sekund.",
+          "em_big_load_entities": "Senzory výkonu velkých spotřebičů, jako je nabíječka elektromobilu nebo tepelné čerpadlo. Správce energie do nich nevybíjí baterii: dokud některý běží a slunce ho nepokryje, baterie kryje jen zbytek domu a podpora baterie při vysoké zátěži je nezapočítává. Použijte senzory, které se aktualizují každých pár sekund.",
+          "em_tariff_supplier": "Vyberte svého dodavatele, aby Energy Manager mohl číst vaše dynamické ceny elektřiny. U smlouvy s pevnou cenou ponechte \"No dynamic prices\".",
+          "em_ai_enabled": "AI model naplánuje baterii, tepelné čerpadlo a velké spotřebiče podle cen, solární předpovědi a teplot. Data jdou do modelu, který zvolíte dále."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Zdroj cen pro {supplier}",
+        "description": "Odkud má Energy Manager číst ceny dodavatele {supplier}? Tyto integrace je zveřejňují:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Cenový senzor nainstalované integrace (doporučeno)",
+          "em_tariff_enever": "Cenový kanál Enever (bezplatný token Enever)",
+          "em_tariff_day_ahead": "Denní tržní cena od EnergyZero (bez klíče) plus vaše náklady",
+          "em_tariff_entsoe": "Denní tržní cena od ENTSO-E (bezpečnostní token) plus vaše náklady"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Cenový senzor",
+        "description": "⚠️ Nejprve nainstalujte a nastavte integraci a poté zde vyberte její senzor aktuální ceny elektřiny. Pro {supplier}:\n{integrations}\n\nEnergy Manager čte ceník z atributů senzoru, nebo si jej vyžádá od integrace, pokud nabízí cenovou akci.",
+        "data": {
+          "em_tariff_price_entity": "Senzor ceny elektřiny"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Cenový kanál Enever",
+        "description": "Enever zveřejňuje konečné ceny dodavatele {supplier} a většiny dalších nizozemských dodavatelů. Požádejte o bezplatný token na enever.nl (Prijzenfeeds). Bezplatný token povoluje 250 požadavků měsíčně; Energy Manager využije asi tři denně.",
+        "data": {
+          "em_tariff_api_key": "API token"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "Denní ceny ENTSO-E",
+        "description": "Denní ceny pro libovolnou evropskou nabídkovou zónu. Zaregistrujte se na transparency.entsoe.eu a požádejte o přístup k API, abyste získali bezpečnostní token. Náklady dodavatele zadejte na další stránce.",
+        "data": {
+          "em_tariff_api_key": "Bezpečnostní token",
+          "em_tariff_area": "Nabídková zóna (kód EIC)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Ceny a obchodování s baterií",
+        "description": "Vaše cena je (cena zdroje + přirážka + spotřební daň z energie) × (1 + DPH). Pokud zdroj už dává konečné ceny, jako integrace dodavatelů a Enever, nechte je na 0. Výkupní cena je cena zdroje plus úprava výkupu, pokud nevyberete senzor výkupní ceny.",
+        "data": {
+          "em_tariff_markup": "Přirážka dodavatele",
+          "em_tariff_energy_tax": "Daň z energie",
+          "em_tariff_vat_pct": "DPH",
+          "em_tariff_feed_in_adjust": "Úprava výkupní ceny",
+          "em_tariff_feed_in_entity": "Senzor výkupní ceny (volitelné)",
+          "em_tariff_efficiency_pct": "Celková účinnost baterie (nabití a vybití)",
+          "em_tariff_wear_cost": "Náklady na opotřebení baterie",
+          "em_tariff_grid_charge": "Povolit nabíjení ze sítě v levných hodinách",
+          "em_tariff_export": "Povolit prodej energie z baterie do sítě"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Ve výchozím stavu vypnuto. Po zapnutí může cenové doporučení nabíjet baterii ze sítě v nejlevnějších hodinách, pokud následují dražší hodiny, které vrátí ztráty a opotřebení.",
+          "em_tariff_export": "Ve výchozím stavu vypnuto. Po zapnutí může cenové doporučení prodávat energii z baterie, když výkupní cena převýší náklady na její opětovné nabití."
+        }
+      },
+      "em_ai_backend": {
+        "title": "AI model",
+        "description": "Jak se Energy Manager k modelu připojí? AI úlohy používají AI integrace nastavené v Home Assistantu (OpenAI, Google Gemini, Anthropic Claude, Ollama a další). Pro místní server llama.cpp, LM Studio nebo vLLM použijte endpoint kompatibilní s OpenAI.",
+        "menu_options": {
+          "em_ai_ai_task": "AI úloha integrace AI v Home Assistantu (doporučeno)",
+          "em_ai_openai": "Endpoint kompatibilní s OpenAI (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "AI úloha",
+        "description": "Vyberte entitu AI úlohy, nebo nechte prázdné pro výchozí z Nastavení > Systém > AI.",
+        "data": {
+          "em_ai_task_entity": "Entita AI úlohy (volitelné)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "Endpoint kompatibilní s OpenAI",
+        "description": "Základní URL serveru, například http://192.168.1.10:8080/v1 pro llama.cpp nebo http://192.168.1.10:11434/v1 pro Ollama.",
+        "data": {
+          "em_ai_url": "Základní URL",
+          "em_ai_model": "Model",
+          "em_ai_api_key": "API klíč (volitelné)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Data plánovače",
+        "description": "Jak často a jak daleko dopředu plánovat a co plán zohledňuje. Ceny pocházejí z dříve nastavených dynamických cen.",
+        "data": {
+          "em_ai_interval_min": "Plánovat každých",
+          "em_ai_horizon_h": "Plánovat dopředu",
+          "em_ai_solar_forecast_entity": "Senzor solární předpovědi (volitelné)",
+          "em_ai_weather_entity": "Předpověď počasí (volitelné)",
+          "em_ai_outdoor_temp_entity": "Senzor venkovní teploty (volitelné)",
+          "em_ai_load_entities": "Velké spotřebiče (volitelné)",
+          "em_ai_import_limit_w": "Limit odběru ze sítě při nabíjení (volitelné)",
+          "em_ai_notes": "Poznámky pro AI (volitelné)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "Senzor s hodinovou předpovědí v atributech, například dnešní předpověď ze Solcastu.",
+          "em_ai_load_entities": "Senzory nebo spínače spotřebičů jako nabíječka EV, sušička nebo trouba. Plán navrhne, kdy je spustit.",
+          "em_ai_import_limit_w": "Nabíjení ze sítě zůstane pod tímto odběrem, například hlavním jističem. Prázdné: omezuje jen nabíjecí výkon.",
+          "em_ai_notes": "Cokoli, co má model vědět, například: auto musí být nabité do 07:00."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Tepelné čerpadlo",
+        "description": "Jen pokud dům vytápí tepelné čerpadlo; jinak nechte termostat prázdný.",
+        "data": {
+          "em_ai_climate_entity": "Termostat tepelného čerpadla (volitelné)",
+          "em_ai_indoor_temp_entity": "Senzor vnitřní teploty (volitelné)",
+          "em_ai_heat_pump_power_entity": "Senzor výkonu tepelného čerpadla (volitelné)",
+          "em_ai_heat_pump_cop_entity": "Senzor COP tepelného čerpadla (volitelné)",
+          "em_ai_heat_pump_rated_w": "Jmenovitý výkon tepelného čerpadla (volitelné)",
+          "em_ai_preheat_offset": "Rozpětí předehřevu",
+          "em_ai_min_temp": "Minimální vnitřní teplota"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "O kolik nad cíl smí plán předehřát a o kolik pod něj jít v úsporných hodinách.",
+          "em_ai_min_temp": "Dům nikdy nevychladne pod tuto hodnotu. Při komfortu 10 zůstane na cíli."
         }
       }
+    },
+    "error": {
+      "no_public_url": "Push vyžaduje veřejnou HTTPS adresu dostupnou pro cloud HYXI. Nastavte Home Assistant Cloud nebo externí HTTPS URL (Nastavení → Systém → Síť), nebo zadejte vlastní URL začínající https://.",
+      "price_entity_missing": "Tento senzor neexistuje. Nejprve nainstalujte a nastavte cenovou integraci a poté vyberte její senzor.",
+      "api_key_required": "Zadejte token.",
+      "invalid_url": "Zadejte URL začínající http:// nebo https://."
     }
   },
   "entity": {
     "binary_sensor": {
       "connectivity": {
-        "name": "Stav cloudu"
+        "name": "Stav připojení"
       },
       "device_alarm": {
         "name": "Aktivní problémy",
@@ -79,18 +283,21 @@
           "on": "Problém"
         }
       },
-"vpp_active": {
-        "name": "VPP Control Active",
-        "state": {
-          "off": "Normal Operation",
-          "on": "VPP Dispatch Active"
-        }
-      },
       "em_night_mode_active": {
-        "name": "Night Mode"
+        "name": "Noční režim"
       },
       "em_high_load_detected": {
-        "name": "High Load Detected"
+        "name": "Zjištěno vysoké zatížení"
+      },
+      "work_mode": {
+        "name": "Pracovní režim",
+        "state": {
+          "off": "Pohotovostní režim",
+          "on": "Aktivní"
+        }
+      },
+      "em_surplus_available": {
+        "name": "Přebytek k dispozici"
       }
     },
     "sensor": {
@@ -102,30 +309,6 @@
       },
       "ppv": {
         "name": "Solární výkon"
-      },
-      "duisoc": {
-        "name": "SOC baterie"
-      },
-      "cuvolt": {
-        "name": "Napětí baterie"
-      },
-      "cucurr": {
-        "name": "Proud baterie"
-      },
-      "cupower": {
-        "name": "Výkon baterie (EMS)"
-      },
-      "cusoh": {
-        "name": "SOH baterie"
-      },
-      "cuavgcelltemp": {
-        "name": "Teplota bateriového bloku"
-      },
-      "duichargetoday": {
-        "name": "Dnešní nabití"
-      },
-      "duiunchargetoday": {
-        "name": "Dnešní vybití"
       },
       "home_load": {
         "name": "Domácí zátěž"
@@ -144,6 +327,12 @@
       },
       "totale": {
         "name": "Celkový energetický výnos"
+      },
+      "totaleb": {
+        "name": "Celkový energetický výnos B"
+      },
+      "totalec": {
+        "name": "Celkový energetický výnos C"
       },
       "bat_charge_total": {
         "name": "Celkové nabití baterie"
@@ -165,6 +354,14 @@
       },
       "integration_last_updated": {
         "name": "Poslední aktualizace integrace"
+      },
+      "modbus_connection_type": {
+        "name": "Typ připojení",
+        "state": {
+          "tcp_rtu": "Brána TCP (průchozí RTU)",
+          "tcp_socket": "Brána TCP (nativní Modbus-TCP)",
+          "serial": "Sériové USB"
+        }
       },
       "batcap": {
         "name": "Kapacita baterie"
@@ -211,6 +408,9 @@
       "etoday": {
         "name": "Energie dnes"
       },
+      "etodayin": {
+        "name": "Dnešní dovezená energie ze sítě"
+      },
       "efpv": {
         "name": "Výnos dnes (PV)"
       },
@@ -222,6 +422,15 @@
       },
       "ph3loadp": {
         "name": "Zátěž fáze 3"
+      },
+      "ph1loadv": {
+        "name": "Napětí zátěže fáze 1"
+      },
+      "ph2loadv": {
+        "name": "Napětí zátěže fáze 2"
+      },
+      "ph3loadv": {
+        "name": "Napětí zátěže fáze 3"
       },
       "pv1v": {
         "name": "Napětí PV1"
@@ -295,7 +504,8 @@
           "optimizer": "Optimalizátor",
           "meter": "Elektroměr",
           "battery": "Baterie",
-          "ac_battery": "AC baterie"
+          "ac_battery": "AC baterie",
+          "all_in_one": "Vše v jednom"
         }
       },
       "ratedpower": {
@@ -375,6 +585,76 @@
           "1": "Zapnuto"
         }
       },
+      "meteronline": {
+        "name": "Měřič online"
+      },
+      "gridmode": {
+        "name": "Režim sítě",
+        "state": {
+          "0": "Mimo síť",
+          "1": "Připojení k síti"
+        }
+      },
+      "runcommand": {
+        "name": "Příkaz spuštění",
+        "state": {
+          "0": "Stop",
+          "1": "Start"
+        }
+      },
+      "currentoperatingmode": {
+        "name": "Provozní režim",
+        "state": {
+          "1": "Vlastní spotřeba",
+          "2": "Záloha (zelená)",
+          "3": "Záloha (síť)",
+          "4": "Dodávka do sítě",
+          "5": "Režim mimo síť",
+          "6": "Kalibrace SOC baterie",
+          "7": "Nucené nabíjení baterie",
+          "11": "VPP",
+          "12": "VPP (mimo síť)",
+          "13": "VPP (nečinnost)",
+          "14": "VPP (nabíjení)",
+          "15": "VPP (vybíjení)",
+          "16": "VPP (vlastní spotřeba, nejprve export)",
+          "17": "VPP (záložní nucené nabíjení)",
+          "18": "VPP (vlastní spotřeba, nejprve nabíjení)",
+          "31": "Vlastní spotřeba s omezováním špiček",
+          "32": "Záloha s omezováním špiček"
+        }
+      },
+      "vppmode": {
+        "name": "Režim VPP",
+        "state": {
+          "off": "Vypnuto",
+          "0": "VPP (nečinnost)",
+          "1": "VPP (nabíjení)",
+          "2": "VPP (vybíjení)",
+          "3": "VPP (vlastní spotřeba, nejprve export)"
+        }
+      },
+      "insulationresistance": {
+        "name": "Izolační odpor"
+      },
+      "leakagecurrent": {
+        "name": "Svodový proud"
+      },
+      "selfteststatus": {
+        "name": "Stav samotestu",
+        "state": {
+          "0": "Pohotovost",
+          "1": "Probíhá samotest (1)",
+          "2": "Probíhá samotest (2)",
+          "3": "Probíhá samotest (3)",
+          "4": "Probíhá samotest (4)",
+          "5": "Probíhá samotest (5)",
+          "6": "Probíhá samotest (6)",
+          "7": "Probíhá samotest (7)",
+          "8": "Probíhá samotest (8)",
+          "9": "Samotest dokončen"
+        }
+      },
       "pvpower": {
         "name": "Celkový výkon PV"
       },
@@ -386,6 +666,15 @@
       },
       "dcsidetemper": {
         "name": "Teplota na straně DC"
+      },
+      "ambienttemper": {
+        "name": "Teplota okolí"
+      },
+      "boosttemper": {
+        "name": "Teplota boost měniče"
+      },
+      "dsptemper": {
+        "name": "Teplota DSP"
       },
       "gridf": {
         "name": "Frekvence sítě"
@@ -407,6 +696,12 @@
       },
       "offgridp": {
         "name": "Výkon mimo síť"
+      },
+      "offgridv": {
+        "name": "Napětí mimo síť"
+      },
+      "offgridi": {
+        "name": "Proud mimo síť"
       },
       "offgridq": {
         "name": "Reaktivní výkon mimo síť"
@@ -435,44 +730,200 @@
       "batidm": {
         "name": "Max. vybíjecí proud"
       },
-      "batcharge": {
-        "name": "Denní energie nabíjení"
+      "bmsstate": {
+        "name": "Stav BMS"
       },
-      "batdischarge": {
-        "name": "Denní energie vybíjení"
+      "batoperatingstatus": {
+        "name": "Provozní stav baterie",
+        "state": {
+          "0": "Spánek",
+          "1": "Nabíjení",
+          "2": "Vybíjení",
+          "3": "Nečinnost"
+        }
       },
-      "totalechg": {
-        "name": "Celková energie nabíjení"
+      "batcapacityah": {
+        "name": "Kapacita baterie (Ah)"
       },
-      "totaledchg": {
-        "name": "Celková energie vybíjení"
+      "batnominalcapacity": {
+        "name": "Jmenovitá kapacita baterie"
+      },
+      "llcbusvoltage": {
+        "name": "Napětí sběrnice LLC"
+      },
+      "batchargev": {
+        "name": "Nabíjecí napětí baterie"
+      },
+      "batchargei": {
+        "name": "Nabíjecí proud baterie"
+      },
+      "batchargep": {
+        "name": "Nabíjecí výkon baterie"
+      },
+      "batdischargev": {
+        "name": "Vybíjecí napětí baterie"
+      },
+      "batdischargei": {
+        "name": "Vybíjecí proud baterie"
+      },
+      "batdischargep": {
+        "name": "Vybíjecí výkon baterie"
       },
       "ratedfrequency": {
         "name": "Jmenovitá frekvence"
       },
       "last_sent_mode": {
-        "name": "Last Sent Mode"
+        "name": "Naposledy odeslaný režim"
       },
       "em_current_decision": {
-        "name": "EM Decision"
+        "name": "Rozhodnutí EM"
       },
       "em_last_action": {
-        "name": "EM Last Action"
+        "name": "Poslední akce EM"
       },
       "em_battery_energy_available": {
-        "name": "Battery Energy Available"
+        "name": "Dostupná energie baterie"
       },
       "em_hours_until_sunrise": {
-        "name": "Hours Until Sunrise"
+        "name": "Hodin do východu slunce"
       },
       "em_hours_until_sunset": {
-        "name": "Hours Until Sunset"
+        "name": "Hodin do západu slunce"
       },
       "em_p1_average": {
-        "name": "P1 Average Power"
+        "name": "Průměrný výkon P1"
       },
       "em_status": {
-        "name": "EM Status"
+        "name": "Stav EM"
+      },
+      "realtime_subscription_status": {
+        "name": "Stav odběru v reálném čase",
+        "state": {
+          "active": "Aktivní",
+          "inactive": "Neaktivní",
+          "error": "Chyba"
+        }
+      },
+      "battmp": {
+        "name": "Teplota baterie"
+      },
+      "batp": {
+        "name": "Výkon baterie (Raw)"
+      },
+      "totalent": {
+        "name": "Celková dovezená energie ze sítě"
+      },
+      "totalept": {
+        "name": "Celková vyvezená energie do sítě"
+      },
+      "q": {
+        "name": "Jalový výkon"
+      },
+      "micro_ac_power_total": {
+        "name": "Celkový AC výkon mikroměničů"
+      },
+      "micro_daily_yield_total": {
+        "name": "Celkový denní výnos mikroměničů"
+      },
+      "bat_charge_today": {
+        "name": "Nabíjení baterie dnes"
+      },
+      "bat_charge_week": {
+        "name": "Nabíjení baterie tento týden"
+      },
+      "bat_charge_month": {
+        "name": "Nabíjení baterie tento měsíc"
+      },
+      "bat_charge_year": {
+        "name": "Nabíjení baterie tento rok"
+      },
+      "bat_discharge_today": {
+        "name": "Vybíjení baterie dnes"
+      },
+      "bat_discharge_week": {
+        "name": "Vybíjení baterie tento týden"
+      },
+      "bat_discharge_month": {
+        "name": "Vybíjení baterie tento měsíc"
+      },
+      "bat_discharge_year": {
+        "name": "Vybíjení baterie tento rok"
+      },
+      "grid_import_today": {
+        "name": "Odběr ze sítě dnes"
+      },
+      "grid_export_today": {
+        "name": "Dodávka do sítě dnes"
+      },
+      "home_load_today": {
+        "name": "Spotřeba domácnosti dnes"
+      },
+      "invsts_hybrid": {
+        "name": "Stav střídače",
+        "state": {
+          "0": "Inicializace",
+          "1": "Pohotovost",
+          "2": "Spouštění na DC straně",
+          "3": "Spuštění samotestu",
+          "4": "Čekání na samotest",
+          "5": "Provoz střídače",
+          "6": "Ustálený provoz"
+        }
+      },
+      "invsts_halo": {
+        "name": "Stav střídače",
+        "state": {
+          "1": "Pohotovost",
+          "3": "Samotest",
+          "6": "Běh",
+          "7": "Zastaveno"
+        }
+      },
+      "em_usable_surplus": {
+        "name": "Využitelný přebytek"
+      },
+      "em_electricity_price": {
+        "name": "Cena elektřiny"
+      },
+      "em_feed_in_price": {
+        "name": "Výkupní cena"
+      },
+      "em_price_advice": {
+        "name": "Cenové doporučení",
+        "state": {
+          "grid_charge": "Nabíjet ze sítě",
+          "hold": "Šetřit baterii",
+          "self_consume": "Použít baterii",
+          "export": "Prodat do sítě"
+        }
+      },
+      "em_ai_plan": {
+        "name": "AI plán",
+        "state": {
+          "waiting": "Čeká",
+          "running": "Plánuje",
+          "ok": "Plán připraven",
+          "failed": "Selhalo",
+          "invalid": "Odmítnuto"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "AI akce baterie",
+        "state": {
+          "charge": "Nabíjet",
+          "discharge": "Vybíjet",
+          "hold": "Držet",
+          "self_consume": "Vlastní spotřeba"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "AI akce vytápění",
+        "state": {
+          "off": "Vypnuto",
+          "eco": "Eco",
+          "normal": "Normální",
+          "preheat": "Předehřev"
+        }
       }
     },
     "number": {
@@ -485,62 +936,125 @@
       "micro_power_limit": {
         "name": "Limit výkonu"
       },
+      "feed_in_power_limit": {
+        "name": "Limit výkonu do sítě"
+      },
+      "vpp_min_soc": {
+        "name": "VPP minimální SOC"
+      },
+      "force_charge_start_soc": {
+        "name": "SOC začátku nuceného nabíjení"
+      },
+      "force_charge_stop_soc": {
+        "name": "SOC konce nuceného nabíjení"
+      },
+      "off_grid_min_soc": {
+        "name": "Minimální SOC mimo síť"
+      },
+      "self_use_soc": {
+        "name": "Rezervní SOC vlastní spotřeby"
+      },
+      "discharge_min_soc": {
+        "name": "Minimální SOC vybíjení"
+      },
+      "backup_soc": {
+        "name": "Rezervní SOC zálohy"
+      },
+      "forced_charge_soc": {
+        "name": "SOC nuceného nabíjení"
+      },
+      "feed_in_soc": {
+        "name": "Práh SOC pro dodávku do sítě"
+      },
+      "off_grid_soc": {
+        "name": "Práh SOC pro režim mimo síť"
+      },
+      "feed_in_power": {
+        "name": "Limit výkonu do sítě"
+      },
+      "max_charge_current": {
+        "name": "Max. nabíjecí proud"
+      },
+      "max_discharge_current": {
+        "name": "Max. vybíjecí proud"
+      },
       "soc_min": {
-        "name": "SOC Minimum"
+        "name": "Minimální SOC"
       },
       "soc_max": {
-        "name": "SOC Maximum"
+        "name": "Maximální SOC"
       },
       "soc_min_hysteresis_pct": {
-        "name": "SOC Min Hysteresis"
+        "name": "Hystereze min. SOC"
       },
       "soc_max_hysteresis_pct": {
-        "name": "SOC Max Hysteresis"
+        "name": "Hystereze max. SOC"
       },
       "em_high_load_threshold": {
-        "name": "High Load Threshold"
+        "name": "Práh vysokého zatížení"
       },
       "em_max_charge_power": {
-        "name": "Max Charge Power"
+        "name": "Max. nabíjecí výkon"
       },
       "em_max_discharge_power": {
-        "name": "Max Discharge Power"
+        "name": "Max. vybíjecí výkon"
       },
       "em_min_solar_for_charge": {
-        "name": "Min Solar for Charge"
+        "name": "Min. solární výkon pro nabíjení"
       },
       "em_mode_switch_cooldown": {
-        "name": "Mode Switch Cooldown"
+        "name": "Prodleva při změně režimu"
       },
       "em_power_change_threshold": {
-        "name": "Power Change Threshold"
+        "name": "Práh změny výkonu"
       },
       "em_power_adjust_cooldown": {
-        "name": "Power Adjust Cooldown"
+        "name": "Prodleva úpravy výkonu"
       },
       "em_night_buffer_pct": {
-        "name": "Night Buffer"
+        "name": "Noční rezerva"
       },
       "em_avg_night_consumption": {
-        "name": "Avg Night Consumption"
+        "name": "Průměrná noční spotřeba"
       },
       "em_charge_margin": {
-        "name": "Charge Margin"
+        "name": "Rezerva nabíjení"
       },
       "em_charge_entry_threshold": {
-        "name": "Charge Entry Threshold"
+        "name": "Práh zahájení nabíjení"
       },
       "em_charge_reentry_delay": {
-        "name": "Charge Re-entry Delay"
+        "name": "Zpoždění opětovného nabíjení"
       },
       "em_bottomout_cooldown": {
-        "name": "Bottom-out Cooldown"
+        "name": "Prodleva minima"
       },
       "em_max_grid_export": {
-        "name": "Max Grid Export"
+        "name": "Max. export do sítě"
       },
       "em_p1_smoothing_period": {
-        "name": "P1 Smoothing Period"
+        "name": "Perioda vyhlazování P1"
+      },
+      "em_surplus_on_threshold": {
+        "name": "Práh zapnutí přebytku"
+      },
+      "em_surplus_off_threshold": {
+        "name": "Práh vypnutí přebytku"
+      },
+      "em_surplus_on_delay": {
+        "name": "Zpoždění zapnutí přebytku"
+      },
+      "em_surplus_off_delay": {
+        "name": "Zpoždění vypnutí přebytku"
+      },
+      "em_surplus_battery_reserve": {
+        "name": "Rezerva baterie pro přebytek"
+      },
+      "em_ai_comfort": {
+        "name": "Komfort vs. náklady"
+      },
+      "em_ai_target_temperature": {
+        "name": "Cílová vnitřní teplota"
       }
     },
     "switch": {
@@ -550,20 +1064,35 @@
       "micro_power": {
         "name": "Napájení"
       },
+      "micro_ess_power": {
+        "name": "Napájení"
+      },
+      "anti_starvation": {
+        "name": "Ochrana proti vybití"
+      },
       "em_grid_charge_allowed": {
-        "name": "Grid Charge Allowed"
+        "name": "Povoleno nabíjení ze sítě"
       },
       "em_enabled": {
-        "name": "Energy Manager"
+        "name": "Energetický manažer"
       },
       "em_high_load_battery_assist": {
-        "name": "High Load Battery Assist"
+        "name": "Asistence baterie při vysokém zatížení"
       },
       "em_night_mode": {
-        "name": "Night Mode"
+        "name": "Noční režim"
       },
       "em_export_limiting": {
-        "name": "Export Limiting"
+        "name": "Omezení exportu"
+      },
+      "dispatch": {
+        "name": "Řízení dispečinku baterie"
+      },
+      "em_ai_follow_plan": {
+        "name": "Řídit se AI plánem"
+      },
+      "em_ai_steer_heating": {
+        "name": "AI řídí vytápění"
       }
     },
     "button": {
@@ -582,6 +1111,15 @@
       "mode_self_consume": {
         "name": "Režim: Vlastní spotřeba"
       },
+      "work_mode_self_use": {
+        "name": "Pracovní režim: Vlastní spotřeba"
+      },
+      "work_mode_grid_backup": {
+        "name": "Pracovní režim: Záloha ze sítě"
+      },
+      "work_mode_tou": {
+        "name": "Pracovní režim: Časové tarify (TOU)"
+      },
       "peak_shaving_close": {
         "name": "Omezování špiček: Vypnout"
       },
@@ -597,9 +1135,95 @@
       "peak_shaving_hold": {
         "name": "Omezování špiček: Pozastavit"
       },
+      "power_on": {
+        "name": "Zapnout"
+      },
+      "power_off": {
+        "name": "Vypnout"
+      },
+      "restart": {
+        "name": "Restartovat"
+      },
       "clear_alarms": {
         "name": "Vymazat aktivní alarmy"
+      },
+      "renew_realtime_subscription": {
+        "name": "Obnovit push odběry"
+      },
+      "refresh_settings": {
+        "name": "Obnovit nastavení"
+      },
+      "em_ai_replan": {
+        "name": "Naplánovat znovu"
       }
+    }
+  },
+  "selector": {
+    "battery_mode": {
+      "options": {
+        "idle": "Klid",
+        "charge": "Nabíjení",
+        "discharge": "Vybíjení",
+        "self_consume": "Vlastní spotřeba"
+      }
+    }
+  },
+  "services": {
+    "cancel_subscription": {
+      "name": "Zrušit předplatné",
+      "description": "Ručně zrušit aktivní nebo osiřelé push/alarm předplatné na serveru HYXI Cloud.",
+      "fields": {
+        "subscribe_code": {
+          "name": "Kód předplatného",
+          "description": "Kód předplatného o 32 znacích. Atribut „subscriptions“ senzoru Subscription Status uvádí všechna předplatná, která HYXI pro vaše API klíče eviduje, včetně kódu a URL zpětného volání."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "The HYXI Cloud entry whose API keys created the subscription. When omitted, the entry whose subscription list holds the code is used, or the only HYXI Cloud entry."
+        }
+      }
+    },
+    "set_battery_mode": {
+      "name": "Nastavit režim baterie",
+      "description": "Odešle příkaz provozního režimu baterie do měniče HYXI. Vyžaduje povolené „Ovládání a ochranu zařízení“ pro danou položku a je odmítnut, dokud správce energie řídí cílový měnič, pokud není nastaveno Vynutit.",
+      "fields": {
+        "mode": {
+          "name": "Režim",
+          "description": "Provozní režim baterie, na který se má přepnout."
+        },
+        "power": {
+          "name": "Výkon",
+          "description": "Nabíjecí nebo vybíjecí výkon ve wattech. Ignorováno u klidu a vlastní spotřeby. Při vynechání se použije hodnota z čísla Nabíjecí/vybíjecí výkon měniče, nebo 100 W, pokud nebyla nikdy nastavena."
+        },
+        "force": {
+          "name": "Vynutit",
+          "description": "Odešle příkaz i tehdy, když správce energie řídí tento měnič. Správce energie jej při svém dalším rozhodnutí opět přepíše."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_loaded": {
+      "message": "The chosen entry is not a loaded HYXI Cloud entry."
+    },
+    "entry_is_modbus": {
+      "message": "The chosen entry is a Modbus entry; subscriptions belong to HYXI Cloud entries."
+    },
+    "entry_unknown_for_code": {
+      "message": "No HYXI Cloud entry is known to hold this subscription code. Choose the entry whose API keys created it."
+    },
+    "no_cloud_entry": {
+      "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    }
+  },
+  "issues": {
+    "cloud_battery_control": {
+      "title": "Battery control isn't available over the HYXI Cloud",
+      "description": "HYXI's cloud doesn't accept battery control commands sent with your own API keys, so the battery controls, battery protection and the Energy Manager are no longer offered for {entry}, and the options that turned them on have been switched off where nothing else uses them.\n\nTo control your battery, add a local Modbus (RS485) entry for the inverter. Microinverter power control stays available over the cloud."
+    },
+    "em_stale_data": {
+      "title": "Energy Manager paused: no fresh data",
+      "description": "The Energy Manager for {entry} hasn't received fresh data from the inverter for a while, so it has stopped making decisions and leaves the battery in its last mode rather than act on old readings.\n\nIt resumes on its own once data arrives again. If this persists, check the inverter's connection (the Modbus link, or HYXI's cloud)."
     }
   }
 }

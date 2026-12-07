@@ -2,6 +2,7 @@
 
 import math
 import sys
+from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
@@ -23,6 +24,9 @@ class FakeBase:
 
 
 class FakeCoordinatorEntity(FakeBase):
+    # Allow CoordinatorEntity[HyxiDataUpdateCoordinator] subscripting in class bases
+    __class_getitem__ = classmethod(lambda cls, item: cls)
+
     def __init__(self, coordinator, context=None, **kwargs):  # pylint: disable=unused-argument
         self.coordinator = coordinator
 
@@ -41,30 +45,41 @@ class FakeRestoreEntity(FakeBase):
         pass
 
 
-mock_ha = MagicMock()
-mock_ha.callback = lambda func: func
-sys.modules["homeassistant"] = mock_ha
-sys.modules["homeassistant.components"] = mock_ha
-mock_sensor = MagicMock()
-mock_sensor.SensorEntity = FakeSensorEntity
-mock_sensor.SensorStateClass = MagicMock()
-mock_sensor.SensorDeviceClass = MagicMock()
-sys.modules["homeassistant.components.sensor"] = mock_sensor
-mock_coordinator = MagicMock()
-mock_coordinator.CoordinatorEntity = FakeCoordinatorEntity
-mock_ha.__path__ = []
+mock_ha = sys.modules.get("homeassistant")
+if mock_ha is None:
+    mock_ha = MagicMock()
+    mock_ha.callback = lambda func: func
+    mock_ha.__path__ = []
+    sys.modules["homeassistant"] = mock_ha
 
-mock_restore = MagicMock()
-mock_restore.RestoreEntity = FakeRestoreEntity
+if "homeassistant.components" not in sys.modules:
+    sys.modules["homeassistant.components"] = MagicMock()
 
-sys.modules["homeassistant.helpers"] = mock_ha
-sys.modules["homeassistant.helpers.restore_state"] = mock_restore
-sys.modules["homeassistant.helpers.update_coordinator"] = mock_coordinator
-sys.modules["homeassistant.util"] = mock_ha
+if "homeassistant.components.sensor" not in sys.modules:
+    sys.modules["homeassistant.components.sensor"] = MagicMock()
+sensor_mock: Any = sys.modules["homeassistant.components.sensor"]
+sensor_mock.SensorEntity = FakeSensorEntity
+
+if "homeassistant.helpers" not in sys.modules:
+    sys.modules["homeassistant.helpers"] = mock_ha
+
+if "homeassistant.helpers.restore_state" not in sys.modules:
+    sys.modules["homeassistant.helpers.restore_state"] = MagicMock()
+restore_mock: Any = sys.modules["homeassistant.helpers.restore_state"]
+restore_mock.RestoreEntity = FakeRestoreEntity
+
+if "homeassistant.helpers.update_coordinator" not in sys.modules:
+    sys.modules["homeassistant.helpers.update_coordinator"] = MagicMock()
+coord_mock: Any = sys.modules["homeassistant.helpers.update_coordinator"]
+coord_mock.CoordinatorEntity = FakeCoordinatorEntity
+
+if "homeassistant.util" not in sys.modules:
+    sys.modules["homeassistant.util"] = mock_ha
+
 
 # Now it's safe to import the sensor
 # pylint: disable-next=wrong-import-position
-from custom_components.hyxi_cloud.sensor import HyxiSensor
+from custom_components.hyxi_cloud_dev.sensor import HyxiSensor
 
 # ==========================================
 # 2. THE FUZZ TEST
@@ -101,14 +116,10 @@ if HAS_HYPOTHESIS:
         coordinator.data["SN123"]["metrics"]["totalE"] = new_val
         sensor._handle_coordinator_update()
 
-        # 3. Trigger the property getter
-        result = None
-        try:
-            result = sensor.native_value
-        except Exception as e:  # pylint: disable=broad-exception-caught
-            pytest.fail(
-                f"Sensor crashed when processing the value {new_val}. Error: {e}"
-            )
+        # 3. Trigger the property getter. Left to fail naturally on a crash --
+        # Hypothesis catches it, shrinks to a minimal failing new_val, and
+        # reports both in the failure output.
+        result = sensor.native_value
 
         # 4. Check Invariants (The rules that must ALWAYS be true)
 

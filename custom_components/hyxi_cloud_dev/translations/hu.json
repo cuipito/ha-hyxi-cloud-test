@@ -2,75 +2,279 @@
   "config": {
     "step": {
       "user": {
-        "title": "Csatlakozás a HYXI Cloudhoz",
-        "description": "Adja meg **fejlesztői API hitelesítő adatait (AK/SK)**. Ezeket a [HYXIPOWER fejlesztői platformon]({link}) hozhatja létre.\n\n**Megjegyzés:** Ehhez külön fejlesztői fiókra van szükség. Ha a fejlesztői e-mail-címe eltér az alkalmazásban használt e-mail-címétől, először **meg kell osztania az üzemét (Plant)** az alkalmazásból a fejlesztői e-mail-címre.",
+        "title": "Hogyan érje el a Home Assistant a HYXI rendszerét?",
+        "description": "A **HYXI Cloud** bárhol működik, és a fiókod minden eszközét lefedi, de függ a HYXI szervereitől és az internetkapcsolatodtól.\n\nA **helyi Modbus** közvetlenül kommunikál egy inverterrel RS485-ön keresztül. Vezetékezést és adaptert igényel, de sokkal gyorsabban kérdez le, internet nélkül is működik tovább, és olyan eszközöket is tud vezérelni, amelyeket a felhő API elutasít.",
         "data": {
-          "access_key": "Hozzáférési kulcs (AK)",
-          "secret_key": "Titkos kulcs (SK)"
+          "transport": "Kapcsolódási mód"
         }
       },
       "reauth_confirm": {
         "title": "HYXI Cloud újrahitelesítése",
-        "description": "A hozzáférési kulcsa vagy a titkos kulcsa már nem érvényes. Kérjük, adja meg az új hitelesítő adatait a napelemes figyelés folytatásához. Ezeket a [HYXIPOWER fejlesztői platformon]({link}) találja meg.",
+        "description": "A hozzáférési kulcsa vagy a titkos kulcsa már nem érvényes. Kérjük, adja meg az új hitelesítő adatait a napelemes figyelés folytatásához. Ezeket a [HYXIPOWER fejlesztői platformon]({link}) találja meg. Ha a fiókját másik szerverrégióba helyezték át, itt lent kijavíthatja.",
         "data": {
           "access_key": "Hozzáférési kulcs (AK)",
-          "secret_key": "Titkos kulcs (SK)"
+          "secret_key": "Titkos kulcs (SK)",
+          "region": "Szerver régiója"
+        }
+      },
+      "cloud": {
+        "title": "Csatlakozás a HYXI Cloudhoz",
+        "description": "Adja meg **fejlesztői API hitelesítő adatait (AK/SK)**. Ezeket a [HYXIPOWER fejlesztői platformon]({link}) hozhatja létre.\n\n**Megjegyzés:** Ehhez külön fejlesztői fiókra van szükség. Ha a fejlesztői e-mail-címe eltér az alkalmazásban használt e-mail-címétől, először **meg kell osztania az üzemét (Plant)** az alkalmazásból a fejlesztői e-mail-címre.",
+        "data": {
+          "access_key": "Hozzáférési kulcs (AK)",
+          "secret_key": "Titkos kulcs (SK)",
+          "region": "Szerver régiója",
+          "enable_realtime_push": "Valós idejű Webhook Push engedélyezése"
+        },
+        "data_description": {
+          "enable_realtime_push": "Bekapcsolva a HYXI azonnal elküldi az élő adatokat és riasztásokat a Home Assistantnek. Ehhez a HYXI felhője által elérhető nyilvános HTTPS URL szükséges; a következő oldal megkérdezi, melyik. Alapértelmezés szerint kikapcsolva; a küldési gyakoriság később a beállításokban adható meg."
+        }
+      },
+      "cloud_push": {
+        "title": "Push visszahívási URL",
+        "description": "A HYXI felhője a Home Assistant egy nyilvános HTTPS-címére küldi a push-adatokat. Hagyd üresen a mezőt a Home Assistant Cloud vagy a Home Assistant külső URL-jének használatához (Beállítások → Rendszer → Hálózat), vagy add meg a sajátodat.",
+        "data": {
+          "realtime_push_url": "Egyéni Callback URL (opcionális, dinamikus alapértelmezett)"
+        },
+        "data_description": {
+          "realtime_push_url": "Nem kötelező. Nyilvános HTTPS-cím, ahová a HYXI felhője a push-adatokat küldi, ha az nem a Home Assistant Cloud vagy a Home Assistant külső URL-je. Csak az alap URL-t add meg; a webhook útvonala automatikusan hozzáadódik."
+        }
+      },
+      "modbus": {
+        "title": "Hogyan van csatlakoztatva az RS485 busz?",
+        "description": "Válaszd ki, hogyan érje el a Home Assistant az inverter RS485 kivezetéseit.\n\nA **Modbus TCP átjáró** az inverter közelében helyezkedik el, és a hálózaton keresztül érhető el. A **soros port** egy USB-RS485 adapter, amely a Home Assistantot futtató géphez csatlakozik.",
+        "data": {
+          "modbus_type": "Kapcsolat típusa"
+        }
+      },
+      "modbus_tcp": {
+        "title": "Modbus TCP átjáró",
+        "description": "Add meg az RS485-Ethernet átjáró címét.\n\nA **slave cím** az inverter Modbus azonosítója, alapértelmezés szerint 1, hacsak nem módosítottad. Ha több eszköz osztozik a buszon, mindegyiknek saját címre van szüksége.",
+        "data": {
+          "modbus_host": "Átjáró gazdagépe vagy IP-címe",
+          "modbus_port": "Port",
+          "modbus_unit": "Slave cím"
+        }
+      },
+      "modbus_serial": {
+        "title": "Soros port",
+        "description": "Add meg az USB-RS485 adapter soros eszközét, például `/dev/ttyUSB0`.\n\nTartsd meg a gyári átviteli sebességet, hacsak nem módosítottad az inverteren. A **slave cím** az inverter Modbus azonosítója, alapértelmezés szerint 1.",
+        "data": {
+          "modbus_device": "Soros eszköz",
+          "modbus_baudrate": "Átviteli sebesség",
+          "modbus_unit": "Slave cím"
+        }
+      },
+      "reconfigure": {
+        "title": "Hogyan van csatlakoztatva az RS485 busz?",
+        "description": "Módosítsd a kapcsolat típusát, ha hálózati átjáróról USB-adapterre váltottál (vagy fordítva), vagy tartsd meg a jelenlegit a folytatáshoz.",
+        "data": {
+          "modbus_type": "Kapcsolat típusa"
+        }
+      },
+      "reconfigure_tcp": {
+        "title": "Modbus TCP átjáró",
+        "description": "Frissítsd az RS485-Ethernet átjáró adatait. A kapcsolat mentés előtt újra tesztelésre, az eszköz pedig újra azonosításra kerül.",
+        "data": {
+          "modbus_host": "Átjáró gazdagépe vagy IP-címe",
+          "modbus_port": "Port",
+          "modbus_unit": "Slave cím"
+        }
+      },
+      "reconfigure_serial": {
+        "title": "Soros port",
+        "description": "Frissítsd az USB-RS485 adapter adatait. A kapcsolat mentés előtt újra tesztelésre, az eszköz pedig újra azonosításra kerül.",
+        "data": {
+          "modbus_device": "Soros eszköz",
+          "modbus_baudrate": "Átviteli sebesség",
+          "modbus_unit": "Slave cím"
         }
       }
     },
     "error": {
       "cannot_connect": "Nem sikerült csatlakozni a HYXI szerverekhez",
       "invalid_auth": "Érvénytelen hozzáférési kulcs vagy titkos kulcs",
+      "vpp_keys": "Ezek VPP-jogosultságú API-kulcsok. Ehhez az integrációhoz felhasználói vagy erőmű-jogosultságú kulcsok kellenek: hozd létre őket a saját fejlesztői fiókodban az open.hyxicloud.com oldalon.",
       "unknown": "Váratlan hiba történt",
-      "no_devices": "Nem található erőmű vagy eszköz. Ha a fejlesztői e-mail-címe eltér az alkalmazás e-mail-címétől, először meg kell osztania az erőművét az alkalmazásból a fejlesztői e-mail-címmel."
+      "no_devices": "Nem található erőmű vagy eszköz. Ha a fejlesztői e-mail-címe eltér az alkalmazás e-mail-címétől, először meg kell osztania az erőművét az alkalmazásból a fejlesztői e-mail-címmel.",
+      "no_device": "Semmi sem válaszolt a buszon. Ellenőrizd a vezetékezést, a slave címet és az átviteli sebességet.",
+      "gateway_unreachable": "Nem sikerült csatlakozni az átjáróhoz. Ellenőrizd a gazdagépet és a portot, valamint hogy be van-e kapcsolva és elérhető-e a hálózatodon.",
+      "modbus_unavailable": "A Modbus támogatás nincs telepítve. Indítsd újra a Home Assistantot, és próbáld újra.",
+      "unidentified_family": "Egy eszköz válaszolt, de nem sikerült megerősíteni, hogy támogatott HALO vagy hibrid inverter. Ellenőrizd a slave címet, vagy hogy ez egy támogatott modell-e.",
+      "no_public_url": "A pushhoz a HYXI felhője által elérhető nyilvános HTTPS URL szükséges. Állítsd be a Home Assistant Cloudot vagy egy külső HTTPS URL-t (Beállítások → Rendszer → Hálózat), vagy adj meg https:// kezdetű egyéni URL-t."
     },
     "abort": {
       "already_configured": "Ez a HYXI fiók már be van konfigurálva.",
-      "reauth_successful": "Az újrahitelesítés sikeres volt"
+      "reauth_successful": "Az újrahitelesítés sikeres volt",
+      "reconfigure_successful": "A Modbus-kapcsolat sikeresen frissült."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "HYXI rendszerkonfiguráció",
-        "description": "Állítsa be, hogyan kommunikáljon az integráció a HYXI Clouddal.\n\n---",
+        "description": "Állítsa be, hogyan kommunikáljon az integráció a HYXI-val.",
         "data": {
           "update_interval": "Lekérdezési időköz (1-60 perc, alapértelmezett: 5)",
+          "update_interval_modbus": "Lekérdezési időköz (1-60 másodperc, alapértelmezett: 15)",
           "back_discovery": "Eszközfelderítés engedélyezése riasztásokon keresztül (haladó)",
           "enable_battery_control": "Eszközvezérlés és -védelem engedélyezése",
-          "enable_energy_manager": "Enable Energy Manager Standalone (Beta)",
-          "rt_enabled": "Enable Real-Time Push (Beta)"
-        }
-      },
-      "real_time_push": {
-        "title": "Real-Time Push",
-        "description": "Configure webhook-based real-time data delivery from the HYXI Cloud. Requires a publicly accessible URL.",
-        "data": {
-          "rt_url_mode": "URL Mode",
-          "rt_external_url": "External URL (for Manual mode)",
-          "rt_push_rate_ms": "Push Interval (ms)"
+          "enable_energy_manager": "Önálló Energiakezelő engedélyezése (Béta)",
+          "enable_realtime_push": "Valós idejű Webhook Push engedélyezése",
+          "realtime_push_rate": "Push frissítési gyakoriság (milliszekundum, tartomány: 5000-3600000)",
+          "realtime_push_url": "Egyéni Callback URL (opcionális, dinamikus alapértelmezett)"
+        },
+        "data_description": {
+          "enable_battery_control": "Óvatosan engedélyezze, ha az invertert már az energiaszolgáltatója kezeli, vagy részt vesz egy Virtuális Erőmű (VPP) programban. A parancsok küldése, amíg a szolgáltatója rendelkezik az irányítással, ütközhet az ő diszpécseri ütemezésével."
         }
       },
       "energy_manager": {
-        "title": "Energy Manager",
-        "description": "Configure the Energy Manager to optimize battery usage based on solar production, grid meter, and forecast data.",
+        "title": "Energiakezelő",
+        "description": "Az Energiakezelő konfigurálása az akkumulátor-használat optimalizálásához a napelemtermelés, a hálózati mérő és az előrejelzési adatok alapján. Egy AC-csatolt akkumulátornak, például egy HALO-nak, nincs saját napelemes bemenete: adja hozzá alább a napelemes invertereinek teljesítményérzékelőit, különben az Energiakezelő nem tudja napenergiából tölteni. Ha az akkumulátor nem jelenti a kapacitását (például egy AC-csatolt HALO), kapcsolja be alább az akkumulátor kapacitásának felülbírálását.",
         "data": {
-          "em_p1_entity": "P1 Smart Meter (power sensor)",
-          "em_forecast_entity": "Solar Forecast Remaining Today (optional)",
-          "em_forecast_power_entity": "Solar Forecast Current Power (optional)",
-          "em_inverter_sn": "Inverter to Control",
-          "em_battery_capacity_override": "Override Battery Capacity",
-          "em_battery_capacity_wh": "Battery Capacity (Wh)",
-          "em_loop_interval": "Decision Loop Interval (seconds)",
-          "em_dry_run": "Dry-Run Mode (no API calls)"
+          "em_p1_entity": "P1 okos mérő (teljesítményszenzor)",
+          "em_extra_pv_entities": "Napelemes inverterek teljesítménye (nem ez az eszköz)",
+          "em_big_load_entities": "Nagy fogyasztók teljesítménye (EV-töltő, hőszivattyú)",
+          "em_forecast_entity": "Mai hátralévő napenergia-előrejelzés (opcionális)",
+          "em_inverter_sn": "Vezérlendő inverter",
+          "em_battery_capacity_override": "Akkumulátor kapacitás felülbírálása",
+          "em_battery_capacity_wh": "Akkumulátor kapacitás (Wh)",
+          "em_loop_interval": "Döntési ciklus időköze (másodperc)",
+          "em_dry_run": "Próbafuttatás mód (API-hívások nélkül)",
+          "em_tariff_supplier": "Energiaszolgáltató (dinamikus árak)",
+          "em_ai_enabled": "MI energiatervező (opcionális)"
+        },
+        "data_description": {
+          "em_extra_pv_entities": "Olyan napelemes inverterek teljesítményérzékelői, amelyeket ez az eszköz nem mér, például egy SolarEdge. Kimenetük hozzáadódik ennek az eszköznek a saját PV-termeléséhez, amikor az Energiakezelő eldönti, hogy napenergiából töltse-e az akkumulátort. Néhány másodpercenként frissülő érzékelőket használjon.",
+          "em_big_load_entities": "Nagy fogyasztók, például elektromosautó-töltő vagy hőszivattyú teljesítményérzékelői. Az energiakezelő nem süti ki beléjük az akkumulátort: amíg valamelyik működik és a napenergia nem fedezi, az akkumulátor csak a ház többi részét fedezi, és a nagy terhelésű akkumulátortámogatás nem veszi őket figyelembe. Használjon néhány másodpercenként frissülő érzékelőket.",
+          "em_tariff_supplier": "Válaszd ki a szolgáltatódat, hogy az Energy Manager olvashassa a dinamikus áramáraidat. Fix áras szerződésnél hagyd a \"No dynamic prices\" értéket.",
+          "em_ai_enabled": "Egy MI-modell tervezi az akkumulátort, a hőszivattyút és a nagy fogyasztókat az árak, a napelem-előrejelzés és a hőmérsékletek alapján. Az adatok a következőként választott modellhez kerülnek."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Árforrás: {supplier}",
+        "description": "Honnan olvassa az Energy Manager a(z) {supplier} árait? Ezek az integrációk közzéteszik őket:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Telepített integráció árszenzora (ajánlott)",
+          "em_tariff_enever": "Enever árfolyam (ingyenes Enever-token)",
+          "em_tariff_day_ahead": "Másnapi piaci ár az EnergyZerótól (kulcs nélkül) plusz a költségeid",
+          "em_tariff_entsoe": "Másnapi piaci ár az ENTSO-E-től (biztonsági token) plusz a költségeid"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Árszenzor",
+        "description": "⚠️ Előbb telepítsd és állítsd be az integrációt, majd itt válaszd ki az aktuális áramár szenzorát. A(z) {supplier} esetén:\n{integrations}\n\nAz Energy Manager a szenzor attribútumaiból olvassa az árlistát, vagy elkéri az integrációtól, ha az kínál árlekérő műveletet.",
+        "data": {
+          "em_tariff_price_entity": "Áramár-szenzor"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever árfolyam",
+        "description": "Az Enever közzéteszi a(z) {supplier} és a legtöbb más holland szolgáltató végső árait. Kérj ingyenes tokent az enever.nl oldalon (Prijzenfeeds). Az ingyenes token havi 250 kérést enged; az Energy Manager naponta kb. hármat használ.",
+        "data": {
+          "em_tariff_api_key": "API-token"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E másnapi árak",
+        "description": "Másnapi árak bármely európai ajánlattételi övezethez. Regisztrálj a transparency.entsoe.eu oldalon, és kérj API-hozzáférést a biztonsági tokenhez. A szolgáltató költségeit a következő oldalon add meg.",
+        "data": {
+          "em_tariff_api_key": "Biztonsági token",
+          "em_tariff_area": "Ajánlattételi övezet (EIC-kód)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Árak és akkumulátor-kereskedés",
+        "description": "Az árad (forrásár + felár + energiaadó) × (1 + ÁFA). Hagyd 0-n, ha a forrás már végső árakat ad, mint a szolgáltatói integrációk és az Enever. A betáplálási ár a forrásár plusz a betáplálási korrekció, hacsak nem választasz betáplálási árszenzort.",
+        "data": {
+          "em_tariff_markup": "Szolgáltatói felár",
+          "em_tariff_energy_tax": "Energiaadó",
+          "em_tariff_vat_pct": "ÁFA",
+          "em_tariff_feed_in_adjust": "Betáplálási korrekció",
+          "em_tariff_feed_in_entity": "Betáplálási árszenzor (opcionális)",
+          "em_tariff_efficiency_pct": "Akkumulátor oda-vissza hatásfoka",
+          "em_tariff_wear_cost": "Akkumulátor kopási költsége",
+          "em_tariff_grid_charge": "Hálózati töltés engedélyezése olcsó órákban",
+          "em_tariff_export": "Akkumulátor-energia hálózatba eladásának engedélyezése"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Alapból ki. Bekapcsolva az árjavaslat a legolcsóbb órákban a hálózatról töltheti az akkumulátort, ha utána drágább órák jönnek, amelyek visszahozzák a veszteséget és a kopást.",
+          "em_tariff_export": "Alapból ki. Bekapcsolva az árjavaslat eladhatja az akkumulátor energiáját, ha a betáplálási ár meghaladja a visszatöltés költségét."
+        }
+      },
+      "em_ai_backend": {
+        "title": "MI-modell",
+        "description": "Hogyan éri el az Energy Manager a modellt? Az MI-feladatok a Home Assistantben beállított MI-integrációkat használják (OpenAI, Google Gemini, Anthropic Claude, Ollama és mások). Helyi llama.cpp-, LM Studio- vagy vLLM-szerverhez használjon OpenAI-kompatibilis végpontot.",
+        "menu_options": {
+          "em_ai_ai_task": "Home Assistant MI-integráció MI-feladata (ajánlott)",
+          "em_ai_openai": "OpenAI-kompatibilis végpont (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "MI-feladat",
+        "description": "Válassza ki az MI-feladat entitást, vagy hagyja üresen a Beállítások > Rendszer > MI alapértelmezettjéhez.",
+        "data": {
+          "em_ai_task_entity": "MI-feladat entitás (opcionális)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI-kompatibilis végpont",
+        "description": "A szerver alap-URL-je, például http://192.168.1.10:8080/v1 a llama.cpp-hez vagy http://192.168.1.10:11434/v1 az Ollamához.",
+        "data": {
+          "em_ai_url": "Alap-URL",
+          "em_ai_model": "Modell",
+          "em_ai_api_key": "API-kulcs (opcionális)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Tervezési adatok",
+        "description": "Milyen gyakran és mennyire előre tervezzen, és mit vegyen figyelembe a terv. Az árak a korábban beállított dinamikus árakból jönnek.",
+        "data": {
+          "em_ai_interval_min": "Tervezés gyakorisága",
+          "em_ai_horizon_h": "Tervezési időtáv",
+          "em_ai_solar_forecast_entity": "Napelem-előrejelzés szenzor (opcionális)",
+          "em_ai_weather_entity": "Időjárás-előrejelzés (opcionális)",
+          "em_ai_outdoor_temp_entity": "Külső hőmérséklet szenzor (opcionális)",
+          "em_ai_load_entities": "Nagy fogyasztók (opcionális)",
+          "em_ai_import_limit_w": "Hálózati vételi korlát töltéskor (opcionális)",
+          "em_ai_notes": "Megjegyzések az MI-nek (opcionális)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "Olyan szenzor, amelynek attribútumaiban óránkénti előrejelzés van, például a Solcast mai előrejelzése.",
+          "em_ai_load_entities": "Fogyasztók szenzorai vagy kapcsolói, például elektromosautó-töltő, szárító vagy sütő. A terv javasolja, mikor fussanak.",
+          "em_ai_import_limit_w": "A hálózati töltés e vétel alatt marad, például a főbiztosíték alatt. Üres: csak a töltőteljesítmény korlátoz.",
+          "em_ai_notes": "Bármi, amit a modellnek tudnia kell, például: az autónak 07:00-ra fel kell töltődnie."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Hőszivattyú",
+        "description": "Csak ha hőszivattyú fűti a házat; különben hagyja üresen a termosztátot.",
+        "data": {
+          "em_ai_climate_entity": "Hőszivattyú termosztátja (opcionális)",
+          "em_ai_indoor_temp_entity": "Belső hőmérséklet szenzor (opcionális)",
+          "em_ai_heat_pump_power_entity": "Hőszivattyú teljesítményszenzora (opcionális)",
+          "em_ai_heat_pump_cop_entity": "Hőszivattyú COP-szenzora (opcionális)",
+          "em_ai_heat_pump_rated_w": "Hőszivattyú névleges teljesítménye (opcionális)",
+          "em_ai_preheat_offset": "Előfűtési tartomány",
+          "em_ai_min_temp": "Minimális belső hőmérséklet"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "Mennyivel a cél fölé fűthet elő a terv, és mennyivel mehet alá eco órákban.",
+          "em_ai_min_temp": "A ház soha nem hűl ez alá. 10-es komfortnál a célon marad."
         }
       }
+    },
+    "error": {
+      "no_public_url": "A pushhoz a HYXI felhője által elérhető nyilvános HTTPS URL szükséges. Állítsd be a Home Assistant Cloudot vagy egy külső HTTPS URL-t (Beállítások → Rendszer → Hálózat), vagy adj meg https:// kezdetű egyéni URL-t.",
+      "price_entity_missing": "Ez a szenzor nem létezik. Előbb telepítsd és állítsd be az árintegrációt, majd válaszd ki a szenzorát.",
+      "api_key_required": "Add meg a tokent.",
+      "invalid_url": "Adjon meg http:// vagy https:// kezdetű URL-t."
     }
   },
   "entity": {
     "binary_sensor": {
       "connectivity": {
-        "name": "Felhő állapota"
+        "name": "Kapcsolat állapota"
       },
       "device_alarm": {
         "name": "Aktív problémák",
@@ -79,18 +283,21 @@
           "on": "Probléma"
         }
       },
-"vpp_active": {
-        "name": "VPP Control Active",
-        "state": {
-          "off": "Normal Operation",
-          "on": "VPP Dispatch Active"
-        }
-      },
       "em_night_mode_active": {
-        "name": "Night Mode"
+        "name": "Éjszakai mód"
       },
       "em_high_load_detected": {
-        "name": "High Load Detected"
+        "name": "Magas terhelés észlelve"
+      },
+      "work_mode": {
+        "name": "Munkamód",
+        "state": {
+          "off": "Készenlét",
+          "on": "Aktív"
+        }
+      },
+      "em_surplus_available": {
+        "name": "Többlet elérhető"
       }
     },
     "sensor": {
@@ -102,30 +309,6 @@
       },
       "ppv": {
         "name": "Napelem teljesítmény"
-      },
-      "duisoc": {
-        "name": "Akkumulátor SOC"
-      },
-      "cuvolt": {
-        "name": "Akkumulátor feszültség"
-      },
-      "cucurr": {
-        "name": "Akkumulátor áramerősség"
-      },
-      "cupower": {
-        "name": "Akkumulátor teljesítmény (EMS)"
-      },
-      "cusoh": {
-        "name": "Akkumulátor SOH"
-      },
-      "cuavgcelltemp": {
-        "name": "Akkumulátorcsomag hőmérséklet"
-      },
-      "duichargetoday": {
-        "name": "Napi töltés"
-      },
-      "duiunchargetoday": {
-        "name": "Napi kisütés"
       },
       "home_load": {
         "name": "Ház terhelése"
@@ -144,6 +327,12 @@
       },
       "totale": {
         "name": "Teljes energiahozam"
+      },
+      "totaleb": {
+        "name": "Teljes energiahozam B"
+      },
+      "totalec": {
+        "name": "Teljes energiahozam C"
       },
       "bat_charge_total": {
         "name": "Teljes akkumulátor töltés"
@@ -165,6 +354,14 @@
       },
       "integration_last_updated": {
         "name": "Integráció utoljára frissítve"
+      },
+      "modbus_connection_type": {
+        "name": "Kapcsolat típusa",
+        "state": {
+          "tcp_rtu": "TCP átjáró (RTU átjátszás)",
+          "tcp_socket": "TCP átjáró (natív Modbus-TCP)",
+          "serial": "USB soros"
+        }
       },
       "batcap": {
         "name": "Akkumulátor kapacitás"
@@ -211,6 +408,9 @@
       "etoday": {
         "name": "Mai energia"
       },
+      "etodayin": {
+        "name": "Mai hálózati importenergia"
+      },
       "efpv": {
         "name": "Mai PV-hozam"
       },
@@ -222,6 +422,15 @@
       },
       "ph3loadp": {
         "name": "3. fázis terhelés"
+      },
+      "ph1loadv": {
+        "name": "1. fázis terhelési feszültség"
+      },
+      "ph2loadv": {
+        "name": "2. fázis terhelési feszültség"
+      },
+      "ph3loadv": {
+        "name": "3. fázis terhelési feszültség"
       },
       "pv1v": {
         "name": "PV1 feszültség"
@@ -295,7 +504,8 @@
           "optimizer": "Optimalizáló",
           "meter": "Mérő",
           "battery": "Akkumulátor",
-          "ac_battery": "AC akkumulátor"
+          "ac_battery": "AC akkumulátor",
+          "all_in_one": "Minden egyben"
         }
       },
       "ratedpower": {
@@ -375,6 +585,76 @@
           "1": "Bekapcsolás"
         }
       },
+      "meteronline": {
+        "name": "Mérő online"
+      },
+      "gridmode": {
+        "name": "Hálózati mód",
+        "state": {
+          "0": "Hálózaton kívül",
+          "1": "Hálózati kapcsolat"
+        }
+      },
+      "runcommand": {
+        "name": "Futtatási parancs",
+        "state": {
+          "0": "Leállítás",
+          "1": "Indítás"
+        }
+      },
+      "currentoperatingmode": {
+        "name": "Üzemmód",
+        "state": {
+          "1": "Saját fogyasztás",
+          "2": "Tartalék (zöld)",
+          "3": "Tartalék (hálózat)",
+          "4": "Hálózatba táplálás",
+          "5": "Sziget üzemmód",
+          "6": "Akkumulátor SOC kalibrálási mód",
+          "7": "Akkumulátor kényszerített töltési mód",
+          "11": "VPP",
+          "12": "VPP (sziget)",
+          "13": "VPP (készenlét)",
+          "14": "VPP (töltés)",
+          "15": "VPP (kisütés)",
+          "16": "VPP (saját fogyasztás, előbb betáplálás)",
+          "17": "VPP (tartalék kényszerített töltés)",
+          "18": "VPP (saját fogyasztás, előbb töltés)",
+          "31": "Saját fogyasztás csúcskisímítással",
+          "32": "Tartalék csúcskisímítással"
+        }
+      },
+      "vppmode": {
+        "name": "VPP üzemmód",
+        "state": {
+          "off": "Kikapcsolva",
+          "0": "VPP (készenlét)",
+          "1": "VPP (töltés)",
+          "2": "VPP (kisütés)",
+          "3": "VPP (saját fogyasztás, előbb betáplálás)"
+        }
+      },
+      "insulationresistance": {
+        "name": "Szigetelési ellenállás"
+      },
+      "leakagecurrent": {
+        "name": "Szivárgási áram"
+      },
+      "selfteststatus": {
+        "name": "Önteszt állapota",
+        "state": {
+          "0": "Készenlét",
+          "1": "Önteszt folyamatban (1)",
+          "2": "Önteszt folyamatban (2)",
+          "3": "Önteszt folyamatban (3)",
+          "4": "Önteszt folyamatban (4)",
+          "5": "Önteszt folyamatban (5)",
+          "6": "Önteszt folyamatban (6)",
+          "7": "Önteszt folyamatban (7)",
+          "8": "Önteszt folyamatban (8)",
+          "9": "Önteszt befejeződött"
+        }
+      },
       "pvpower": {
         "name": "PV teljesítmény"
       },
@@ -386,6 +666,15 @@
       },
       "dcsidetemper": {
         "name": "DC oldali hőmérséklet"
+      },
+      "ambienttemper": {
+        "name": "Környezeti hőmérséklet"
+      },
+      "boosttemper": {
+        "name": "Boost hőmérséklet"
+      },
+      "dsptemper": {
+        "name": "DSP hőmérséklet"
       },
       "gridf": {
         "name": "Hálózati frekvencia"
@@ -407,6 +696,12 @@
       },
       "offgridp": {
         "name": "Hálózaton kívüli teljesítmény"
+      },
+      "offgridv": {
+        "name": "Hálózaton kívüli feszültség"
+      },
+      "offgridi": {
+        "name": "Hálózaton kívüli áram"
       },
       "offgridq": {
         "name": "Hálózaton kívüli reaktív teljesítmény"
@@ -435,44 +730,200 @@
       "batidm": {
         "name": "Max. kisütési áram"
       },
-      "batcharge": {
-        "name": "Napi töltési energia"
+      "bmsstate": {
+        "name": "BMS állapota"
       },
-      "batdischarge": {
-        "name": "Napi kisütési energia"
+      "batoperatingstatus": {
+        "name": "Akkumulátor üzemállapota",
+        "state": {
+          "0": "Alvás",
+          "1": "Töltés",
+          "2": "Kisütés",
+          "3": "Készenléti"
+        }
       },
-      "totalechg": {
-        "name": "Teljes töltési energia"
+      "batcapacityah": {
+        "name": "Akkumulátor kapacitás (Ah)"
       },
-      "totaledchg": {
-        "name": "Teljes kisütési energia"
+      "batnominalcapacity": {
+        "name": "Akkumulátor névleges kapacitása"
+      },
+      "llcbusvoltage": {
+        "name": "LLC busz feszültség"
+      },
+      "batchargev": {
+        "name": "Akkumulátor töltési feszültség"
+      },
+      "batchargei": {
+        "name": "Akkumulátor töltőáram"
+      },
+      "batchargep": {
+        "name": "Akkumulátor töltési teljesítmény"
+      },
+      "batdischargev": {
+        "name": "Akkumulátor kisütési feszültség"
+      },
+      "batdischargei": {
+        "name": "Akkumulátor kisütési áram"
+      },
+      "batdischargep": {
+        "name": "Akkumulátor kisütési teljesítmény"
       },
       "ratedfrequency": {
         "name": "Névleges frekvencia"
       },
       "last_sent_mode": {
-        "name": "Last Sent Mode"
+        "name": "Utoljára küldött mód"
       },
       "em_current_decision": {
-        "name": "EM Decision"
+        "name": "EM döntés"
       },
       "em_last_action": {
-        "name": "EM Last Action"
+        "name": "EM utolsó művelet"
       },
       "em_battery_energy_available": {
-        "name": "Battery Energy Available"
+        "name": "Elérhető akkumulátor-energia"
       },
       "em_hours_until_sunrise": {
-        "name": "Hours Until Sunrise"
+        "name": "Napkeltéig hátralévő órák"
       },
       "em_hours_until_sunset": {
-        "name": "Hours Until Sunset"
+        "name": "Napnyugtáig hátralévő órák"
       },
       "em_p1_average": {
-        "name": "P1 Average Power"
+        "name": "P1 átlagteljesítmény"
       },
       "em_status": {
-        "name": "EM Status"
+        "name": "EM állapot"
+      },
+      "realtime_subscription_status": {
+        "name": "Valós idejű előfizetés állapota",
+        "state": {
+          "active": "Aktív",
+          "inactive": "Inaktív",
+          "error": "Hiba"
+        }
+      },
+      "battmp": {
+        "name": "Akkumulátor hőmérséklet"
+      },
+      "batp": {
+        "name": "Akkumulátor teljesítmény (Raw)"
+      },
+      "totalent": {
+        "name": "Összes hálózati importenergia"
+      },
+      "totalept": {
+        "name": "Összes hálózati exportenergia"
+      },
+      "q": {
+        "name": "Meddő teljesítmény"
+      },
+      "micro_ac_power_total": {
+        "name": "Mikroinverterek összes AC teljesítménye"
+      },
+      "micro_daily_yield_total": {
+        "name": "Mikroinverterek napi összhozama"
+      },
+      "bat_charge_today": {
+        "name": "Akkumulátor töltés ma"
+      },
+      "bat_charge_week": {
+        "name": "Akkumulátor töltés ezen a héten"
+      },
+      "bat_charge_month": {
+        "name": "Akkumulátor töltés ebben a hónapban"
+      },
+      "bat_charge_year": {
+        "name": "Akkumulátor töltés ebben az évben"
+      },
+      "bat_discharge_today": {
+        "name": "Akkumulátor kisütés ma"
+      },
+      "bat_discharge_week": {
+        "name": "Akkumulátor kisütés ezen a héten"
+      },
+      "bat_discharge_month": {
+        "name": "Akkumulátor kisütés ebben a hónapban"
+      },
+      "bat_discharge_year": {
+        "name": "Akkumulátor kisütés ebben az évben"
+      },
+      "grid_import_today": {
+        "name": "Hálózati vételezés ma"
+      },
+      "grid_export_today": {
+        "name": "Hálózati betáplálás ma"
+      },
+      "home_load_today": {
+        "name": "Otthoni fogyasztás ma"
+      },
+      "invsts_hybrid": {
+        "name": "Inverter állapota",
+        "state": {
+          "0": "Inicializálás",
+          "1": "Készenlét",
+          "2": "DC oldali indítás",
+          "3": "Önteszt indítása",
+          "4": "Önteszt várakozás",
+          "5": "Inverter üzem",
+          "6": "Állandósult üzem"
+        }
+      },
+      "invsts_halo": {
+        "name": "Inverter állapota",
+        "state": {
+          "1": "Készenlét",
+          "3": "Önteszt",
+          "6": "Fut",
+          "7": "Leállítva"
+        }
+      },
+      "em_usable_surplus": {
+        "name": "Felhasználható többlet"
+      },
+      "em_electricity_price": {
+        "name": "Áramár"
+      },
+      "em_feed_in_price": {
+        "name": "Betáplálási ár"
+      },
+      "em_price_advice": {
+        "name": "Árjavaslat",
+        "state": {
+          "grid_charge": "Töltés a hálózatról",
+          "hold": "Akku megtartása",
+          "self_consume": "Akku használata",
+          "export": "Eladás a hálózatba"
+        }
+      },
+      "em_ai_plan": {
+        "name": "MI-terv",
+        "state": {
+          "waiting": "Várakozik",
+          "running": "Tervez",
+          "ok": "Terv kész",
+          "failed": "Sikertelen",
+          "invalid": "Elutasítva"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "MI akkumulátor-művelet",
+        "state": {
+          "charge": "Töltés",
+          "discharge": "Kisütés",
+          "hold": "Megtartás",
+          "self_consume": "Saját fogyasztás"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "MI fűtési művelet",
+        "state": {
+          "off": "Ki",
+          "eco": "Eco",
+          "normal": "Normál",
+          "preheat": "Előfűtés"
+        }
       }
     },
     "number": {
@@ -485,62 +936,125 @@
       "micro_power_limit": {
         "name": "Teljesítménykorlát"
       },
+      "feed_in_power_limit": {
+        "name": "Betáplálási teljesítménykorlát"
+      },
+      "vpp_min_soc": {
+        "name": "VPP SOC minimum"
+      },
+      "force_charge_start_soc": {
+        "name": "Kényszertöltés kezdő SOC"
+      },
+      "force_charge_stop_soc": {
+        "name": "Kényszertöltés befejező SOC"
+      },
+      "off_grid_min_soc": {
+        "name": "Hálózaton kívüli minimum SOC"
+      },
+      "self_use_soc": {
+        "name": "Saját fogyasztás tartalék SOC"
+      },
+      "discharge_min_soc": {
+        "name": "Kisütés minimum SOC"
+      },
+      "backup_soc": {
+        "name": "Tartalék energia tartalék SOC"
+      },
+      "forced_charge_soc": {
+        "name": "Kényszertöltés SOC"
+      },
+      "feed_in_soc": {
+        "name": "Betáplálási SOC küszöb"
+      },
+      "off_grid_soc": {
+        "name": "Hálózaton kívüli mód SOC küszöb"
+      },
+      "feed_in_power": {
+        "name": "Betáplálási teljesítménykorlát"
+      },
+      "max_charge_current": {
+        "name": "Max töltőáram"
+      },
+      "max_discharge_current": {
+        "name": "Max kisütési áram"
+      },
       "soc_min": {
-        "name": "SOC Minimum"
+        "name": "SOC minimum"
       },
       "soc_max": {
-        "name": "SOC Maximum"
+        "name": "SOC maximum"
       },
       "soc_min_hysteresis_pct": {
-        "name": "SOC Min Hysteresis"
+        "name": "SOC min hiszterézis"
       },
       "soc_max_hysteresis_pct": {
-        "name": "SOC Max Hysteresis"
+        "name": "SOC max hiszterézis"
       },
       "em_high_load_threshold": {
-        "name": "High Load Threshold"
+        "name": "Magas terhelés küszöb"
       },
       "em_max_charge_power": {
-        "name": "Max Charge Power"
+        "name": "Max töltési teljesítmény"
       },
       "em_max_discharge_power": {
-        "name": "Max Discharge Power"
+        "name": "Max kisütési teljesítmény"
       },
       "em_min_solar_for_charge": {
-        "name": "Min Solar for Charge"
+        "name": "Min napenergia töltéshez"
       },
       "em_mode_switch_cooldown": {
-        "name": "Mode Switch Cooldown"
+        "name": "Módváltás késleltetés"
       },
       "em_power_change_threshold": {
-        "name": "Power Change Threshold"
+        "name": "Teljesítményváltozás küszöb"
       },
       "em_power_adjust_cooldown": {
-        "name": "Power Adjust Cooldown"
+        "name": "Teljesítmény-beállítás késleltetés"
       },
       "em_night_buffer_pct": {
-        "name": "Night Buffer"
+        "name": "Éjszakai puffer"
       },
       "em_avg_night_consumption": {
-        "name": "Avg Night Consumption"
+        "name": "Átl. éjszakai fogyasztás"
       },
       "em_charge_margin": {
-        "name": "Charge Margin"
+        "name": "Töltési margó"
       },
       "em_charge_entry_threshold": {
-        "name": "Charge Entry Threshold"
+        "name": "Töltés kezdési küszöb"
       },
       "em_charge_reentry_delay": {
-        "name": "Charge Re-entry Delay"
+        "name": "Töltés újraindítási késleltetés"
       },
       "em_bottomout_cooldown": {
-        "name": "Bottom-out Cooldown"
+        "name": "Mélypont késleltetés"
       },
       "em_max_grid_export": {
-        "name": "Max Grid Export"
+        "name": "Max hálózati export"
       },
       "em_p1_smoothing_period": {
-        "name": "P1 Smoothing Period"
+        "name": "P1 simítási időszak"
+      },
+      "em_surplus_on_threshold": {
+        "name": "Többlet bekapcsolási küszöb"
+      },
+      "em_surplus_off_threshold": {
+        "name": "Többlet kikapcsolási küszöb"
+      },
+      "em_surplus_on_delay": {
+        "name": "Többlet bekapcsolási késleltetés"
+      },
+      "em_surplus_off_delay": {
+        "name": "Többlet kikapcsolási késleltetés"
+      },
+      "em_surplus_battery_reserve": {
+        "name": "Többlet akkumulátor-tartalék"
+      },
+      "em_ai_comfort": {
+        "name": "Komfort vagy költség"
+      },
+      "em_ai_target_temperature": {
+        "name": "Cél belső hőmérséklet"
       }
     },
     "switch": {
@@ -550,20 +1064,35 @@
       "micro_power": {
         "name": "Tápellátás"
       },
+      "micro_ess_power": {
+        "name": "Tápellátás"
+      },
+      "anti_starvation": {
+        "name": "Mélykisütés elleni védelem"
+      },
       "em_grid_charge_allowed": {
-        "name": "Grid Charge Allowed"
+        "name": "Hálózati Töltés Engedélyezve"
       },
       "em_enabled": {
-        "name": "Energy Manager"
+        "name": "Energiakezelő"
       },
       "em_high_load_battery_assist": {
-        "name": "High Load Battery Assist"
+        "name": "Akkumulátor Segítség Magas Terhelésnél"
       },
       "em_night_mode": {
-        "name": "Night Mode"
+        "name": "Éjszakai Mód"
       },
       "em_export_limiting": {
-        "name": "Export Limiting"
+        "name": "Export Korlátozás"
+      },
+      "dispatch": {
+        "name": "Akkumulátor-vezérlés"
+      },
+      "em_ai_follow_plan": {
+        "name": "MI-terv követése"
+      },
+      "em_ai_steer_heating": {
+        "name": "Az MI vezérli a fűtést"
       }
     },
     "button": {
@@ -582,6 +1111,15 @@
       "mode_self_consume": {
         "name": "Mód: Önfogyasztás"
       },
+      "work_mode_self_use": {
+        "name": "Üzemmód: Önfogyasztás"
+      },
+      "work_mode_grid_backup": {
+        "name": "Üzemmód: Hálózati tartalék"
+      },
+      "work_mode_tou": {
+        "name": "Üzemmód: Időszakos tarifa (TOU)"
+      },
       "peak_shaving_close": {
         "name": "Csúcskisímítás: Kikapcsolás"
       },
@@ -597,9 +1135,95 @@
       "peak_shaving_hold": {
         "name": "Csúcskisímítás: Tartás"
       },
+      "power_on": {
+        "name": "Bekapcsolás"
+      },
+      "power_off": {
+        "name": "Kikapcsolás"
+      },
+      "restart": {
+        "name": "Újraindítás"
+      },
       "clear_alarms": {
         "name": "Aktív riasztások törlése"
+      },
+      "renew_realtime_subscription": {
+        "name": "Push-előfizetések megújítása"
+      },
+      "refresh_settings": {
+        "name": "Beállítások frissítése"
+      },
+      "em_ai_replan": {
+        "name": "Újratervezés most"
       }
+    }
+  },
+  "selector": {
+    "battery_mode": {
+      "options": {
+        "idle": "Tétlen",
+        "charge": "Töltés",
+        "discharge": "Kisütés",
+        "self_consume": "Önfogyasztás"
+      }
+    }
+  },
+  "services": {
+    "cancel_subscription": {
+      "name": "Előfizetés törlése",
+      "description": "Aktív vagy elárvult push/riasztás előfizetés manuális törlése a HYXI Cloud szerveren.",
+      "fields": {
+        "subscribe_code": {
+          "name": "Előfizetés kódja",
+          "description": "A 32 karakteres előfizetési kód. A Subscription Status érzékelő „subscriptions” attribútuma felsorolja az összes előfizetést, amelyet a HYXI az API-kulcsaidhoz nyilvántart, a kódjukkal és a visszahívási URL-jükkel együtt."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "The HYXI Cloud entry whose API keys created the subscription. When omitted, the entry whose subscription list holds the code is used, or the only HYXI Cloud entry."
+        }
+      }
+    },
+    "set_battery_mode": {
+      "name": "Akkumulátor mód beállítása",
+      "description": "Akkumulátor üzemmód parancsot küld egy HYXI inverternek. Szükséges hozzá, hogy az „Eszközvezérlés és -védelem” engedélyezve legyen az adott bejegyzéshez, és elutasításra kerül, amíg az Energiakezelő vezérli a cél invertert, hacsak nincs beállítva a Kényszerítés.",
+      "fields": {
+        "mode": {
+          "name": "Mód",
+          "description": "Az akkumulátor üzemmódja, amelyre váltani kell."
+        },
+        "power": {
+          "name": "Teljesítmény",
+          "description": "Töltési vagy kisütési teljesítmény wattban. Tétlen és önfogyasztás esetén figyelmen kívül hagyva. Ha nincs megadva, az inverter Töltési/kisütési teljesítmény száma kerül felhasználásra, vagy 100 W, ha az soha nem lett beállítva."
+        },
+        "force": {
+          "name": "Kényszerítés",
+          "description": "Elküldi a parancsot akkor is, amikor az Energiakezelő vezérli ezt az invertert. Az Energiakezelő a következő döntésénél ismét felülírja."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_loaded": {
+      "message": "The chosen entry is not a loaded HYXI Cloud entry."
+    },
+    "entry_is_modbus": {
+      "message": "The chosen entry is a Modbus entry; subscriptions belong to HYXI Cloud entries."
+    },
+    "entry_unknown_for_code": {
+      "message": "No HYXI Cloud entry is known to hold this subscription code. Choose the entry whose API keys created it."
+    },
+    "no_cloud_entry": {
+      "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    }
+  },
+  "issues": {
+    "cloud_battery_control": {
+      "title": "Battery control isn't available over the HYXI Cloud",
+      "description": "HYXI's cloud doesn't accept battery control commands sent with your own API keys, so the battery controls, battery protection and the Energy Manager are no longer offered for {entry}, and the options that turned them on have been switched off where nothing else uses them.\n\nTo control your battery, add a local Modbus (RS485) entry for the inverter. Microinverter power control stays available over the cloud."
+    },
+    "em_stale_data": {
+      "title": "Energy Manager paused: no fresh data",
+      "description": "The Energy Manager for {entry} hasn't received fresh data from the inverter for a while, so it has stopped making decisions and leaves the battery in its last mode rather than act on old readings.\n\nIt resumes on its own once data arrives again. If this persists, check the inverter's connection (the Modbus link, or HYXI's cloud)."
     }
   }
 }

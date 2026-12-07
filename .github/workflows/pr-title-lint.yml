@@ -1,0 +1,31 @@
+name: PR Title Lint
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: none
+
+jobs:
+  lint-title:
+    # pre-commit.ci's autoupdate title isn't conventional-commit and isn't ours to change.
+    # Check the PR author, not github.actor — a later event (e.g. Sourcery editing the
+    # PR description) fires with a different actor and would otherwise slip past this guard.
+    if: github.event.pull_request.user.login != 'pre-commit-ci[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+
+      - name: Validate PR title follows Conventional Commits
+        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

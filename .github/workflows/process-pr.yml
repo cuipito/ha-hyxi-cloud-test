@@ -20,17 +20,18 @@ jobs:
       statuses: write      # To create the Green Check/Red X on the commit
       issues: write        # To comment on the PR if labels are missing
       actions: read        # Required to download artifacts from the 'workflow_run' source
+      contents: read       # To read manifest.json at base/head via getContent
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           allowed-endpoints: >
             api.github.com:443
             github.com:443
       - name: Download PR Metadata
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pr-metadata
           path: pr-metadata
@@ -46,7 +47,7 @@ jobs:
           echo "PR_SHA=$PR_SHA" >> "$GITHUB_ENV"
 
       - name: Apply Labels
-        uses: actions/labeler@f27b608878404679385c85cfa523b85ccb86e213 # v6.1.0
+        uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
         with:
           repo-token: "${{ secrets.GITHUB_TOKEN }}"
           configuration-path: "pr-metadata/labeler.yml"
@@ -60,35 +61,201 @@ jobs:
             const prNumber = parseInt(process.env.PR_NUMBER, 10);
             const prSha = process.env.PR_SHA;
 
-            // Fetch the newly applied labels
-            const { data: pullRequest } = await github.rest.pulls.get({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              pull_number: prNumber,
-            });
-
-            const labels = pullRequest.labels;
-            const hasLabels = labels.length > 0;
-
-            // 1. Update the PR's visual status check (Green Check or Red X)
-            await github.rest.repos.createCommitStatus({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              sha: prSha,
-              state: hasLabels ? 'success' : 'error',
-              context: 'Label Enforcement',
-              description: hasLabels ? `Found ${labels.length} label(s)` : 'No labels found. Please add one.',
-            });
-
-            // 2. Add a helpful comment if it failed
-            if (!hasLabels) {
-              await github.rest.issues.createComment({
+            // Wrapped so any API call failing here (fetch, addLabels,
+            // createCommitStatus itself) still leaves a status posted --
+            // otherwise the job just stops and "Label Enforcement" is left
+            // pending forever instead of failing visibly.
+            try {
+              // Fetch the labels Apply Labels just set
+              const { data: pullRequest } = await github.rest.pulls.get({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                issue_number: prNumber,
-                body: "❌ **Label Check Failed:** I couldn't automatically label this PR, and no manual labels were added. Please add a label (e.g., `bugfix`, `new-feature`) so the Release Drafter can categorize it!"
+                pull_number: prNumber,
               });
-              core.setFailed("No labels found.");
-            } else {
-              console.log(`✅ PR is labeled with: ${labels.map(l => l.name).join(", ")}`);
+
+              let labels = pullRequest.labels;
+
+              // new-feature/bugfix/refactor/breaking-change/performance/
+              // build/revert can't be file-path-matched (a path can't signal
+              // fix-vs-feature intent) and actions/labeler v7 dropped title
+              // matching entirely (see labeler.yml's note), so this
+              // replicates it here instead -- parsing the PR title's
+              // Conventional Commits type and "!" breaking marker.
+              // pr-title-lint.yml already enforces this format via CI on
+              // every PR except pre-commit.ci's, so it's a more reliable
+              // signal than the branch-name convention this used to run on:
+              // a malformed title fails that check visibly, instead of a
+              // mismatched branch name just silently mislabeling with
+              // nothing to catch it.
+              //
+              // Add-only, unlike "runtime-deps" below -- deliberately not
+              // symmetric. These seven are subjective judgment calls, not a
+              // re-checkable fact: a maintainer might correctly decide a
+              // "fix:"-titled PR is actually a breaking change and label it
+              // by hand without retitling. Stripping labels this mechanism
+              // didn't add itself would silently undo that the next time
+              // anything re-triggers this workflow, so it only ever adds
+              // what the title implies and leaves everything else alone --
+              // matching every other label in this repo (sync-labels: false
+              // on the Apply Labels step has the same "never strip" intent).
+              //
+              // A Map, not a plain object: a title type that collides with
+              // an Object.prototype property name (e.g. "constructor:")
+              // would otherwise resolve through the prototype chain to a
+              // built-in function instead of undefined.
+              const TITLE_TYPE_LABELS = new Map([
+                ["feat", "new-feature"],
+                ["fix", "bugfix"],
+                ["refactor", "refactor"],
+                ["perf", "performance"],
+                ["build", "build"],
+                ["revert", "revert"],
+              ]);
+
+              const titleMatch = pullRequest.title.match(/^(\w+)(?:\([^)]*\))?(!)?:\s/);
+              if (titleMatch) {
+                const [, type, breaking] = titleMatch;
+                const desired = new Set();
+                if (TITLE_TYPE_LABELS.has(type)) desired.add(TITLE_TYPE_LABELS.get(type));
+                if (breaking) desired.add("breaking-change");
+
+                const toAdd = [...desired].filter(
+                  (name) => !labels.some((l) => l.name === name)
+                );
+                if (toAdd.length > 0) {
+                  const { data: updatedLabels } = await github.rest.issues.addLabels({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: prNumber,
+                    labels: toAdd,
+                  });
+                  labels = updatedLabels;
+                }
+              }
+
+              // "Does this PR change a real, shipped dependency" isn't path-
+              // or author-matchable: pyproject.toml touches on every version
+              // bump too (manifest.json's version is the source of truth,
+              // synced into pyproject.toml by scripts/sync_versions.py), and
+              // dependabot/pre-commit.ci both produce PRs that may or may not
+              // actually touch a runtime dependency. What's unambiguous is
+              // manifest.json's requirements array -- sync_versions.py only
+              // rewrites it when a *runtime* dependency in pyproject.toml
+              // changed, never for a version-only bump or a test/dev-only
+              // dependency (those live in [project.optional-dependencies],
+              // which isn't mirrored there). So: fetch that array at the
+              // PR's base and head, and apply a dedicated "runtime-deps"
+              // label only if it actually differs. Author-agnostic --
+              // applies the same to dependabot, pre-commit.ci, and manual
+              // edits.
+              //
+              // Deliberately a separate label from dependabot's own native
+              // "dependencies" (left untouched -- it's an accurate
+              // description of what dependabot did, just not a precise
+              // enough one for the changelog to filter on) rather than
+              // repurposing it: this label's lifecycle is fully owned by
+              // this check, so both directions (add and remove below) are
+              // unambiguous -- there's no risk of stripping a label some
+              // other tool or a human applied for a different reason.
+              const MANIFEST_PATH = "custom_components/hyxi_cloud_dev/manifest.json";
+
+              async function getRequirements(ref) {
+                try {
+                  const { data } = await github.rest.repos.getContent({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    path: MANIFEST_PATH,
+                    ref,
+                  });
+                  const content = Buffer.from(data.content, "base64").toString("utf-8");
+                  return JSON.parse(content).requirements ?? [];
+                } catch (error) {
+                  core.warning(`Could not read ${MANIFEST_PATH} at ${ref}: ${error.message}`);
+                  return null;
+                }
+              }
+
+              const [baseRequirements, headRequirements] = await Promise.all([
+                getRequirements(pullRequest.base.sha),
+                getRequirements(pullRequest.head.sha),
+              ]);
+
+              // Only compare when both reads succeeded -- if either fetch
+              // failed (API hiccup, or the file genuinely doesn't exist on
+              // one side), skip silently rather than risk a false label
+              // either way.
+              if (baseRequirements !== null && headRequirements !== null) {
+                // Sorted, not positional: pip (and Home Assistant, which just
+                // hands this array to pip) doesn't care about requirements
+                // order, so a pure reorder in pyproject.toml -- which
+                // sync_versions.py's own order-sensitive `!=` check would
+                // still rewrite manifest.json for -- shouldn't count as a
+                // real dependency change here.
+                const requirementsChanged =
+                  JSON.stringify([...baseRequirements].sort()) !==
+                  JSON.stringify([...headRequirements].sort());
+                const hasRuntimeDepsLabel = labels.some((l) => l.name === "runtime-deps");
+
+                if (requirementsChanged && !hasRuntimeDepsLabel) {
+                  const { data: updatedLabels } = await github.rest.issues.addLabels({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: prNumber,
+                    labels: ["runtime-deps"],
+                  });
+                  labels = updatedLabels;
+                } else if (!requirementsChanged && hasRuntimeDepsLabel) {
+                  // Requirements no longer differ from base (e.g. a
+                  // follow-up commit reverted the dependency bump this
+                  // label was added for) -- drop it so release-drafter
+                  // doesn't categorize the PR under "Dependency Updates"
+                  // for something it no longer does. Safe to remove
+                  // unconditionally (unlike dependabot's native
+                  // "dependencies") since this workflow is the only thing
+                  // that ever applies "runtime-deps" in the first place.
+                  const { data: updatedLabels } = await github.rest.issues.removeLabel({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: prNumber,
+                    name: "runtime-deps",
+                  });
+                  labels = updatedLabels;
+                }
+              }
+
+              const hasLabels = labels.length > 0;
+
+              // 1. Update the PR's visual status check (Green Check or Red X)
+              await github.rest.repos.createCommitStatus({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                sha: prSha,
+                state: hasLabels ? 'success' : 'error',
+                context: 'Label Enforcement',
+                description: hasLabels ? `Found ${labels.length} label(s)` : 'No labels found. Please add one.',
+              });
+
+              // 2. Add a helpful comment if it failed
+              if (!hasLabels) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: prNumber,
+                  body: "❌ **Label Check Failed:** I couldn't automatically label this PR, and no manual labels were added. Please add a label (e.g., `bugfix`, `new-feature`) so the Release Drafter can categorize it!"
+                });
+                core.setFailed("No labels found.");
+              } else {
+                console.log(`✅ PR is labeled with: ${labels.map(l => l.name).join(", ")}`);
+              }
+            } catch (error) {
+              core.warning(`Label verification failed: ${error.message}`);
+              await github.rest.repos.createCommitStatus({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                sha: prSha,
+                state: 'error',
+                context: 'Label Enforcement',
+                description: 'Label check errored -- see workflow run logs.',
+              });
+              core.setFailed(`Label verification failed: ${error.message}`);
             }

@@ -2,75 +2,279 @@
   "config": {
     "step": {
       "user": {
-        "title": "HYXI Cloudに接続",
-        "description": "**開発者API資格情報 (AK/SK)**を入力してください。これらは[HYXIPOWER開発者プラットフォーム]({link})で作成できます。\n\n**注意:** 別途開発者アカウントが必要です。開発者用メールアドレスがアプリ用メールアドレスと異なる場合は、まずアプリから開発者用メールアドレスに**発電所を共有**する必要があります。",
+        "title": "Home AssistantはどのようにHYXIシステムに接続すべきですか？",
+        "description": "**HYXI Cloud**はどこでも動作し、アカウント内のすべてのデバイスをカバーしますが、HYXIのサーバーとインターネット接続に依存します。\n\n**ローカルModbus**はRS485経由で1台のインバーターと直接通信します。配線とアダプターが必要ですが、はるかに高速にポーリングし、インターネットがなくても動作し続け、クラウドAPIが拒否するデバイスも制御できます。",
         "data": {
-          "access_key": "アクセスキー (AK)",
-          "secret_key": "シークレットキー (SK)"
+          "transport": "接続方法"
         }
       },
       "reauth_confirm": {
         "title": "HYXI Cloudの再認証",
-        "description": "アクセスキーまたはシークレットキーが無効です。ソーラー監視を再開するには、新しい資格情報を入力してください。これらは[HYXIPOWER開発者プラットフォーム]({link})で見つけることができます。",
+        "description": "アクセスキーまたはシークレットキーが無効です。ソーラー監視を再開するには、新しい資格情報を入力してください。これらは[HYXIPOWER開発者プラットフォーム]({link})で見つけることができます。 アカウントが別のサーバーリージョンに移動された場合は、以下で修正できます。",
         "data": {
           "access_key": "アクセスキー (AK)",
-          "secret_key": "シークレットキー (SK)"
+          "secret_key": "シークレットキー (SK)",
+          "region": "サーバーリージョン"
+        }
+      },
+      "cloud": {
+        "title": "HYXI Cloudに接続",
+        "description": "**開発者API資格情報 (AK/SK)**を入力してください。これらは[HYXIPOWER開発者プラットフォーム]({link})で作成できます。\n\n**注意:** 別途開発者アカウントが必要です。開発者用メールアドレスがアプリ用メールアドレスと異なる場合は、まずアプリから開発者用メールアドレスに**発電所を共有**する必要があります。",
+        "data": {
+          "access_key": "アクセスキー (AK)",
+          "secret_key": "シークレットキー (SK)",
+          "region": "サーバーリージョン",
+          "enable_realtime_push": "リアルタイムWebhookプッシュを有効にする"
+        },
+        "data_description": {
+          "enable_realtime_push": "オンにすると、HYXI がリアルタイムデータとアラームを発生時に Home Assistant へ送信します。そのためには HYXI のクラウドから到達できる公開 HTTPS URL が必要です。次のページでどれを使うかを指定します。既定ではオフです。送信間隔は後からオプションで設定できます。"
+        }
+      },
+      "cloud_push": {
+        "title": "プッシュのコールバック URL",
+        "description": "HYXI のクラウドは Home Assistant の公開 HTTPS アドレスへプッシュデータを送信します。空欄のままにすると Home Assistant Cloud または Home Assistant の外部 URL（設定 → システム → ネットワーク）を使います。独自の URL を入力することもできます。",
+        "data": {
+          "realtime_push_url": "カスタムコールバックURL (オプション, 動的デフォルト)"
+        },
+        "data_description": {
+          "realtime_push_url": "任意。Home Assistant Cloud や Home Assistant の外部 URL 以外を使う場合に、HYXI のクラウドがプッシュデータを送る公開 HTTPS アドレスです。ベース URL のみを入力してください。Webhook のパスは自動で追加されます。"
+        }
+      },
+      "modbus": {
+        "title": "RS485バスはどのように接続されていますか？",
+        "description": "Home AssistantがインバーターのRS485端子にどのように接続するかを選択してください。\n\n**Modbus TCPゲートウェイ**はインバーターの近くに設置され、ネットワーク経由でアクセスします。**シリアルポート**は、Home Assistantを実行しているマシンに接続されたUSB-RS485アダプターです。",
+        "data": {
+          "modbus_type": "接続タイプ"
+        }
+      },
+      "modbus_tcp": {
+        "title": "Modbus TCPゲートウェイ",
+        "description": "RS485-Ethernetゲートウェイのアドレスを入力してください。\n\n**スレーブアドレス**はインバーターのModbus IDで、変更していなければ1です。複数のデバイスがバスを共有している場合、それぞれに固有のアドレスが必要です。",
+        "data": {
+          "modbus_host": "ゲートウェイのホストまたはIPアドレス",
+          "modbus_port": "ポート",
+          "modbus_unit": "スレーブアドレス"
+        }
+      },
+      "modbus_serial": {
+        "title": "シリアルポート",
+        "description": "USB-RS485アダプターのシリアルデバイスを入力してください（例：`/dev/ttyUSB0`）。\n\nインバーター側で変更していなければ、工場出荷時のボーレートのままにしてください。**スレーブアドレス**はインバーターのModbus IDで、デフォルトは1です。",
+        "data": {
+          "modbus_device": "シリアルデバイス",
+          "modbus_baudrate": "ボーレート",
+          "modbus_unit": "スレーブアドレス"
+        }
+      },
+      "reconfigure": {
+        "title": "RS485バスはどのように接続されていますか？",
+        "description": "ネットワークゲートウェイとUSBアダプターを切り替えた場合は接続タイプを変更し、そうでなければ現在の設定のまま続行してください。",
+        "data": {
+          "modbus_type": "接続タイプ"
+        }
+      },
+      "reconfigure_tcp": {
+        "title": "Modbus TCPゲートウェイ",
+        "description": "RS485-Ethernetゲートウェイの詳細を更新してください。保存前に接続が再テストされ、デバイスが再識別されます。",
+        "data": {
+          "modbus_host": "ゲートウェイのホストまたはIPアドレス",
+          "modbus_port": "ポート",
+          "modbus_unit": "スレーブアドレス"
+        }
+      },
+      "reconfigure_serial": {
+        "title": "シリアルポート",
+        "description": "USB-RS485アダプターの詳細を更新してください。保存前に接続が再テストされ、デバイスが再識別されます。",
+        "data": {
+          "modbus_device": "シリアルデバイス",
+          "modbus_baudrate": "ボーレート",
+          "modbus_unit": "スレーブアドレス"
         }
       }
     },
     "error": {
       "cannot_connect": "HYXIサーバーへの接続に失敗しました",
       "invalid_auth": "アクセスキーまたはシークレットキーが無効です",
+      "vpp_keys": "これらはVPP認可のAPIキーです。この統合にはユーザー認可または発電所認可のキーが必要です。open.hyxicloud.com のご自身の開発者アカウントで作成してください。",
       "unknown": "予期しないエラーが発生しました",
-      "no_devices": "プラントまたはデバイスが見つかりません。開発者用メールアドレスがアプリ用メールアドレスと異なる場合は、まずアプリから開発者用メールアドレスにプラントを共有する必要があります。"
+      "no_devices": "プラントまたはデバイスが見つかりません。開発者用メールアドレスがアプリ用メールアドレスと異なる場合は、まずアプリから開発者用メールアドレスにプラントを共有する必要があります。",
+      "no_device": "バス上で応答がありませんでした。配線、スレーブアドレス、ボーレートを確認してください。",
+      "gateway_unreachable": "ゲートウェイへの接続に失敗しました。ホストとポート、電源が入っていること、ネットワーク上で到達可能であることを確認してください。",
+      "modbus_unavailable": "Modbusサポートがインストールされていません。Home Assistantを再起動してもう一度お試しください。",
+      "unidentified_family": "デバイスから応答がありましたが、対応するHALOまたはハイブリッドインバーターであることを確認できませんでした。スレーブアドレス、または対応モデルかどうかを確認してください。",
+      "no_public_url": "プッシュには、HYXI のクラウドから到達できる公開 HTTPS URL が必要です。Home Assistant Cloud または外部 HTTPS URL を設定するか（設定 → システム → ネットワーク）、https:// で始まるカスタム URL を入力してください。"
     },
     "abort": {
       "already_configured": "このHYXIアカウントは既に設定されています。",
-      "reauth_successful": "再認証に成功しました"
+      "reauth_successful": "再認証に成功しました",
+      "reconfigure_successful": "Modbus接続が正常に更新されました。"
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "HYXIシステム設定",
-        "description": "統合がHYXI Cloudと通信する方法を調整します。\n\n---",
+        "description": "統合がHYXIと通信する方法を調整します。",
         "data": {
           "update_interval": "ポーリング間隔 (1-60分, デフォルト: 5)",
+          "update_interval_modbus": "ポーリング間隔 (1-60秒, デフォルト: 15)",
           "back_discovery": "アラーム経由の検出を有効にする (高度)",
           "enable_battery_control": "デバイス制御と保護を有効にする",
-          "enable_energy_manager": "Enable Energy Manager Standalone (Beta)",
-          "rt_enabled": "Enable Real-Time Push (Beta)"
-        }
-      },
-      "real_time_push": {
-        "title": "Real-Time Push",
-        "description": "Configure webhook-based real-time data delivery from the HYXI Cloud. Requires a publicly accessible URL.",
-        "data": {
-          "rt_url_mode": "URL Mode",
-          "rt_external_url": "External URL (for Manual mode)",
-          "rt_push_rate_ms": "Push Interval (ms)"
+          "enable_energy_manager": "エネルギーマネージャー スタンドアロンを有効にする (ベータ)",
+          "enable_realtime_push": "リアルタイムWebhookプッシュを有効にする",
+          "realtime_push_rate": "プッシュ更新頻度 (ミリ秒, 範囲: 5000-3600000)",
+          "realtime_push_url": "カスタムコールバックURL (オプション, 動的デフォルト)"
+        },
+        "data_description": {
+          "enable_battery_control": "インバーターがすでに電力会社によって管理されている場合、または仮想発電所（VPP）プログラムに登録されている場合は、慎重に有効にしてください。電力会社が制御している間にコマンドを送信すると、そのディスパッチスケジュールと競合する可能性があります。"
         }
       },
       "energy_manager": {
-        "title": "Energy Manager",
-        "description": "Configure the Energy Manager to optimize battery usage based on solar production, grid meter, and forecast data.",
+        "title": "エネルギーマネージャー",
+        "description": "太陽光発電量、系統メーター、予測データに基づいてバッテリー使用を最適化するようにエネルギーマネージャーを設定します。HALO などの AC 結合バッテリーには独自の太陽光入力がありません。下でソーラーインバーターの電力センサーを追加しないと、エネルギーマネージャーは太陽光で充電できません。バッテリーが容量を報告しない場合（AC結合のHALOなど）、下の「バッテリー容量を上書き」を有効にしてください。",
         "data": {
-          "em_p1_entity": "P1 Smart Meter (power sensor)",
-          "em_forecast_entity": "Solar Forecast Remaining Today (optional)",
-          "em_forecast_power_entity": "Solar Forecast Current Power (optional)",
-          "em_inverter_sn": "Inverter to Control",
-          "em_battery_capacity_override": "Override Battery Capacity",
-          "em_battery_capacity_wh": "Battery Capacity (Wh)",
-          "em_loop_interval": "Decision Loop Interval (seconds)",
-          "em_dry_run": "Dry-Run Mode (no API calls)"
+          "em_p1_entity": "P1スマートメーター (電力センサー)",
+          "em_extra_pv_entities": "ソーラーインバーターの電力（このデバイス以外）",
+          "em_big_load_entities": "大型負荷の電力（EV充電器、ヒートポンプ）",
+          "em_forecast_entity": "本日の残り太陽光予測 (オプション)",
+          "em_inverter_sn": "制御対象のインバーター",
+          "em_battery_capacity_override": "バッテリー容量を上書き",
+          "em_battery_capacity_wh": "バッテリー容量 (Wh)",
+          "em_loop_interval": "判定ループ間隔 (秒)",
+          "em_dry_run": "ドライラン モード (API呼び出しなし)",
+          "em_tariff_supplier": "電力会社（変動料金）",
+          "em_ai_enabled": "AI エネルギープランナー（任意）"
+        },
+        "data_description": {
+          "em_extra_pv_entities": "このデバイスが計測していないソーラーインバーター（SolarEdge など）の電力センサー。エネルギーマネージャーが太陽光でバッテリーを充電するかどうかを判断する際、その出力がこのデバイス自身の PV に加算されます。数秒ごとに更新されるセンサーを使用してください。",
+          "em_big_load_entities": "EV充電器やヒートポンプなど大型負荷の電力センサー。エネルギーマネージャーはこれらにバッテリーを放電しません。いずれかが稼働中で太陽光で賄えない間、バッテリーは家のその他の負荷だけを賄い、高負荷バッテリーアシストもこれらを除外します。数秒ごとに更新されるセンサーを使用してください。",
+          "em_tariff_supplier": "Energy Manager が変動電気料金を読み取れるように電力会社を選択してください。固定料金の契約では \"No dynamic prices\" のままにします。",
+          "em_ai_enabled": "AI モデルが料金、太陽光予測、気温をもとにバッテリー、ヒートポンプ、大型負荷を計画します。データは次に選ぶモデルに送られます。"
+        }
+      },
+      "em_tariff_source": {
+        "title": "{supplier} の料金ソース",
+        "description": "Energy Manager は {supplier} の料金をどこから読み取りますか？次の統合が料金を公開しています:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "インストール済み統合の料金センサー（推奨）",
+          "em_tariff_enever": "Enever 料金フィード（無料の Enever トークン）",
+          "em_tariff_day_ahead": "EnergyZero の前日市場価格（キー不要）＋自分のコスト",
+          "em_tariff_entsoe": "ENTSO-E の前日市場価格（セキュリティトークン）＋自分のコスト"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "料金センサー",
+        "description": "⚠️ まず統合をインストールして設定し、その後ここで現在の電気料金センサーを選択してください。{supplier} の場合:\n{integrations}\n\nEnergy Manager はセンサーの属性から料金一覧を読み取るか、統合に料金アクションがあればそこから取得します。",
+        "data": {
+          "em_tariff_price_entity": "電気料金センサー"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever 料金フィード",
+        "description": "Enever は {supplier} と他の多くのオランダの電力会社の総額料金を公開しています。enever.nl（Prijzenfeeds）で無料トークンを申請してください。無料トークンは月 250 リクエストまでで、Energy Manager は 1 日に約 3 回使います。",
+        "data": {
+          "em_tariff_api_key": "API トークン"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E 前日価格",
+        "description": "欧州の任意の入札ゾーンの前日価格です。transparency.entsoe.eu に登録し、API アクセスを申請してセキュリティトークンを取得してください。電力会社のコストは次のページで入力します。",
+        "data": {
+          "em_tariff_api_key": "セキュリティトークン",
+          "em_tariff_area": "入札ゾーン（EIC コード）"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "料金とバッテリー取引",
+        "description": "料金 = (ソース価格 + 上乗せ + エネルギー税) × (1 + 付加価値税) です。電力会社の統合や Enever のようにソースが総額料金を提供する場合は 0 のままにします。売電価格は、売電価格センサーを選ばない限り、ソース価格に売電調整を加えた値です。",
+        "data": {
+          "em_tariff_markup": "電力会社の上乗せ",
+          "em_tariff_energy_tax": "エネルギー税",
+          "em_tariff_vat_pct": "付加価値税",
+          "em_tariff_feed_in_adjust": "売電調整",
+          "em_tariff_feed_in_entity": "売電価格センサー（任意）",
+          "em_tariff_efficiency_pct": "バッテリーの往復効率",
+          "em_tariff_wear_cost": "バッテリー劣化コスト",
+          "em_tariff_grid_charge": "安い時間帯の系統からの充電を許可",
+          "em_tariff_export": "バッテリー電力の系統への売電を許可"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "既定ではオフ。オンにすると、損失と劣化を取り戻せる高い時間帯が後に続く場合、料金アドバイスは最も安い時間帯に系統からバッテリーを充電できます。",
+          "em_tariff_export": "既定ではオフ。オンにすると、売電価格がその電力を充電し直すコストを上回るとき、料金アドバイスはバッテリー電力を売電できます。"
+        }
+      },
+      "em_ai_backend": {
+        "title": "AI モデル",
+        "description": "Energy Manager はどの方法でモデルに接続しますか？ AI タスクは Home Assistant に設定された AI 統合（OpenAI、Google Gemini、Anthropic Claude、Ollama など）を使います。ローカルの llama.cpp、LM Studio、vLLM サーバーには OpenAI 互換エンドポイントを使います。",
+        "menu_options": {
+          "em_ai_ai_task": "Home Assistant の AI 統合の AI タスク（推奨）",
+          "em_ai_openai": "OpenAI 互換エンドポイント（llama.cpp、LM Studio、vLLM など）"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "AI タスク",
+        "description": "AI タスクエンティティを選ぶか、空欄にして 設定 > システム > AI の既定を使います。",
+        "data": {
+          "em_ai_task_entity": "AI タスクエンティティ（任意）"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI 互換エンドポイント",
+        "description": "サーバーのベース URL。例: llama.cpp なら http://192.168.1.10:8080/v1、Ollama なら http://192.168.1.10:11434/v1。",
+        "data": {
+          "em_ai_url": "ベース URL",
+          "em_ai_model": "モデル",
+          "em_ai_api_key": "API キー（任意）"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "プランナーのデータ",
+        "description": "計画の頻度と期間、計画で考慮するもの。料金は先に設定した動的料金から取得します。",
+        "data": {
+          "em_ai_interval_min": "計画の間隔",
+          "em_ai_horizon_h": "計画期間",
+          "em_ai_solar_forecast_entity": "太陽光予測センサー（任意）",
+          "em_ai_weather_entity": "天気予報（任意）",
+          "em_ai_outdoor_temp_entity": "外気温センサー（任意）",
+          "em_ai_load_entities": "大型負荷（任意）",
+          "em_ai_import_limit_w": "充電中の系統受電上限（任意）",
+          "em_ai_notes": "AI へのメモ（任意）"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "Solcast の今日の予測のように、属性に時間ごとの予測を持つセンサー。",
+          "em_ai_load_entities": "EV 充電器、乾燥機、オーブンなどの負荷のセンサーまたはスイッチ。計画が運転時間を提案します。",
+          "em_ai_import_limit_w": "系統からの充電はこの受電量未満に抑えます（例: 主ブレーカー）。空欄: 充電電力のみで制限。",
+          "em_ai_notes": "モデルが知っておくべきこと。例: 車は 07:00 までに充電が必要。"
+        }
+      },
+      "em_ai_heating": {
+        "title": "ヒートポンプ",
+        "description": "ヒートポンプで家を暖房する場合のみ。それ以外はサーモスタットを空欄にします。",
+        "data": {
+          "em_ai_climate_entity": "ヒートポンプのサーモスタット（任意）",
+          "em_ai_indoor_temp_entity": "室温センサー（任意）",
+          "em_ai_heat_pump_power_entity": "ヒートポンプ電力センサー（任意）",
+          "em_ai_heat_pump_cop_entity": "ヒートポンプ COP センサー（任意）",
+          "em_ai_heat_pump_rated_w": "ヒートポンプ定格電力（任意）",
+          "em_ai_preheat_offset": "予熱幅",
+          "em_ai_min_temp": "最低室温"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "計画が目標より上に予熱できる幅、およびエコ時間に下げられる幅。",
+          "em_ai_min_temp": "家はこれより冷えません。快適度 10 では目標を維持します。"
         }
       }
+    },
+    "error": {
+      "no_public_url": "プッシュには、HYXI のクラウドから到達できる公開 HTTPS URL が必要です。Home Assistant Cloud または外部 HTTPS URL を設定するか（設定 → システム → ネットワーク）、https:// で始まるカスタム URL を入力してください。",
+      "price_entity_missing": "そのセンサーは存在しません。まず料金統合をインストールして設定し、そのセンサーを選択してください。",
+      "api_key_required": "トークンを入力してください。",
+      "invalid_url": "http:// または https:// で始まる URL を入力してください。"
     }
   },
   "entity": {
     "binary_sensor": {
       "connectivity": {
-        "name": "クラウド状態"
+        "name": "接続状態"
       },
       "device_alarm": {
         "name": "現在のアラーム",
@@ -79,18 +283,21 @@
           "on": "異常あり"
         }
       },
-"vpp_active": {
-        "name": "VPP Control Active",
-        "state": {
-          "off": "Normal Operation",
-          "on": "VPP Dispatch Active"
-        }
-      },
       "em_night_mode_active": {
-        "name": "Night Mode"
+        "name": "夜間モード"
       },
       "em_high_load_detected": {
-        "name": "High Load Detected"
+        "name": "高負荷検出"
+      },
+      "work_mode": {
+        "name": "動作モード",
+        "state": {
+          "off": "スタンバイ",
+          "on": "アクティブ"
+        }
+      },
+      "em_surplus_available": {
+        "name": "余剰電力あり"
       }
     },
     "sensor": {
@@ -102,30 +309,6 @@
       },
       "ppv": {
         "name": "太陽光発電電力"
-      },
-      "duisoc": {
-        "name": "バッテリー SOC"
-      },
-      "cuvolt": {
-        "name": "バッテリー電圧"
-      },
-      "cucurr": {
-        "name": "バッテリー電流"
-      },
-      "cupower": {
-        "name": "バッテリー電力 (EMS)"
-      },
-      "cusoh": {
-        "name": "バッテリー SOH"
-      },
-      "cuavgcelltemp": {
-        "name": "バッテリーパック温度"
-      },
-      "duichargetoday": {
-        "name": "本日の充電量"
-      },
-      "duiunchargetoday": {
-        "name": "本日の放電量"
       },
       "home_load": {
         "name": "家庭内負荷"
@@ -144,6 +327,12 @@
       },
       "totale": {
         "name": "累計発電量"
+      },
+      "totaleb": {
+        "name": "累計発電量B"
+      },
+      "totalec": {
+        "name": "累計発電量C"
       },
       "bat_charge_total": {
         "name": "累計充電量"
@@ -165,6 +354,14 @@
       },
       "integration_last_updated": {
         "name": "統合の最終更新"
+      },
+      "modbus_connection_type": {
+        "name": "接続タイプ",
+        "state": {
+          "tcp_rtu": "TCPゲートウェイ（RTUパススルー）",
+          "tcp_socket": "TCPゲートウェイ（ネイティブModbus-TCP）",
+          "serial": "USBシリアル"
+        }
       },
       "batcap": {
         "name": "バッテリー容量"
@@ -211,6 +408,9 @@
       "etoday": {
         "name": "本日の発電量"
       },
+      "etodayin": {
+        "name": "本日の系統輸入電力量"
+      },
       "efpv": {
         "name": "本日のPV発電量"
       },
@@ -222,6 +422,15 @@
       },
       "ph3loadp": {
         "name": "第3相負荷"
+      },
+      "ph1loadv": {
+        "name": "第1相負荷電圧"
+      },
+      "ph2loadv": {
+        "name": "第2相負荷電圧"
+      },
+      "ph3loadv": {
+        "name": "第3相負荷電圧"
       },
       "pv1v": {
         "name": "PV1電圧"
@@ -295,7 +504,8 @@
           "optimizer": "オプティマイザ",
           "meter": "電力量計",
           "battery": "バッテリー",
-          "ac_battery": "ACバッテリー"
+          "ac_battery": "ACバッテリー",
+          "all_in_one": "オールインワン"
         }
       },
       "ratedpower": {
@@ -375,6 +585,76 @@
           "1": "電源オン"
         }
       },
+      "meteronline": {
+        "name": "メーターオンライン"
+      },
+      "gridmode": {
+        "name": "グリッドモード",
+        "state": {
+          "0": "オフグリッド",
+          "1": "系統連系"
+        }
+      },
+      "runcommand": {
+        "name": "運転コマンド",
+        "state": {
+          "0": "停止",
+          "1": "開始"
+        }
+      },
+      "currentoperatingmode": {
+        "name": "動作モード",
+        "state": {
+          "1": "自家消費",
+          "2": "バックアップ（グリーン）",
+          "3": "バックアップ（系統）",
+          "4": "系統への逆潮流",
+          "5": "オフグリッドモード",
+          "6": "バッテリーSOCキャリブレーションモード",
+          "7": "バッテリー強制充電モード",
+          "11": "VPP",
+          "12": "VPP（オフグリッド）",
+          "13": "VPP（アイドル）",
+          "14": "VPP（充電）",
+          "15": "VPP（放電）",
+          "16": "VPP（自家消費、売電優先）",
+          "17": "VPP（バックアップ強制充電）",
+          "18": "VPP（自家消費、充電優先）",
+          "31": "自家消費（ピークカットあり）",
+          "32": "バックアップ（ピークカットあり）"
+        }
+      },
+      "vppmode": {
+        "name": "VPPモード",
+        "state": {
+          "off": "オフ",
+          "0": "VPP（アイドル）",
+          "1": "VPP（充電）",
+          "2": "VPP（放電）",
+          "3": "VPP（自家消費、売電優先）"
+        }
+      },
+      "insulationresistance": {
+        "name": "絶縁抵抗"
+      },
+      "leakagecurrent": {
+        "name": "漏れ電流"
+      },
+      "selfteststatus": {
+        "name": "自己診断状態",
+        "state": {
+          "0": "待機",
+          "1": "セルフテスト実行中（1）",
+          "2": "セルフテスト実行中（2）",
+          "3": "セルフテスト実行中（3）",
+          "4": "セルフテスト実行中（4）",
+          "5": "セルフテスト実行中（5）",
+          "6": "セルフテスト実行中（6）",
+          "7": "セルフテスト実行中（7）",
+          "8": "セルフテスト実行中（8）",
+          "9": "セルフテスト完了"
+        }
+      },
       "pvpower": {
         "name": "PV総電力"
       },
@@ -386,6 +666,15 @@
       },
       "dcsidetemper": {
         "name": "DC側温度"
+      },
+      "ambienttemper": {
+        "name": "周囲温度"
+      },
+      "boosttemper": {
+        "name": "ブースト温度"
+      },
+      "dsptemper": {
+        "name": "DSP温度"
       },
       "gridf": {
         "name": "系統周波数"
@@ -407,6 +696,12 @@
       },
       "offgridp": {
         "name": "オフグリッド電力"
+      },
+      "offgridv": {
+        "name": "オフグリッド電圧"
+      },
+      "offgridi": {
+        "name": "オフグリッド電流"
       },
       "offgridq": {
         "name": "オフグリッド無効電力"
@@ -435,44 +730,200 @@
       "batidm": {
         "name": "最大放電電流"
       },
-      "batcharge": {
-        "name": "日次充電電力量"
+      "bmsstate": {
+        "name": "BMS状態"
       },
-      "batdischarge": {
-        "name": "日次放電電力量"
+      "batoperatingstatus": {
+        "name": "バッテリー動作状態",
+        "state": {
+          "0": "スリープ",
+          "1": "充電",
+          "2": "放電",
+          "3": "アイドル"
+        }
       },
-      "totalechg": {
-        "name": "総充電電力量"
+      "batcapacityah": {
+        "name": "バッテリー容量 (Ah)"
       },
-      "totaledchg": {
-        "name": "総放電電力量"
+      "batnominalcapacity": {
+        "name": "バッテリー公称容量"
+      },
+      "llcbusvoltage": {
+        "name": "LLCバス電圧"
+      },
+      "batchargev": {
+        "name": "バッテリー充電電圧"
+      },
+      "batchargei": {
+        "name": "バッテリー充電電流"
+      },
+      "batchargep": {
+        "name": "バッテリー充電電力"
+      },
+      "batdischargev": {
+        "name": "バッテリー放電電圧"
+      },
+      "batdischargei": {
+        "name": "バッテリー放電電流"
+      },
+      "batdischargep": {
+        "name": "バッテリー放電電力"
       },
       "ratedfrequency": {
         "name": "定格周波数"
       },
       "last_sent_mode": {
-        "name": "Last Sent Mode"
+        "name": "最後に送信されたモード"
       },
       "em_current_decision": {
-        "name": "EM Decision"
+        "name": "EM判定"
       },
       "em_last_action": {
-        "name": "EM Last Action"
+        "name": "EM最終アクション"
       },
       "em_battery_energy_available": {
-        "name": "Battery Energy Available"
+        "name": "利用可能なバッテリーエネルギー"
       },
       "em_hours_until_sunrise": {
-        "name": "Hours Until Sunrise"
+        "name": "日の出までの時間"
       },
       "em_hours_until_sunset": {
-        "name": "Hours Until Sunset"
+        "name": "日没までの時間"
       },
       "em_p1_average": {
-        "name": "P1 Average Power"
+        "name": "P1平均電力"
       },
       "em_status": {
-        "name": "EM Status"
+        "name": "EMステータス"
+      },
+      "realtime_subscription_status": {
+        "name": "リアルタイムサブスクリプション状態",
+        "state": {
+          "active": "アクティブ",
+          "inactive": "非アクティブ",
+          "error": "エラー"
+        }
+      },
+      "battmp": {
+        "name": "バッテリー温度"
+      },
+      "batp": {
+        "name": "バッテリー電力 (Raw)"
+      },
+      "totalent": {
+        "name": "総系統輸入電力量"
+      },
+      "totalept": {
+        "name": "総系統輸出電力量"
+      },
+      "q": {
+        "name": "無効電力"
+      },
+      "micro_ac_power_total": {
+        "name": "マイクロインバーター合計AC出力"
+      },
+      "micro_daily_yield_total": {
+        "name": "マイクロインバーター合計本日発電量"
+      },
+      "bat_charge_today": {
+        "name": "本日のバッテリー充電量"
+      },
+      "bat_charge_week": {
+        "name": "今週のバッテリー充電量"
+      },
+      "bat_charge_month": {
+        "name": "今月のバッテリー充電量"
+      },
+      "bat_charge_year": {
+        "name": "今年のバッテリー充電量"
+      },
+      "bat_discharge_today": {
+        "name": "本日のバッテリー放電量"
+      },
+      "bat_discharge_week": {
+        "name": "今週のバッテリー放電量"
+      },
+      "bat_discharge_month": {
+        "name": "今月のバッテリー放電量"
+      },
+      "bat_discharge_year": {
+        "name": "今年のバッテリー放電量"
+      },
+      "grid_import_today": {
+        "name": "本日の系統買電量"
+      },
+      "grid_export_today": {
+        "name": "本日の系統売電量"
+      },
+      "home_load_today": {
+        "name": "本日の宅内消費量"
+      },
+      "invsts_hybrid": {
+        "name": "インバータ状態",
+        "state": {
+          "0": "初期化",
+          "1": "待機",
+          "2": "DC側起動",
+          "3": "セルフテスト開始",
+          "4": "セルフテスト待機",
+          "5": "インバータ運転",
+          "6": "定常運転"
+        }
+      },
+      "invsts_halo": {
+        "name": "インバータ状態",
+        "state": {
+          "1": "待機",
+          "3": "セルフテスト",
+          "6": "運転中",
+          "7": "停止"
+        }
+      },
+      "em_usable_surplus": {
+        "name": "利用可能な余剰電力"
+      },
+      "em_electricity_price": {
+        "name": "電気料金"
+      },
+      "em_feed_in_price": {
+        "name": "売電価格"
+      },
+      "em_price_advice": {
+        "name": "料金アドバイス",
+        "state": {
+          "grid_charge": "系統から充電",
+          "hold": "バッテリーを温存",
+          "self_consume": "バッテリーを使用",
+          "export": "系統へ売電"
+        }
+      },
+      "em_ai_plan": {
+        "name": "AI プラン",
+        "state": {
+          "waiting": "待機中",
+          "running": "計画中",
+          "ok": "計画完了",
+          "failed": "失敗",
+          "invalid": "却下"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "AI バッテリー動作",
+        "state": {
+          "charge": "充電",
+          "discharge": "放電",
+          "hold": "保持",
+          "self_consume": "自家消費"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "AI 暖房動作",
+        "state": {
+          "off": "オフ",
+          "eco": "エコ",
+          "normal": "通常",
+          "preheat": "予熱"
+        }
       }
     },
     "number": {
@@ -485,62 +936,125 @@
       "micro_power_limit": {
         "name": "出力制限"
       },
+      "feed_in_power_limit": {
+        "name": "売電電力制限"
+      },
+      "vpp_min_soc": {
+        "name": "VPP最小SOC"
+      },
+      "force_charge_start_soc": {
+        "name": "強制充電開始SOC"
+      },
+      "force_charge_stop_soc": {
+        "name": "強制充電終了SOC"
+      },
+      "off_grid_min_soc": {
+        "name": "オフグリッド最小SOC"
+      },
+      "self_use_soc": {
+        "name": "自家消費予備SOC"
+      },
+      "discharge_min_soc": {
+        "name": "放電最小SOC"
+      },
+      "backup_soc": {
+        "name": "バックアップ予備SOC"
+      },
+      "forced_charge_soc": {
+        "name": "強制充電SOC"
+      },
+      "feed_in_soc": {
+        "name": "売電SOCしきい値"
+      },
+      "off_grid_soc": {
+        "name": "オフグリッドモードSOCしきい値"
+      },
+      "feed_in_power": {
+        "name": "売電電力制限"
+      },
+      "max_charge_current": {
+        "name": "最大充電電流"
+      },
+      "max_discharge_current": {
+        "name": "最大放電電流"
+      },
       "soc_min": {
-        "name": "SOC Minimum"
+        "name": "SOC最小値"
       },
       "soc_max": {
-        "name": "SOC Maximum"
+        "name": "SOC最大値"
       },
       "soc_min_hysteresis_pct": {
-        "name": "SOC Min Hysteresis"
+        "name": "SOC最小ヒステリシス"
       },
       "soc_max_hysteresis_pct": {
-        "name": "SOC Max Hysteresis"
+        "name": "SOC最大ヒステリシス"
       },
       "em_high_load_threshold": {
-        "name": "High Load Threshold"
+        "name": "高負荷しきい値"
       },
       "em_max_charge_power": {
-        "name": "Max Charge Power"
+        "name": "最大充電電力"
       },
       "em_max_discharge_power": {
-        "name": "Max Discharge Power"
+        "name": "最大放電電力"
       },
       "em_min_solar_for_charge": {
-        "name": "Min Solar for Charge"
+        "name": "充電に必要な最小太陽光発電"
       },
       "em_mode_switch_cooldown": {
-        "name": "Mode Switch Cooldown"
+        "name": "モード切替クールダウン"
       },
       "em_power_change_threshold": {
-        "name": "Power Change Threshold"
+        "name": "電力変化しきい値"
       },
       "em_power_adjust_cooldown": {
-        "name": "Power Adjust Cooldown"
+        "name": "電力調整クールダウン"
       },
       "em_night_buffer_pct": {
-        "name": "Night Buffer"
+        "name": "夜間バッファ"
       },
       "em_avg_night_consumption": {
-        "name": "Avg Night Consumption"
+        "name": "平均夜間消費電力"
       },
       "em_charge_margin": {
-        "name": "Charge Margin"
+        "name": "充電マージン"
       },
       "em_charge_entry_threshold": {
-        "name": "Charge Entry Threshold"
+        "name": "充電開始しきい値"
       },
       "em_charge_reentry_delay": {
-        "name": "Charge Re-entry Delay"
+        "name": "充電再開遅延"
       },
       "em_bottomout_cooldown": {
-        "name": "Bottom-out Cooldown"
+        "name": "底値クールダウン"
       },
       "em_max_grid_export": {
-        "name": "Max Grid Export"
+        "name": "最大系統輸出"
       },
       "em_p1_smoothing_period": {
-        "name": "P1 Smoothing Period"
+        "name": "P1平滑化期間"
+      },
+      "em_surplus_on_threshold": {
+        "name": "余剰電力オンしきい値"
+      },
+      "em_surplus_off_threshold": {
+        "name": "余剰電力オフしきい値"
+      },
+      "em_surplus_on_delay": {
+        "name": "余剰電力オン遅延"
+      },
+      "em_surplus_off_delay": {
+        "name": "余剰電力オフ遅延"
+      },
+      "em_surplus_battery_reserve": {
+        "name": "余剰電力バッテリー予約"
+      },
+      "em_ai_comfort": {
+        "name": "快適さとコスト"
+      },
+      "em_ai_target_temperature": {
+        "name": "目標室温"
       }
     },
     "switch": {
@@ -550,20 +1064,35 @@
       "micro_power": {
         "name": "電源"
       },
+      "micro_ess_power": {
+        "name": "電源"
+      },
+      "anti_starvation": {
+        "name": "過放電保護"
+      },
       "em_grid_charge_allowed": {
-        "name": "Grid Charge Allowed"
+        "name": "系統充電許可"
       },
       "em_enabled": {
-        "name": "Energy Manager"
+        "name": "エネルギーマネージャー"
       },
       "em_high_load_battery_assist": {
-        "name": "High Load Battery Assist"
+        "name": "高負荷時バッテリーアシスト"
       },
       "em_night_mode": {
-        "name": "Night Mode"
+        "name": "夜間モード"
       },
       "em_export_limiting": {
-        "name": "Export Limiting"
+        "name": "逆潮流制限"
+      },
+      "dispatch": {
+        "name": "バッテリー制御"
+      },
+      "em_ai_follow_plan": {
+        "name": "AI プランに従う"
+      },
+      "em_ai_steer_heating": {
+        "name": "AI が暖房を制御"
       }
     },
     "button": {
@@ -582,6 +1111,15 @@
       "mode_self_consume": {
         "name": "モード: 自家消費"
       },
+      "work_mode_self_use": {
+        "name": "動作モード: 自家消費"
+      },
+      "work_mode_grid_backup": {
+        "name": "動作モード: 系統バックアップ"
+      },
+      "work_mode_tou": {
+        "name": "動作モード: 時間帯別 (TOU)"
+      },
       "peak_shaving_close": {
         "name": "ピークカット: オフにする"
       },
@@ -597,9 +1135,95 @@
       "peak_shaving_hold": {
         "name": "ピークカット: 維持"
       },
+      "power_on": {
+        "name": "電源オン"
+      },
+      "power_off": {
+        "name": "電源オフ"
+      },
+      "restart": {
+        "name": "再起動"
+      },
       "clear_alarms": {
         "name": "アクティブなアラームをクリア"
+      },
+      "renew_realtime_subscription": {
+        "name": "プッシュサブスクリプションを更新"
+      },
+      "refresh_settings": {
+        "name": "設定を更新"
+      },
+      "em_ai_replan": {
+        "name": "今すぐ再計画"
       }
+    }
+  },
+  "selector": {
+    "battery_mode": {
+      "options": {
+        "idle": "アイドル",
+        "charge": "充電",
+        "discharge": "放電",
+        "self_consume": "自家消費"
+      }
+    }
+  },
+  "services": {
+    "cancel_subscription": {
+      "name": "サブスクリプションをキャンセル",
+      "description": "HYXI Cloudサーバー上でアクティブまたは孤立したプッシュ/アラームサブスクリプションを手動でキャンセルします。",
+      "fields": {
+        "subscribe_code": {
+          "name": "サブスクリプションコード",
+          "description": "32文字のサブスクリプションコードです。Subscription Status センサーの「subscriptions」属性に、HYXI が API キーに対して保持しているすべてのサブスクリプションがコードとコールバック URL 付きで表示されます。"
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "The HYXI Cloud entry whose API keys created the subscription. When omitted, the entry whose subscription list holds the code is used, or the only HYXI Cloud entry."
+        }
+      }
+    },
+    "set_battery_mode": {
+      "name": "バッテリーモードを設定",
+      "description": "HYXI インバーターにバッテリーの動作モードコマンドを送信します。そのエントリで「デバイス制御と保護」が有効になっている必要があり、エネルギーマネージャーが対象のインバーターを管理している間は、強制が設定されていない限り拒否されます。",
+      "fields": {
+        "mode": {
+          "name": "モード",
+          "description": "切り替えるバッテリーの動作モード。"
+        },
+        "power": {
+          "name": "電力",
+          "description": "充電または放電の電力（ワット）。アイドルと自家消費では無視されます。省略した場合、インバーターの充放電電力の数値が使用され、一度も設定されていない場合は 100 W になります。"
+        },
+        "force": {
+          "name": "強制",
+          "description": "エネルギーマネージャーがこのインバーターを管理している間でもコマンドを送信します。エネルギーマネージャーは次の判断で再び上書きします。"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_loaded": {
+      "message": "The chosen entry is not a loaded HYXI Cloud entry."
+    },
+    "entry_is_modbus": {
+      "message": "The chosen entry is a Modbus entry; subscriptions belong to HYXI Cloud entries."
+    },
+    "entry_unknown_for_code": {
+      "message": "No HYXI Cloud entry is known to hold this subscription code. Choose the entry whose API keys created it."
+    },
+    "no_cloud_entry": {
+      "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    }
+  },
+  "issues": {
+    "cloud_battery_control": {
+      "title": "Battery control isn't available over the HYXI Cloud",
+      "description": "HYXI's cloud doesn't accept battery control commands sent with your own API keys, so the battery controls, battery protection and the Energy Manager are no longer offered for {entry}, and the options that turned them on have been switched off where nothing else uses them.\n\nTo control your battery, add a local Modbus (RS485) entry for the inverter. Microinverter power control stays available over the cloud."
+    },
+    "em_stale_data": {
+      "title": "Energy Manager paused: no fresh data",
+      "description": "The Energy Manager for {entry} hasn't received fresh data from the inverter for a while, so it has stopped making decisions and leaves the battery in its last mode rather than act on old readings.\n\nIt resumes on its own once data arrives again. If this persists, check the inverter's connection (the Modbus link, or HYXI's cloud)."
     }
   }
 }
