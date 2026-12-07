@@ -676,7 +676,9 @@ async def test_async_setup_battery_protection_logs_and_continues_on_start_failur
     import logging
 
     from custom_components.hyxi_cloud_dev import _async_setup_battery_protection
-    from custom_components.hyxi_cloud_dev.protection import HyxiBatteryProtectionController
+    from custom_components.hyxi_cloud_dev.protection import (
+        HyxiBatteryProtectionController,
+    )
 
     mock_entry.options = {"enable_battery_control": True}
     coordinator = MagicMock()
@@ -730,7 +732,9 @@ async def test_async_setup_battery_protection_isolates_sibling_failures(
     device's controller in the same setup batch -- each stays registered
     independently of whether its own start succeeded."""
     from custom_components.hyxi_cloud_dev import _async_setup_battery_protection
-    from custom_components.hyxi_cloud_dev.protection import HyxiBatteryProtectionController
+    from custom_components.hyxi_cloud_dev.protection import (
+        HyxiBatteryProtectionController,
+    )
 
     mock_entry.options = {"enable_battery_control": True}
     coordinator = MagicMock()
@@ -892,9 +896,13 @@ async def test_async_setup_entry_self_sn_skips_link(
 @pytest.mark.asyncio
 async def test_remove_legacy_select_entities(mock_hass, mock_entry):
     """Test removal of legacy select entities."""
-    from custom_components.hyxi_cloud_dev.migrations import _remove_legacy_select_entities
+    from custom_components.hyxi_cloud_dev.migrations import (
+        _remove_legacy_select_entities,
+    )
 
-    with patch("custom_components.hyxi_cloud_dev.migrations.er.async_get") as mock_er_get:
+    with patch(
+        "custom_components.hyxi_cloud_dev.migrations.er.async_get"
+    ) as mock_er_get:
         mock_registry = MagicMock()
         mock_er_get.return_value = mock_registry
 
@@ -948,7 +956,9 @@ async def test_migrate_vpp_dispatch_to_work_mode(mock_hass, mock_entry):
 
     mock_entry.entry_id = "test_id"
 
-    with patch("custom_components.hyxi_cloud_dev.migrations.er.async_get") as mock_er_get:
+    with patch(
+        "custom_components.hyxi_cloud_dev.migrations.er.async_get"
+    ) as mock_er_get:
         mock_registry = MagicMock()
         mock_er_get.return_value = mock_registry
 
@@ -997,7 +1007,9 @@ async def test_migrate_vpp_dispatch_to_work_mode_unique_id_collision(
 
     mock_entry.entry_id = "test_id"
 
-    with patch("custom_components.hyxi_cloud_dev.migrations.er.async_get") as mock_er_get:
+    with patch(
+        "custom_components.hyxi_cloud_dev.migrations.er.async_get"
+    ) as mock_er_get:
         mock_registry = MagicMock()
         mock_er_get.return_value = mock_registry
 
@@ -1170,7 +1182,9 @@ async def test_remove_work_mode_sensor_for_modbus(mock_hass, mock_entry):
     mock_entry.entry_id = "test_id"
     mock_entry.data = {"transport": "modbus"}
 
-    with patch("custom_components.hyxi_cloud_dev.migrations.er.async_get") as mock_er_get:
+    with patch(
+        "custom_components.hyxi_cloud_dev.migrations.er.async_get"
+    ) as mock_er_get:
         mock_registry = MagicMock()
         mock_er_get.return_value = mock_registry
 
@@ -1200,7 +1214,9 @@ async def test_remove_work_mode_sensor_for_modbus_is_noop_for_cloud(
         _remove_work_mode_sensor_for_modbus,
     )
 
-    with patch("custom_components.hyxi_cloud_dev.migrations.er.async_get") as mock_er_get:
+    with patch(
+        "custom_components.hyxi_cloud_dev.migrations.er.async_get"
+    ) as mock_er_get:
         _remove_work_mode_sensor_for_modbus(mock_hass, mock_entry, {"123": {}})
 
         mock_er_get.assert_not_called()
@@ -1219,7 +1235,9 @@ async def test_remove_alarm_entities_for_modbus(mock_hass, mock_entry):
     mock_entry.entry_id = "test_id"
     mock_entry.data = {"transport": "modbus"}
 
-    with patch("custom_components.hyxi_cloud_dev.migrations.er.async_get") as mock_er_get:
+    with patch(
+        "custom_components.hyxi_cloud_dev.migrations.er.async_get"
+    ) as mock_er_get:
         mock_registry = MagicMock()
         mock_er_get.return_value = mock_registry
 
@@ -1252,7 +1270,9 @@ async def test_remove_alarm_entities_for_modbus_is_noop_for_cloud(
         _remove_alarm_entities_for_modbus,
     )
 
-    with patch("custom_components.hyxi_cloud_dev.migrations.er.async_get") as mock_er_get:
+    with patch(
+        "custom_components.hyxi_cloud_dev.migrations.er.async_get"
+    ) as mock_er_get:
         _remove_alarm_entities_for_modbus(mock_hass, mock_entry, {"123": {}})
 
         mock_er_get.assert_not_called()
@@ -1608,7 +1628,9 @@ async def test_alarm_subscription_failures_and_webhooks():
         return_value={"SN999": [{"alarmCode": "100"}]}
     )
     coordinator.data = {"SN123": {}}
-    with patch("custom_components.hyxi_cloud_dev.webhooks._LOGGER.warning") as mock_warn:
+    with patch(
+        "custom_components.hyxi_cloud_dev.webhooks._LOGGER.warning"
+    ) as mock_warn:
         res_ok = await _async_handle_alarm_webhook(
             "alarm_webhook_id", request, coordinator
         )
@@ -1761,7 +1783,9 @@ async def test_additional_init_coverage(mock_hass, mock_entry):
     coordinator.client.process_alarm_push_data = MagicMock(
         return_value={"SN123": [{"alarmCode": "99"}]}
     )
-    with patch("custom_components.hyxi_cloud_dev.webhooks._LOGGER.warning") as mock_warn:
+    with patch(
+        "custom_components.hyxi_cloud_dev.webhooks._LOGGER.warning"
+    ) as mock_warn:
         res = await _async_handle_alarm_webhook("alarm_web_id", request, coordinator)
         assert res.status == 200
         assert coordinator.data == {}
@@ -1968,7 +1992,9 @@ async def test_additional_init_coverage(mock_hass, mock_entry):
                         patch(
                             "custom_components.hyxi_cloud_dev._migrate_microinverter_sum_identifiers"
                         ),
-                        patch("custom_components.hyxi_cloud_dev._remove_bms_alarm_sensors"),
+                        patch(
+                            "custom_components.hyxi_cloud_dev._remove_bms_alarm_sensors"
+                        ),
                     ):
                         with patch(
                             "custom_components.hyxi_cloud_dev._cleanup_control_entities"

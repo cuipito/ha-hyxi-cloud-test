@@ -16,7 +16,9 @@ def get_translation_keys():
     }
 
     # 1. Sensors from sensor.py
-    sensor_path = Path(__file__).parent / "../custom_components/hyxi_cloud_dev/sensor.py"
+    sensor_path = (
+        Path(__file__).parent / "../custom_components/hyxi_cloud_dev/sensor.py"
+    )
     with sensor_path.open(encoding="utf-8") as f:
         content = f.read()
 

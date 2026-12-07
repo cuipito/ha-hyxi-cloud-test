@@ -776,9 +776,12 @@ def test_control_capable_includes_micro_ess_when_supported(mock_ha_environment):
 
     with (
         patch(
-            "custom_components.hyxi_cloud_dev.const.CLOUD_BATTERY_CONTROL_SUPPORTED", True
+            "custom_components.hyxi_cloud_dev.const.CLOUD_BATTERY_CONTROL_SUPPORTED",
+            True,
         ),
-        patch("custom_components.hyxi_cloud_dev.const.MICRO_ESS_CONTROL_SUPPORTED", True),
+        patch(
+            "custom_components.hyxi_cloud_dev.const.MICRO_ESS_CONTROL_SUPPORTED", True
+        ),
     ):
         assert options_flow._get_control_capable_sns() == ["SN_HALO_1"]
         assert options_flow._has_control_capable_device() is True

@@ -323,9 +323,12 @@ async def test_async_setup_entry_micro_ess_when_supported(
 
     with (
         patch(
-            "custom_components.hyxi_cloud_dev.const.CLOUD_BATTERY_CONTROL_SUPPORTED", True
+            "custom_components.hyxi_cloud_dev.const.CLOUD_BATTERY_CONTROL_SUPPORTED",
+            True,
         ),
-        patch("custom_components.hyxi_cloud_dev.const.MICRO_ESS_CONTROL_SUPPORTED", True),
+        patch(
+            "custom_components.hyxi_cloud_dev.const.MICRO_ESS_CONTROL_SUPPORTED", True
+        ),
         patch(
             "custom_components.hyxi_cloud_dev.switch.normalize_device_type",
             return_value="micro_ess",
@@ -395,7 +398,9 @@ async def test_frequency_control_switch_error(mock_coordinator_fixture):
     err = switch_mod.HyxiApiClient.ControlError("Network error")
     mock_coordinator_fixture.client.set_frequency_control.side_effect = err
 
-    with patch("custom_components.hyxi_cloud_dev.switch._LOGGER.exception") as mock_logger:
+    with patch(
+        "custom_components.hyxi_cloud_dev.switch._LOGGER.exception"
+    ) as mock_logger:
         with pytest.raises(switch_mod.HyxiApiClient.ControlError):
             await switch.async_turn_on()
 
@@ -409,7 +414,9 @@ async def test_frequency_control_switch_error(mock_coordinator_fixture):
     mock_coordinator_fixture.async_request_refresh.assert_not_called()
     assert switch._attr_is_on is None
 
-    with patch("custom_components.hyxi_cloud_dev.switch._LOGGER.exception") as mock_logger:
+    with patch(
+        "custom_components.hyxi_cloud_dev.switch._LOGGER.exception"
+    ) as mock_logger:
         with pytest.raises(switch_mod.HyxiApiClient.ControlError):
             await switch.async_turn_off()
 
@@ -469,7 +476,9 @@ async def test_anti_starvation_switch_error(mock_coordinator_fixture):
     err = switch_mod.HyxiApiClient.ControlError("Network error")
     mock_coordinator_fixture.client.set_anti_starvation.side_effect = err
 
-    with patch("custom_components.hyxi_cloud_dev.switch._LOGGER.exception") as mock_logger:
+    with patch(
+        "custom_components.hyxi_cloud_dev.switch._LOGGER.exception"
+    ) as mock_logger:
         with pytest.raises(switch_mod.HyxiApiClient.ControlError):
             await switch.async_turn_on()
 

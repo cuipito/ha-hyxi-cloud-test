@@ -26,8 +26,8 @@ from hyxi_cloud_api import __version__ as API_VERSION
 from .const import (
     BASE_URL_DEFAULT,
     CONF_ACCESS_KEY,
-    CONF_EM_BIG_LOAD_ENTITIES,
     CONF_EM_AI_ENABLED,
+    CONF_EM_BIG_LOAD_ENTITIES,
     CONF_EM_ENABLED,
     CONF_EM_EXTRA_PV_ENTITIES,
     CONF_EM_FORECAST_ENTITY,

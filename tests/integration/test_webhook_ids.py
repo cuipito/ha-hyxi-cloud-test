@@ -12,7 +12,9 @@ from custom_components.hyxi_cloud_dev.const import (
     CONF_PUSH_URL,
     DEFAULT_PUSH_RATE,
 )
-from custom_components.hyxi_cloud_dev.subscriptions import _compute_subscription_fingerprint
+from custom_components.hyxi_cloud_dev.subscriptions import (
+    _compute_subscription_fingerprint,
+)
 from tests.integration.entries import accept_subscriptions, cloud_entry, serve_devices
 
 BASE_URL = "https://hyxi.example"

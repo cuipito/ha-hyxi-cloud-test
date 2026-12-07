@@ -198,7 +198,9 @@ class TestEMTranslationCoverage:
 
     @staticmethod
     def _load_strings():
-        path = Path(__file__).parent / "../custom_components/hyxi_cloud_dev/strings.json"
+        path = (
+            Path(__file__).parent / "../custom_components/hyxi_cloud_dev/strings.json"
+        )
         with path.open(encoding="utf-8") as f:
             return json.load(f)
 

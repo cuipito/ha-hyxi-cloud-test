@@ -89,7 +89,9 @@ async def test_setup_alarm_subscription_success(
     mock_hass, mock_entry, mock_coordinator
 ):
     """Happy path: subscription registered and code persisted."""
-    webhook_url = "https://example.ngrok.app/api/webhook/hyxi_cloud_dev_entry_test_alarm"
+    webhook_url = (
+        "https://example.ngrok.app/api/webhook/hyxi_cloud_dev_entry_test_alarm"
+    )
     with patch(
         "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         new=AsyncMock(return_value=webhook_url),
@@ -126,7 +128,9 @@ async def test_setup_alarm_subscription_failure_still_sets_url_and_error(
     that address -- and must record the failure message so it's visible on
     the Subscription Status sensor, not just in the logs. This mirrors what
     the real-time data push path already does on failure."""
-    webhook_url = "https://example.ngrok.app/api/webhook/hyxi_cloud_dev_entry_test_alarm"
+    webhook_url = (
+        "https://example.ngrok.app/api/webhook/hyxi_cloud_dev_entry_test_alarm"
+    )
     mock_coordinator.client.subscribe_alarm = AsyncMock(
         side_effect=SubscriptionError(
             "request failed (code=B004002): At least one device sn "
@@ -174,7 +178,9 @@ async def test_setup_alarm_reuses_unchanged_subscription(
         _compute_subscription_fingerprint,
     )
 
-    webhook_url = "https://example.ngrok.app/api/webhook/hyxi_cloud_dev_entry_test_alarm"
+    webhook_url = (
+        "https://example.ngrok.app/api/webhook/hyxi_cloud_dev_entry_test_alarm"
+    )
     fingerprint = _compute_subscription_fingerprint(webhook_url, ["SN001"], 10000)
     mock_entry.data = {
         "alarm_subscribe_code": "old_code_xyz",
@@ -203,7 +209,9 @@ async def test_setup_alarm_recreates_when_device_list_changed(
         _compute_subscription_fingerprint,
     )
 
-    webhook_url = "https://example.ngrok.app/api/webhook/hyxi_cloud_dev_entry_test_alarm"
+    webhook_url = (
+        "https://example.ngrok.app/api/webhook/hyxi_cloud_dev_entry_test_alarm"
+    )
     stale_fingerprint = _compute_subscription_fingerprint(
         webhook_url, ["SN_OLD_DEVICE"], 10000
     )

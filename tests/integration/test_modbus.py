@@ -830,7 +830,9 @@ def _modbus_entry(hass, *, options=None, **overrides):
 @pytest.mark.asyncio
 async def test_coordinator_publishes_the_cloud_data_shape(hass, client):
     """Entity platforms read coordinator.data; it must match either transport."""
-    from custom_components.hyxi_cloud_dev.modbus_coordinator import HyxiModbusCoordinator
+    from custom_components.hyxi_cloud_dev.modbus_coordinator import (
+        HyxiModbusCoordinator,
+    )
 
     entry = _modbus_entry(hass)
     coordinator = HyxiModbusCoordinator(hass, client, entry)
@@ -849,7 +851,9 @@ async def test_coordinator_publishes_the_cloud_data_shape(hass, client):
 async def test_coordinator_polls_in_seconds_not_minutes(hass, client):
     """The cloud coordinator reads update_interval as minutes. On a wire that
     would be absurd, so the same option means seconds here."""
-    from custom_components.hyxi_cloud_dev.modbus_coordinator import HyxiModbusCoordinator
+    from custom_components.hyxi_cloud_dev.modbus_coordinator import (
+        HyxiModbusCoordinator,
+    )
 
     entry = _modbus_entry(hass)
     hass.config_entries.async_update_entry(entry, options={"update_interval": 20})
@@ -866,7 +870,9 @@ async def test_coordinator_polls_in_seconds_not_minutes(hass, client):
 async def test_coordinator_reports_update_failed_when_the_bus_dies(hass, client):
     from homeassistant.helpers.update_coordinator import UpdateFailed
 
-    from custom_components.hyxi_cloud_dev.modbus_coordinator import HyxiModbusCoordinator
+    from custom_components.hyxi_cloud_dev.modbus_coordinator import (
+        HyxiModbusCoordinator,
+    )
 
     entry = _modbus_entry(hass)
     coordinator = HyxiModbusCoordinator(hass, client, entry)
@@ -883,7 +889,9 @@ async def test_coordinator_reports_update_failed_when_the_bus_dies(hass, client)
 
 @pytest.mark.asyncio
 async def test_a_failing_cache_write_does_not_break_the_poll(hass, client, caplog):
-    from custom_components.hyxi_cloud_dev.modbus_coordinator import HyxiModbusCoordinator
+    from custom_components.hyxi_cloud_dev.modbus_coordinator import (
+        HyxiModbusCoordinator,
+    )
 
     entry = _modbus_entry(hass)
     coordinator = HyxiModbusCoordinator(hass, client, entry)
@@ -1140,7 +1148,9 @@ async def test_reconfigure_that_keeps_the_bus_probes_on_the_shared_connection(ha
                 "custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow."
                 "_probe_and_detect_modbus_tcp"
             ) as standalone,
-            patch("custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True),
+            patch(
+                "custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True
+            ),
         ):
             flow = await hass.config_entries.flow.async_configure(
                 flow["flow_id"],
@@ -1190,7 +1200,9 @@ async def test_reconfigure_to_a_different_bus_uses_the_standalone_probe(hass):
                 "_probe_and_detect_modbus_tcp",
                 return_value=(None, "halo", "socket"),
             ) as standalone,
-            patch("custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True),
+            patch(
+                "custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True
+            ),
         ):
             flow = await hass.config_entries.flow.async_configure(
                 flow["flow_id"],
@@ -1228,7 +1240,9 @@ async def test_reconfigure_falls_back_to_standalone_probe_when_the_bus_is_down(h
                 "_probe_and_detect_modbus_tcp",
                 return_value=(None, "halo", "socket"),
             ) as standalone,
-            patch("custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True),
+            patch(
+                "custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True
+            ),
         ):
             flow = await hass.config_entries.flow.async_configure(
                 flow["flow_id"],
@@ -1269,7 +1283,9 @@ async def test_reconfigure_to_another_unit_on_the_same_bus_uses_the_shared_conne
                 "custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow."
                 "_probe_and_detect_modbus_tcp"
             ) as standalone,
-            patch("custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True),
+            patch(
+                "custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True
+            ),
         ):
             flow = await hass.config_entries.flow.async_configure(
                 flow["flow_id"],
@@ -1334,7 +1350,9 @@ async def test_reconfigure_changing_the_baud_rate_uses_the_standalone_probe(hass
                 "_probe_and_detect_modbus",
                 return_value=(None, "halo"),
             ) as standalone,
-            patch("custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True),
+            patch(
+                "custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True
+            ),
         ):
             flow = await hass.config_entries.flow.async_configure(
                 flow["flow_id"],
@@ -1374,7 +1392,9 @@ async def test_reconfigure_shared_probe_bounds_its_reads_then_defers(hass):
         flow = await _setup_and_start_reconfigure_tcp(hass, entry)
 
         with (
-            patch("custom_components.hyxi_cloud_dev.config_flow.DETECTION_TIMEOUT", 0.01),
+            patch(
+                "custom_components.hyxi_cloud_dev.config_flow.DETECTION_TIMEOUT", 0.01
+            ),
             patch(
                 "custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow."
                 "_detect_family_on_unit",
@@ -1385,7 +1405,9 @@ async def test_reconfigure_shared_probe_bounds_its_reads_then_defers(hass):
                 "_probe_and_detect_modbus_tcp",
                 return_value=(None, "halo", "socket"),
             ) as standalone,
-            patch("custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True),
+            patch(
+                "custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True
+            ),
         ):
             flow = await hass.config_entries.flow.async_configure(
                 flow["flow_id"],

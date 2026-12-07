@@ -394,7 +394,9 @@ async def test_async_update_data_empty_devices_warning():
         MagicMock(), mock_client, mock_entry
     )
 
-    with patch("custom_components.hyxi_cloud_dev.coordinator._LOGGER.warning") as mock_warn:
+    with patch(
+        "custom_components.hyxi_cloud_dev.coordinator._LOGGER.warning"
+    ) as mock_warn:
         result = await coordinator._async_update_data()
         assert result == {}
         mock_warn.assert_any_call(

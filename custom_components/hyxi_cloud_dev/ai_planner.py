@@ -238,7 +238,9 @@ class AIPlanner:
         self._running = True
         self.status = STATUS_RUNNING
         self._notify()
-        self._hass.async_create_background_task(self.async_run(), "hyxi_cloud_dev AI plan")
+        self._hass.async_create_background_task(
+            self.async_run(), "hyxi_cloud_dev AI plan"
+        )
 
     async def async_run(self) -> None:
         """Ask the model for a plan and keep it when it checks out."""

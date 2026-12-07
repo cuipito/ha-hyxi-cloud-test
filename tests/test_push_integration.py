@@ -15,7 +15,11 @@ if "homeassistant.components.cloud" not in sys.modules:
 
 import custom_components.hyxi_cloud_dev.button as button_mod
 from custom_components.hyxi_cloud_dev.button import HyxiRenewSubscriptionButton
-from custom_components.hyxi_cloud_dev.const import CONF_ENABLE_PUSH, CONF_PUSH_RATE, DOMAIN
+from custom_components.hyxi_cloud_dev.const import (
+    CONF_ENABLE_PUSH,
+    CONF_PUSH_RATE,
+    DOMAIN,
+)
 from custom_components.hyxi_cloud_dev.sensor import HyxiSubscriptionStatusSensor
 from custom_components.hyxi_cloud_dev.subscriptions import (
     _async_setup_push_subscription,
@@ -316,7 +320,9 @@ async def test_teardown_push_subscription(mock_coordinator):
     mock_coordinator.webhook_id = "hyxi_cloud_dev_entry_123"
     mock_coordinator.subscribe_code = "test-sub-code"
 
-    with patch("custom_components.hyxi_cloud_dev.subscriptions.webhook") as mock_webhook:
+    with patch(
+        "custom_components.hyxi_cloud_dev.subscriptions.webhook"
+    ) as mock_webhook:
         await _async_teardown_push_subscription(hass, mock_coordinator)
 
         assert mock_coordinator.push_enabled is False
@@ -366,7 +372,9 @@ async def test_teardown_push_subscription_no_remote_cancel_on_unload(
     mock_coordinator.subscribe_code = "test-sub-code"
     mock_entry.data = {"push_subscribe_code": "test-sub-code"}
 
-    with patch("custom_components.hyxi_cloud_dev.subscriptions.webhook") as mock_webhook:
+    with patch(
+        "custom_components.hyxi_cloud_dev.subscriptions.webhook"
+    ) as mock_webhook:
         await _async_teardown_push_subscription(
             hass, mock_coordinator, mock_entry, cancel_remote=False
         )

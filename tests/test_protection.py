@@ -460,7 +460,8 @@ async def test_proactive_state_restore_on_start():
     registry.async_get_entity_id.return_value = "sensor.inverter_last_sent_mode"
 
     with patch(
-        "custom_components.hyxi_cloud_dev.protection.er.async_get", return_value=registry
+        "custom_components.hyxi_cloud_dev.protection.er.async_get",
+        return_value=registry,
     ):
         await controller.async_start()
 

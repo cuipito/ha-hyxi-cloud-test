@@ -1603,7 +1603,8 @@ async def test_async_setup_entry_em_and_battery_options(monkeypatch):
 
     # We mock _LOGGER.isEnabledFor(logging.DEBUG) to True to cover that block
     with patch(
-        "custom_components.hyxi_cloud_dev.sensor._LOGGER.isEnabledFor", return_value=True
+        "custom_components.hyxi_cloud_dev.sensor._LOGGER.isEnabledFor",
+        return_value=True,
     ):
         await sensor_mod.async_setup_entry(hass, entry, mock_async_add_entities)
 
@@ -1634,7 +1635,9 @@ def _period_sensor(direction="charge", period="today", metrics=None):
 
 
 def _at(sensor, moment):
-    with patch("custom_components.hyxi_cloud_dev.sensor.dt_util.now", return_value=moment):
+    with patch(
+        "custom_components.hyxi_cloud_dev.sensor.dt_util.now", return_value=moment
+    ):
         sensor._recompute()
 
 

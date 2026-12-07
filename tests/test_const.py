@@ -315,7 +315,8 @@ def test_mask_url():
     # 4. Malformed URL that makes urlparse raise -- falls back to a generic
     # masked placeholder rather than leaking the unparseable original.
     assert (
-        mask_url("http://[::1") == "https://[MASKED_DOMAIN]/api/webhook/hyxi_cloud_dev_***"
+        mask_url("http://[::1")
+        == "https://[MASKED_DOMAIN]/api/webhook/hyxi_cloud_dev_***"
     )
 
 

@@ -242,10 +242,12 @@ def battery_mode_env(hass, mock_coordinator, mock_entry, loaded):
     ent_reg = MagicMock()
     with (
         patch(
-            "custom_components.hyxi_cloud_dev.services.dr.async_get", return_value=dev_reg
+            "custom_components.hyxi_cloud_dev.services.dr.async_get",
+            return_value=dev_reg,
         ),
         patch(
-            "custom_components.hyxi_cloud_dev.services.er.async_get", return_value=ent_reg
+            "custom_components.hyxi_cloud_dev.services.er.async_get",
+            return_value=ent_reg,
         ),
         patch(
             "custom_components.hyxi_cloud_dev.control.async_send_battery_mode",
@@ -386,7 +388,8 @@ def test_resolve_battery_mode_targets_skips_unknown_and_foreign_devices(
     dev_reg.async_get.side_effect = lambda device_id, **_: devices[device_id]
     with (
         patch(
-            "custom_components.hyxi_cloud_dev.services.dr.async_get", return_value=dev_reg
+            "custom_components.hyxi_cloud_dev.services.dr.async_get",
+            return_value=dev_reg,
         ),
         patch(
             "custom_components.hyxi_cloud_dev.services.er.async_get",
