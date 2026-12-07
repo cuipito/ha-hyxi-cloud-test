@@ -950,6 +950,17 @@ EM_OPTION_KEYS = (
     *EM_AI_OPTION_KEYS,
 )
 
+
+def large_load_entities(options: Mapping[str, Any]) -> list[str]:
+    """The large loads' power sensors: the Energy Manager's list plus the
+    AI planner's heat pump power sensor, when the planner is on."""
+    entities = list(options.get(CONF_EM_BIG_LOAD_ENTITIES, ()))
+    heat_pump = options.get(CONF_EM_AI_HP_POWER_ENTITY)
+    if options.get(CONF_EM_AI_ENABLED) and heat_pump and heat_pump not in entities:
+        entities.append(heat_pump)
+    return entities
+
+
 # EM parameter defaults (match pyscript values)
 EM_DEFAULTS: dict[str, int | float] = {
     "high_load_threshold": 6500,

@@ -1043,6 +1043,8 @@ async def test_async_step_energy_manager_autoselects_single_sn(
         return_value={"type": "form", "step_id": "energy_manager"}
     )
     options_flow.add_suggested_values_to_schema = MagicMock()
+    # No Energy dashboard settings to fill in.
+    options_flow._dashboard = {}
 
     result = await options_flow.async_step_energy_manager(user_input=None)
 
@@ -1078,6 +1080,7 @@ async def test_async_step_energy_manager_keeps_existing_sn_selection(
         return_value={"type": "form", "step_id": "energy_manager"}
     )
     options_flow.add_suggested_values_to_schema = MagicMock()
+    options_flow._dashboard = {}
 
     await options_flow.async_step_energy_manager(user_input=None)
 

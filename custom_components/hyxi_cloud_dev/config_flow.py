@@ -13,6 +13,7 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from hyxi_cloud_api import HyxiApiClient, HyxiAuthError
 
+from . import energy_dashboard
 from .ai_plan import Backend
 from .const import (
     BASE_URL_DEFAULT,
@@ -386,10 +387,9 @@ def _build_em_schema(
                     domain="sensor", device_class="power", multiple=True
                 )
             ),
+            # Any sensor: device power sensors don't all set a device class.
             vol.Optional(CONF_EM_BIG_LOAD_ENTITIES): selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    domain="sensor", device_class="power", multiple=True
-                )
+                selector.EntitySelectorConfig(domain="sensor", multiple=True)
             ),
             vol.Optional(CONF_EM_FORECAST_ENTITY): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="sensor")
@@ -1428,6 +1428,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         """Initialize options flow."""
         self._config_entry = config_entry
         self._options: dict = {}
+        # The Energy dashboard's settings, read once per flow.
+        self._dashboard: dict[str, Any] | None = None
 
     async def async_step_init(self, user_input=None):
         """Manage the options form."""
@@ -1619,6 +1621,17 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
             step_id="init", data_schema=vol.Schema(schema_dict), errors=errors
         )
 
+    async def _async_with_dashboard(self, options: Mapping[str, Any]) -> dict[str, Any]:
+        """The options, with empty Energy Manager fields filled in from Home
+        Assistant's Energy dashboard."""
+        if self._dashboard is None:
+            self._dashboard = await energy_dashboard.async_suggestions(self.hass)
+        merged = dict(options)
+        for key, value in self._dashboard.items():
+            if not merged.get(key):
+                merged[key] = value
+        return merged
+
     def _save_energy_manager_input(self, user_input: dict) -> None:
         """Save the energy manager user input."""
         self._options[CONF_EM_P1_ENTITY] = user_input[CONF_EM_P1_ENTITY]
@@ -1672,9 +1685,9 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         if not current_sn and len(sn_options) == 1:
             current_sn = sn_options[0]
 
+        suggested = await self._async_with_dashboard(self._config_entry.options)
         schema = self.add_suggested_values_to_schema(
-            _build_em_schema(self._config_entry.options, sn_options, current_sn),
-            self._config_entry.options,
+            _build_em_schema(suggested, sn_options, current_sn), suggested
         )
 
         return self.async_show_form(step_id="energy_manager", data_schema=schema)
@@ -1725,7 +1738,9 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         )
         return self.async_show_form(
             step_id="em_tariff_integration",
-            data_schema=self.add_suggested_values_to_schema(schema, self._options),
+            data_schema=self.add_suggested_values_to_schema(
+                schema, await self._async_with_dashboard(self._options)
+            ),
             errors=errors,
             description_placeholders=self._tariff_placeholders(),
         )
@@ -1809,7 +1824,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         return self.async_show_form(
             step_id="em_tariff_costs",
             data_schema=self.add_suggested_values_to_schema(
-                _build_tariff_costs_schema(self._options), self._options
+                _build_tariff_costs_schema(self._options),
+                await self._async_with_dashboard(self._options),
             ),
             description_placeholders=self._tariff_placeholders(),
         )
@@ -1895,6 +1911,12 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         if user_input is not None:
             self._options[CONF_EM_AI_INTERVAL] = int(user_input[CONF_EM_AI_INTERVAL])
             self._options[CONF_EM_AI_HORIZON] = int(user_input[CONF_EM_AI_HORIZON])
+            large_loads = set(self._options.get(CONF_EM_BIG_LOAD_ENTITIES, ()))
+            user_input[CONF_EM_AI_LOAD_ENTITIES] = [
+                entity_id
+                for entity_id in user_input.get(CONF_EM_AI_LOAD_ENTITIES, [])
+                if entity_id not in large_loads
+            ]
             for key in (
                 *AI_INPUT_ENTITY_KEYS,
                 CONF_EM_AI_IMPORT_LIMIT,

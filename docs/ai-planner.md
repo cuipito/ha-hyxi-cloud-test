@@ -20,9 +20,9 @@ The site's data (prices, battery, temperatures, the loads you list) is sent to t
 - Import and feed-in prices per hour (from the Energy Manager's dynamic prices, when set up)
 - Battery state of charge, soc_min/soc_max, capacity, charge and discharge power, and whether grid charging and export are allowed
 - Live solar, house load and grid power; solar energy still expected today
-- Optional: an hourly solar forecast (a sensor with lists in its attributes, such as Solcast), outdoor temperature and an hourly weather forecast
+- An hourly solar forecast: from a sensor with lists in its attributes (such as Solcast) when you pick one, otherwise the solar forecast of Home Assistant's Energy dashboard. Optional: outdoor temperature and an hourly weather forecast
 - With a heat pump thermostat: indoor, target and minimum temperature, heat pump power, rated power and COP, and the comfort setting
-- Optional: big loads (EV charger, dryer, oven, ...) and free-text notes
+- The Energy Manager's large loads and the heat pump's power sensor, plus any other loads you list (switches, dryer, oven, ...), and free-text notes
 
 ## What it answers
 

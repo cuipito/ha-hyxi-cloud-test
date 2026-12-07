@@ -150,7 +150,7 @@
       },
       "energy_manager": {
         "title": "Gestore Energia",
-        "description": "Configura il Gestore Energia per ottimizzare l'uso della batteria in base alla produzione solare, al contatore di rete e ai dati di previsione. Una batteria ad accoppiamento CA, come un HALO, non ha un ingresso solare proprio: aggiungi di seguito i sensori di potenza dei tuoi inverter solari, altrimenti il Gestore Energia non può caricarla dal solare. Se la batteria non comunica la sua capacità (come un HALO ad accoppiamento CA), attiva di seguito la sovrascrittura della capacità della batteria.",
+        "description": "Configura il Gestore Energia per ottimizzare l'uso della batteria in base alla produzione solare, al contatore di rete e ai dati di previsione. Una batteria ad accoppiamento CA, come un HALO, non ha un ingresso solare proprio: aggiungi di seguito i sensori di potenza dei tuoi inverter solari, altrimenti il Gestore Energia non può caricarla dal solare. Se la batteria non comunica la sua capacità (come un HALO ad accoppiamento CA), attiva di seguito la sovrascrittura della capacità della batteria. I campi vuoti vengono compilati dalla dashboard Energia di Home Assistant.",
         "data": {
           "em_p1_entity": "Smart Meter P1 (sensore di potenza)",
           "em_extra_pv_entities": "Potenza degli inverter solari (non questo dispositivo)",
@@ -166,7 +166,7 @@
         },
         "data_description": {
           "em_extra_pv_entities": "Sensori di potenza di inverter solari che questo dispositivo non misura, come un SolarEdge. La loro produzione viene sommata al FV proprio di questo dispositivo quando il Gestore Energia decide se caricare la batteria dal solare. Usa sensori che si aggiornano ogni pochi secondi.",
-          "em_big_load_entities": "Sensori di potenza di grandi carichi come una wallbox o una pompa di calore. Il Gestore Energia non scarica la batteria su di essi: mentre uno è in funzione e il solare non lo copre, la batteria copre solo il resto della casa, e l'assistenza batteria per carico elevato li esclude. Usa sensori che si aggiornano ogni pochi secondi.",
+          "em_big_load_entities": "Sensori di potenza di grandi carichi come una wallbox o una pompa di calore. Il Gestore Energia non scarica la batteria su di essi: mentre uno è in funzione e il solare non lo copre, la batteria copre solo il resto della casa, e l'assistenza batteria per carico elevato li esclude. Usa sensori che si aggiornano ogni pochi secondi. Suggeriti dalla dashboard Energia: dispositivi che hanno consumato 1 kWh o più in un'ora negli ultimi 30 giorni. Picchi brevi come un bollitore e piccoli carichi costanti come un frigorifero sono esclusi.",
           "em_tariff_supplier": "Scegli il tuo fornitore perché l'Energy Manager possa leggere i tuoi prezzi dinamici dell'elettricità. Lascia \"No dynamic prices\" per un contratto a prezzo fisso.",
           "em_ai_enabled": "Un modello di IA pianifica batteria, pompa di calore e grandi carichi in base a prezzi, previsione solare e temperature. I dati vanno al modello che scegli dopo."
         }
@@ -255,13 +255,13 @@
           "em_ai_solar_forecast_entity": "Sensore previsione solare (facoltativo)",
           "em_ai_weather_entity": "Previsioni meteo (facoltativo)",
           "em_ai_outdoor_temp_entity": "Sensore temperatura esterna (facoltativo)",
-          "em_ai_load_entities": "Grandi carichi (facoltativo)",
+          "em_ai_load_entities": "Altri carichi (facoltativo)",
           "em_ai_import_limit_w": "Limite di prelievo dalla rete in carica (facoltativo)",
           "em_ai_notes": "Note per l'IA (facoltativo)"
         },
         "data_description": {
-          "em_ai_solar_forecast_entity": "Un sensore con una previsione oraria negli attributi, come la previsione di oggi di Solcast.",
-          "em_ai_load_entities": "Sensori o interruttori di carichi come wallbox, asciugatrice o forno. Il piano suggerisce quando usarli.",
+          "em_ai_solar_forecast_entity": "Lascia vuoto per usare la previsione solare della dashboard Energia. Un sensore con una previsione oraria negli attributi, come la previsione di oggi di Solcast.",
+          "em_ai_load_entities": "I grandi carichi del gestore energia sono già inclusi. Aggiungi interruttori o altri carichi per cui il piano può suggerire orari.",
           "em_ai_import_limit_w": "La carica dalla rete resta sotto questo prelievo, ad esempio il fusibile principale. Vuoto: limita solo la potenza di carica.",
           "em_ai_notes": "Tutto ciò che il modello deve sapere, ad esempio: l'auto deve essere carica alle 07:00."
         }
@@ -280,7 +280,9 @@
         },
         "data_description": {
           "em_ai_preheat_offset": "Di quanto il piano può preriscaldare sopra l'obiettivo, e scendere sotto nelle ore eco.",
-          "em_ai_min_temp": "La casa non scende mai sotto questo valore. Con comfort 10 resta all'obiettivo."
+          "em_ai_min_temp": "La casa non scende mai sotto questo valore. Con comfort 10 resta all'obiettivo.",
+          "em_ai_indoor_temp_entity": "Lascia vuoto per usare la temperatura del termostato.",
+          "em_ai_heat_pump_power_entity": "Conta anche come grande carico, quindi non serve aggiungerla lì."
         }
       }
     },

@@ -10,6 +10,7 @@ from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_BIG_LOAD_ENTITIES,
     CONF_EM_DRY_RUN,
     CONF_EM_EXTRA_PV_ENTITIES,
+    CONF_EM_FORECAST_ENTITY,
     CONF_EM_FORECAST_POWER_ENTITY,
     CONF_EM_INVERTER_SN,
     CONF_EM_P1_ENTITY,
@@ -133,6 +134,56 @@ async def test_large_loads_are_saved_and_reach_the_engine(hass: HomeAssistant, c
 
     assert CONF_EM_BIG_LOAD_ENTITIES not in entry.options
     assert entry.runtime_data.engine._big_load_entities == ()
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control")
+async def test_empty_fields_are_filled_in_from_the_energy_dashboard(
+    hass: HomeAssistant, client
+):
+    """The Energy dashboard's settings fill in the empty fields; saved
+    settings win. The large loads field takes several sensors of any kind."""
+    entry = cloud_entry(hass)
+    hass.config_entries.async_update_entry(
+        entry, options={"enable_battery_control": True}
+    )
+    serve_devices(client, {"SN_HYB": HYBRID})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    dashboard = {
+        CONF_EM_P1_ENTITY: "sensor.grid_power",
+        CONF_EM_BIG_LOAD_ENTITIES: ["sensor.ev_power", "sensor.heat_pump_power"],
+        CONF_EM_FORECAST_ENTITY: "sensor.solar_remaining_today",
+    }
+
+    with patch(
+        "custom_components.hyxi_cloud_dev.energy_dashboard.async_suggestions",
+        AsyncMock(return_value=dashboard),
+    ) as suggestions:
+        form = await _open_energy_manager(hass, entry)
+        assert _suggested(form, CONF_EM_P1_ENTITY) == "sensor.grid_power"
+        assert _suggested(form, CONF_EM_BIG_LOAD_ENTITIES) == [
+            "sensor.ev_power",
+            "sensor.heat_pump_power",
+        ]
+        assert (
+            _suggested(form, CONF_EM_FORECAST_ENTITY) == "sensor.solar_remaining_today"
+        )
+        large_loads = next(
+            value
+            for key, value in form["data_schema"].schema.items()
+            if key == CONF_EM_BIG_LOAD_ENTITIES
+        )
+        assert large_loads.config["multiple"] is True
+        assert large_loads.config["domain"] == ["sensor"]
+        assert "device_class" not in large_loads.config
+        await _submit_energy_manager(hass, form, [], ["sensor.ev_power"])
+
+        form = await _open_energy_manager(hass, entry)
+        assert _suggested(form, CONF_EM_P1_ENTITY) == "sensor.p1_meter"
+        assert _suggested(form, CONF_EM_BIG_LOAD_ENTITIES) == ["sensor.ev_power"]
+    assert entry.options[CONF_EM_BIG_LOAD_ENTITIES] == ["sensor.ev_power"]
+    assert suggestions.await_count == 2
 
 
 @pytest.mark.asyncio

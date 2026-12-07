@@ -150,7 +150,7 @@
       },
       "energy_manager": {
         "title": "Energianhallinta",
-        "description": "Määritä Energianhallinta optimoimaan akun käyttöä aurinkotuotannon, verkkomittarin ja ennustetietojen perusteella. AC-kytketyllä akulla, kuten HALO:lla, ei ole omaa aurinkotuloa: lisää alle aurinkoinvertteriesi tehoanturit, muuten Energianhallinta ei voi ladata sitä aurinkosähköllä. Jos akkusi ei ilmoita kapasiteettiaan (esimerkiksi AC-kytketty HALO), ota alta käyttöön akun kapasiteetin ohitus.",
+        "description": "Määritä Energianhallinta optimoimaan akun käyttöä aurinkotuotannon, verkkomittarin ja ennustetietojen perusteella. AC-kytketyllä akulla, kuten HALO:lla, ei ole omaa aurinkotuloa: lisää alle aurinkoinvertteriesi tehoanturit, muuten Energianhallinta ei voi ladata sitä aurinkosähköllä. Jos akkusi ei ilmoita kapasiteettiaan (esimerkiksi AC-kytketty HALO), ota alta käyttöön akun kapasiteetin ohitus. Tyhjät kentät täytetään Home Assistantin Energia-kojelaudalta.",
         "data": {
           "em_p1_entity": "P1-älymittari (tehoanturi)",
           "em_extra_pv_entities": "Aurinkoinvertterien teho (ei tämä laite)",
@@ -166,7 +166,7 @@
         },
         "data_description": {
           "em_extra_pv_entities": "Niiden aurinkoinvertterien tehoanturit, joita tämä laite ei mittaa, kuten SolarEdge. Niiden tuotto lisätään tämän laitteen omaan aurinkotuotantoon, kun Energianhallinta päättää, ladataanko akkua aurinkosähköllä. Käytä antureita, jotka päivittyvät muutaman sekunnin välein.",
-          "em_big_load_entities": "Suurten kuormien, kuten sähköauton laturin tai lämpöpumpun, tehoanturit. Energianhallinta ei pura akkua niihin: kun jokin niistä on käynnissä eikä aurinko kata sitä, akku kattaa vain muun talon kulutuksen, ja suuren kuorman akkutuki jättää ne huomiotta. Käytä antureita, jotka päivittyvät muutaman sekunnin välein.",
+          "em_big_load_entities": "Suurten kuormien, kuten sähköauton laturin tai lämpöpumpun, tehoanturit. Energianhallinta ei pura akkua niihin: kun jokin niistä on käynnissä eikä aurinko kata sitä, akku kattaa vain muun talon kulutuksen, ja suuren kuorman akkutuki jättää ne huomiotta. Käytä antureita, jotka päivittyvät muutaman sekunnin välein. Ehdotettu Energia-kojelaudalta: laitteet, jotka käyttivät viimeisten 30 päivän aikana tunnin sisällä 1 kWh tai enemmän. Lyhyet piikit, kuten vedenkeitin, ja pienet tasaiset kuormat, kuten jääkaappi, jätetään pois.",
           "em_tariff_supplier": "Valitse sähkönmyyjäsi, jotta Energy Manager voi lukea dynaamiset sähkönhintasi. Pidä \"No dynamic prices\" kiinteähintaisessa sopimuksessa.",
           "em_ai_enabled": "Tekoälymalli suunnittelee akun, lämpöpumpun ja suuret kuormat hintojen, aurinkoennusteen ja lämpötilojen perusteella. Tiedot lähetetään seuraavaksi valitsemallesi mallille."
         }
@@ -255,13 +255,13 @@
           "em_ai_solar_forecast_entity": "Aurinkoennusteanturi (valinnainen)",
           "em_ai_weather_entity": "Sääennuste (valinnainen)",
           "em_ai_outdoor_temp_entity": "Ulkolämpötila-anturi (valinnainen)",
-          "em_ai_load_entities": "Suuret kuormat (valinnainen)",
+          "em_ai_load_entities": "Muut kuormat (valinnainen)",
           "em_ai_import_limit_w": "Verkosta oton raja latauksen aikana (valinnainen)",
           "em_ai_notes": "Huomiot tekoälylle (valinnainen)"
         },
         "data_description": {
-          "em_ai_solar_forecast_entity": "Anturi, jonka attribuuteissa on tuntiennuste, kuten Solcastin tämän päivän ennuste.",
-          "em_ai_load_entities": "Kuormien anturit tai kytkimet, kuten sähköauton laturi, kuivausrumpu tai uuni. Suunnitelma ehdottaa, milloin niitä käytetään.",
+          "em_ai_solar_forecast_entity": "Jätä tyhjäksi, niin käytetään Energia-kojelaudan aurinkoennustetta. Anturi, jonka attribuuteissa on tuntiennuste, kuten Solcastin tämän päivän ennuste.",
+          "em_ai_load_entities": "Energianhallinnan suuret kuormat ovat jo mukana. Lisää kytkimiä tai muita kuormia, joille suunnitelma voi ehdottaa käyntiaikoja.",
           "em_ai_import_limit_w": "Verkkolataus pysyy tämän oton alla, esimerkiksi pääsulakkeen. Tyhjä: vain latausteho rajoittaa.",
           "em_ai_notes": "Kaikki, mitä mallin pitää tietää, esimerkiksi: auton on oltava ladattu klo 07:00."
         }
@@ -280,7 +280,9 @@
         },
         "data_description": {
           "em_ai_preheat_offset": "Kuinka paljon tavoitteen yli suunnitelma saa esilämmittää ja alittaa sen eco-tunteina.",
-          "em_ai_min_temp": "Talo ei koskaan jäähdy tämän alle. Mukavuudella 10 se pysyy tavoitteessa."
+          "em_ai_min_temp": "Talo ei koskaan jäähdy tämän alle. Mukavuudella 10 se pysyy tavoitteessa.",
+          "em_ai_indoor_temp_entity": "Jätä tyhjäksi, niin käytetään termostaatin omaa lämpötilaa.",
+          "em_ai_heat_pump_power_entity": "Lasketaan myös suureksi kuormaksi, joten sitä ei tarvitse lisätä sinne."
         }
       }
     },

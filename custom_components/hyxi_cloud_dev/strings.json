@@ -151,7 +151,7 @@
       },
       "energy_manager": {
         "title": "Energy Manager",
-        "description": "Configure the Energy Manager to optimize battery usage based on solar production, grid meter, and forecast data. An AC-coupled battery such as a HALO has no solar input of its own: add your solar inverters' power sensors below, or the Energy Manager can't charge it from solar. If your battery doesn't report its capacity (such as an AC-coupled HALO), turn on the capacity override below.",
+        "description": "Configure the Energy Manager to optimize battery usage based on solar production, grid meter, and forecast data. An AC-coupled battery such as a HALO has no solar input of its own: add your solar inverters' power sensors below, or the Energy Manager can't charge it from solar. If your battery doesn't report its capacity (such as an AC-coupled HALO), turn on the capacity override below. Empty fields are filled in from Home Assistant's Energy dashboard.",
         "data": {
           "em_p1_entity": "P1 Smart Meter (power sensor)",
           "em_extra_pv_entities": "Solar Inverters' Power (not this device)",
@@ -167,7 +167,7 @@
         },
         "data_description": {
           "em_extra_pv_entities": "Power sensors of solar inverters this device doesn't measure, such as a SolarEdge. Their output is added to this device's own PV when the Energy Manager decides whether to charge the battery from solar. Use sensors that update every few seconds.",
-          "em_big_load_entities": "Power sensors of large loads such as an EV charger or a heat pump. The Energy Manager doesn't discharge the battery into them: while one runs and solar doesn't cover it, the battery covers only the rest of the house, and high-load battery assist leaves them out. Use sensors that update every few seconds.",
+          "em_big_load_entities": "Power sensors of large loads such as an EV charger or a heat pump. The Energy Manager doesn't discharge the battery into them: while one runs and solar doesn't cover it, the battery covers only the rest of the house, and high-load battery assist leaves them out. Use sensors that update every few seconds. Suggested from the Energy dashboard: devices that used 1 kWh or more within one hour in the last 30 days. Short peaks such as a kettle and small steady loads such as a fridge are left out.",
           "em_tariff_supplier": "Pick your supplier so the Energy Manager can read your dynamic electricity prices. Keep \"No dynamic prices\" for a fixed contract.",
           "em_ai_enabled": "Let an AI model plan the battery, heat pump and big loads from prices, solar forecast and temperatures. The data goes to the model you pick next."
         }
@@ -256,13 +256,13 @@
           "em_ai_solar_forecast_entity": "Solar forecast sensor (optional)",
           "em_ai_weather_entity": "Weather forecast (optional)",
           "em_ai_outdoor_temp_entity": "Outdoor temperature sensor (optional)",
-          "em_ai_load_entities": "Big loads (optional)",
+          "em_ai_load_entities": "Other loads (optional)",
           "em_ai_import_limit_w": "Grid import limit while charging (optional)",
           "em_ai_notes": "Notes for the AI (optional)"
         },
         "data_description": {
-          "em_ai_solar_forecast_entity": "A sensor with an hourly forecast in its attributes, such as Solcast's forecast for today.",
-          "em_ai_load_entities": "Sensors or switches of loads such as an EV charger, dryer or oven. The plan suggests when to run them.",
+          "em_ai_solar_forecast_entity": "Leave empty to use the Energy dashboard's solar forecast. A sensor with an hourly forecast in its attributes, such as Solcast's forecast for today.",
+          "em_ai_load_entities": "The Energy Manager's large loads are included already. Add switches or other loads the plan may suggest run times for.",
           "em_ai_import_limit_w": "Grid charging stays below this import, for example your main fuse. Empty: only the charge power limits it.",
           "em_ai_notes": "Anything the model should know, such as: the car must be charged by 07:00."
         }
@@ -281,7 +281,9 @@
         },
         "data_description": {
           "em_ai_preheat_offset": "How far above the target the plan may preheat, and below it in eco hours.",
-          "em_ai_min_temp": "The house never cools below this. With comfort 10 it stays at the target."
+          "em_ai_min_temp": "The house never cools below this. With comfort 10 it stays at the target.",
+          "em_ai_indoor_temp_entity": "Leave empty to use the thermostat's own temperature.",
+          "em_ai_heat_pump_power_entity": "Also counted as a large load, so there's no need to add it there."
         }
       }
     },

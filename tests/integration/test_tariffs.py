@@ -125,6 +125,14 @@ async def _open_energy_manager(hass: HomeAssistant, entry) -> dict:
     return form
 
 
+def _suggested(form: dict, field: str):
+    return next(
+        (key.description or {}).get("suggested_value")
+        for key in form["data_schema"].schema
+        if key == field
+    )
+
+
 async def _choose_supplier(hass: HomeAssistant, form: dict, supplier: str) -> dict:
     return await hass.config_entries.options.async_configure(
         form["flow_id"],
@@ -153,14 +161,22 @@ async def test_supplier_with_an_integration_warns_and_takes_its_sensor(
     hass: HomeAssistant, client
 ):
     """Picking a supplier offers its sources with the integration first and
-    names the integration to install; a missing sensor is refused, an
-    existing one is saved with the costs, and no API key is kept."""
+    names the integration to install; the Energy dashboard's price sensors
+    are suggested; a missing sensor is refused, an existing one is saved
+    with the costs, and no API key is kept."""
     entry = await _setup(hass, client, {CONF_EM_TARIFF_API_KEY: "old"})
     hass.states.async_set("sensor.frank_price", "0.25")
 
-    menu = await _choose_supplier(
-        hass, await _open_energy_manager(hass, entry), "frank"
-    )
+    with patch(
+        "custom_components.hyxi_cloud_dev.energy_dashboard.async_suggestions",
+        return_value={
+            CONF_EM_TARIFF_PRICE_ENTITY: "sensor.frank_price",
+            CONF_EM_TARIFF_FEED_IN_ENTITY: "sensor.frank_feed_in",
+        },
+    ):
+        menu = await _choose_supplier(
+            hass, await _open_energy_manager(hass, entry), "frank"
+        )
     assert menu["type"] == data_entry_flow.FlowResultType.MENU
     assert menu["menu_options"] == [
         "em_tariff_integration",
@@ -177,6 +193,7 @@ async def test_supplier_with_an_integration_warns_and_takes_its_sensor(
         menu["flow_id"], {"next_step_id": "em_tariff_integration"}
     )
     assert form["step_id"] == "em_tariff_integration"
+    assert _suggested(form, CONF_EM_TARIFF_PRICE_ENTITY) == "sensor.frank_price"
     form = await hass.config_entries.options.async_configure(
         form["flow_id"], {CONF_EM_TARIFF_PRICE_ENTITY: "sensor.not_installed"}
     )
@@ -184,6 +201,7 @@ async def test_supplier_with_an_integration_warns_and_takes_its_sensor(
     form = await hass.config_entries.options.async_configure(
         form["flow_id"], {CONF_EM_TARIFF_PRICE_ENTITY: "sensor.frank_price"}
     )
+    assert _suggested(form, CONF_EM_TARIFF_FEED_IN_ENTITY) == "sensor.frank_feed_in"
     await _submit_costs(hass, form)
 
     assert entry.options[CONF_EM_TARIFF_SOURCE] == PriceSource.INTEGRATION

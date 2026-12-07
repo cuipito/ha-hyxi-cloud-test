@@ -150,7 +150,7 @@
       },
       "energy_manager": {
         "title": "Energetický manažer",
-        "description": "Nakonfigurujte Energetický manažer pro optimalizaci využití baterie na základě solární výroby, síťového měřiče a dat předpovědi. AC propojená baterie, například HALO, nemá vlastní solární vstup: přidejte níže senzory výkonu svých solárních střídačů, jinak ji Energetický manažer nemůže nabíjet ze slunce. Pokud vaše baterie nehlásí svou kapacitu (například AC propojený HALO), zapněte níže přepsání kapacity baterie.",
+        "description": "Nakonfigurujte Energetický manažer pro optimalizaci využití baterie na základě solární výroby, síťového měřiče a dat předpovědi. AC propojená baterie, například HALO, nemá vlastní solární vstup: přidejte níže senzory výkonu svých solárních střídačů, jinak ji Energetický manažer nemůže nabíjet ze slunce. Pokud vaše baterie nehlásí svou kapacitu (například AC propojený HALO), zapněte níže přepsání kapacity baterie. Prázdná pole se vyplní z energetického panelu Home Assistantu.",
         "data": {
           "em_p1_entity": "Chytrý měřič P1 (senzor výkonu)",
           "em_extra_pv_entities": "Výkon solárních střídačů (mimo toto zařízení)",
@@ -166,7 +166,7 @@
         },
         "data_description": {
           "em_extra_pv_entities": "Senzory výkonu solárních střídačů, které toto zařízení neměří, například SolarEdge. Jejich výkon se přičte k vlastní FV výrobě tohoto zařízení, když Energetický manažer rozhoduje, zda nabíjet baterii ze slunce. Použijte senzory, které se aktualizují každých několik sekund.",
-          "em_big_load_entities": "Senzory výkonu velkých spotřebičů, jako je nabíječka elektromobilu nebo tepelné čerpadlo. Správce energie do nich nevybíjí baterii: dokud některý běží a slunce ho nepokryje, baterie kryje jen zbytek domu a podpora baterie při vysoké zátěži je nezapočítává. Použijte senzory, které se aktualizují každých pár sekund.",
+          "em_big_load_entities": "Senzory výkonu velkých spotřebičů, jako je nabíječka elektromobilu nebo tepelné čerpadlo. Správce energie do nich nevybíjí baterii: dokud některý běží a slunce ho nepokryje, baterie kryje jen zbytek domu a podpora baterie při vysoké zátěži je nezapočítává. Použijte senzory, které se aktualizují každých pár sekund. Navrženo z energetického panelu: zařízení, která za posledních 30 dní spotřebovala během jedné hodiny 1 kWh nebo více. Krátké špičky jako rychlovarná konvice a malé stálé spotřebiče jako lednice se vynechávají.",
           "em_tariff_supplier": "Vyberte svého dodavatele, aby Energy Manager mohl číst vaše dynamické ceny elektřiny. U smlouvy s pevnou cenou ponechte \"No dynamic prices\".",
           "em_ai_enabled": "AI model naplánuje baterii, tepelné čerpadlo a velké spotřebiče podle cen, solární předpovědi a teplot. Data jdou do modelu, který zvolíte dále."
         }
@@ -255,13 +255,13 @@
           "em_ai_solar_forecast_entity": "Senzor solární předpovědi (volitelné)",
           "em_ai_weather_entity": "Předpověď počasí (volitelné)",
           "em_ai_outdoor_temp_entity": "Senzor venkovní teploty (volitelné)",
-          "em_ai_load_entities": "Velké spotřebiče (volitelné)",
+          "em_ai_load_entities": "Další spotřebiče (volitelné)",
           "em_ai_import_limit_w": "Limit odběru ze sítě při nabíjení (volitelné)",
           "em_ai_notes": "Poznámky pro AI (volitelné)"
         },
         "data_description": {
-          "em_ai_solar_forecast_entity": "Senzor s hodinovou předpovědí v atributech, například dnešní předpověď ze Solcastu.",
-          "em_ai_load_entities": "Senzory nebo spínače spotřebičů jako nabíječka EV, sušička nebo trouba. Plán navrhne, kdy je spustit.",
+          "em_ai_solar_forecast_entity": "Ponechte prázdné, chcete-li použít solární předpověď z energetického panelu. Senzor s hodinovou předpovědí v atributech, například dnešní předpověď ze Solcastu.",
+          "em_ai_load_entities": "Velké spotřebiče energetického manažera jsou již zahrnuty. Přidejte spínače nebo další spotřebiče, pro které může plán navrhnout dobu běhu.",
           "em_ai_import_limit_w": "Nabíjení ze sítě zůstane pod tímto odběrem, například hlavním jističem. Prázdné: omezuje jen nabíjecí výkon.",
           "em_ai_notes": "Cokoli, co má model vědět, například: auto musí být nabité do 07:00."
         }
@@ -280,7 +280,9 @@
         },
         "data_description": {
           "em_ai_preheat_offset": "O kolik nad cíl smí plán předehřát a o kolik pod něj jít v úsporných hodinách.",
-          "em_ai_min_temp": "Dům nikdy nevychladne pod tuto hodnotu. Při komfortu 10 zůstane na cíli."
+          "em_ai_min_temp": "Dům nikdy nevychladne pod tuto hodnotu. Při komfortu 10 zůstane na cíli.",
+          "em_ai_indoor_temp_entity": "Ponechte prázdné, chcete-li použít teplotu samotného termostatu.",
+          "em_ai_heat_pump_power_entity": "Počítá se také jako velký spotřebič, není tedy třeba ho tam přidávat."
         }
       }
     },

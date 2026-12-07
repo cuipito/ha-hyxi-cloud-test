@@ -24,7 +24,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable, Mapping
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, tzinfo
 from typing import Any
 
 import aiohttp
@@ -34,7 +34,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
-from . import ai_plan
+from . import ai_plan, energy_dashboard
 from .ai_plan import Backend, HeatingAction, Plan, PlanError, PlanLimits, PlanSlot
 from .const import (
     CONF_EM_AI_API_KEY,
@@ -62,6 +62,7 @@ from .const import (
     EM_AI_DEFAULT_INTERVAL,
     EM_AI_DEFAULT_MIN_TEMP,
     EM_AI_DEFAULT_PREHEAT_OFFSET,
+    large_load_entities,
 )
 from .tariff import to_float
 
@@ -131,7 +132,15 @@ class AIPlanner:
             options.get(CONF_EM_AI_PREHEAT_OFFSET, EM_AI_DEFAULT_PREHEAT_OFFSET)
         )
         self._min_temp = float(options.get(CONF_EM_AI_MIN_TEMP, EM_AI_DEFAULT_MIN_TEMP))
-        self._load_entities: list[str] = list(options.get(CONF_EM_AI_LOAD_ENTITIES, []))
+        # The Energy Manager's large loads, then the planner's other loads.
+        self._load_entities: list[str] = list(
+            dict.fromkeys(
+                [
+                    *large_load_entities(options),
+                    *options.get(CONF_EM_AI_LOAD_ENTITIES, []),
+                ]
+            )
+        )
         self._notes: str = options.get(CONF_EM_AI_NOTES, "")
         self._grid_charge = bool(options.get(CONF_EM_TARIFF_GRID_CHARGE, False))
         self._export = bool(options.get(CONF_EM_TARIFF_EXPORT, False))
@@ -388,10 +397,8 @@ class AIPlanner:
             snapshot["prices_eur_kwh"] = ai_plan.hourly_prices(
                 self._tariff.import_slots, self._tariff.export_slots, now, self._horizon
             )
-        if self._solar_entity and (state := self._hass.states.get(self._solar_entity)):
-            snapshot["solar_forecast"] = ai_plan.parse_solar_forecast(
-                state.attributes, tz, now, self._horizon
-            )
+        if solar := await self._async_solar_forecast(tz, now):
+            snapshot["solar_forecast"] = solar
         if (outdoor := self._number(self._outdoor_entity)) is not None:
             snapshot["outdoor_temp_c"] = outdoor
         if self._weather_entity:
@@ -401,6 +408,20 @@ class AIPlanner:
         if self._load_entities:
             snapshot["loads"] = self._load_inputs()
         return snapshot
+
+    async def _async_solar_forecast(
+        self, tz: tzinfo, now: datetime
+    ) -> list[dict[str, Any]]:
+        """The forecast sensor's hourly solar power; without one, the Energy
+        dashboard's solar forecast."""
+        if self._solar_entity:
+            state = self._hass.states.get(self._solar_entity)
+            attributes: Mapping[str, Any] = state.attributes if state else {}
+        else:
+            attributes = {
+                "wh_hours": await energy_dashboard.async_solar_forecast(self._hass)
+            }
+        return ai_plan.parse_solar_forecast(attributes, tz, now, self._horizon)
 
     async def _async_weather(self, now: datetime) -> list[dict[str, Any]]:
         try:

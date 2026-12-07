@@ -150,7 +150,7 @@
       },
       "energy_manager": {
         "title": "Enerji Yöneticisi",
-        "description": "Enerji Yöneticisini, güneş üretimi, şebeke sayacı ve tahmin verilerine dayalı olarak batarya kullanımını optimize edecek şekilde yapılandırın. HALO gibi AC bağlantılı bir bataryanın kendi güneş girişi yoktur: aşağıya güneş invertörlerinizin güç sensörlerini ekleyin, aksi halde Enerji Yöneticisi onu güneşten şarj edemez. Bataryanız kapasitesini bildirmiyorsa (örneğin AC bağlantılı bir HALO), aşağıdan batarya kapasitesini geçersiz kılmayı etkinleştirin.",
+        "description": "Enerji Yöneticisini, güneş üretimi, şebeke sayacı ve tahmin verilerine dayalı olarak batarya kullanımını optimize edecek şekilde yapılandırın. HALO gibi AC bağlantılı bir bataryanın kendi güneş girişi yoktur: aşağıya güneş invertörlerinizin güç sensörlerini ekleyin, aksi halde Enerji Yöneticisi onu güneşten şarj edemez. Bataryanız kapasitesini bildirmiyorsa (örneğin AC bağlantılı bir HALO), aşağıdan batarya kapasitesini geçersiz kılmayı etkinleştirin. Boş alanlar Home Assistant'ın Enerji panosundan doldurulur.",
         "data": {
           "em_p1_entity": "P1 Akıllı Sayaç (güç sensörü)",
           "em_extra_pv_entities": "Güneş invertörlerinin gücü (bu cihaz dışında)",
@@ -166,7 +166,7 @@
         },
         "data_description": {
           "em_extra_pv_entities": "Bu cihazın ölçmediği güneş invertörlerinin (ör. SolarEdge) güç sensörleri. Enerji Yöneticisi bataryanın güneşten şarj edilip edilmeyeceğine karar verirken bunların üretimi bu cihazın kendi PV'sine eklenir. Birkaç saniyede bir güncellenen sensörler kullanın.",
-          "em_big_load_entities": "EV şarj cihazı veya ısı pompası gibi büyük yüklerin güç sensörleri. Enerji Yöneticisi aküyü bunlara boşaltmaz: biri çalışırken ve güneş onu karşılamadığında akü yalnızca evin geri kalanını karşılar ve yüksek yük akü desteği bunları hesaba katmaz. Birkaç saniyede bir güncellenen sensörler kullanın.",
+          "em_big_load_entities": "EV şarj cihazı veya ısı pompası gibi büyük yüklerin güç sensörleri. Enerji Yöneticisi aküyü bunlara boşaltmaz: biri çalışırken ve güneş onu karşılamadığında akü yalnızca evin geri kalanını karşılar ve yüksek yük akü desteği bunları hesaba katmaz. Birkaç saniyede bir güncellenen sensörler kullanın. Enerji panosundan önerilir: son 30 günde bir saat içinde 1 kWh veya daha fazla tüketen cihazlar. Su ısıtıcısı gibi kısa tepeler ve buzdolabı gibi küçük sürekli yükler dahil edilmez.",
           "em_tariff_supplier": "Energy Manager'ın dinamik elektrik fiyatlarınızı okuyabilmesi için tedarikçinizi seçin. Sabit fiyatlı sözleşmede \"No dynamic prices\" seçeneğini koruyun.",
           "em_ai_enabled": "Bir yapay zekâ modeli bataryayı, ısı pompasını ve büyük yükleri fiyatlara, güneş tahminine ve sıcaklıklara göre planlar. Veriler bir sonraki adımda seçtiğiniz modele gönderilir."
         }
@@ -255,13 +255,13 @@
           "em_ai_solar_forecast_entity": "Güneş tahmini sensörü (isteğe bağlı)",
           "em_ai_weather_entity": "Hava tahmini (isteğe bağlı)",
           "em_ai_outdoor_temp_entity": "Dış sıcaklık sensörü (isteğe bağlı)",
-          "em_ai_load_entities": "Büyük yükler (isteğe bağlı)",
+          "em_ai_load_entities": "Diğer yükler (isteğe bağlı)",
           "em_ai_import_limit_w": "Şarj sırasında şebeke çekiş sınırı (isteğe bağlı)",
           "em_ai_notes": "Yapay zekâ için notlar (isteğe bağlı)"
         },
         "data_description": {
-          "em_ai_solar_forecast_entity": "Öznitelikleri arasında saatlik tahmin bulunan bir sensör, örneğin Solcast'in bugünkü tahmini.",
-          "em_ai_load_entities": "Elektrikli araç şarj cihazı, kurutma makinesi veya fırın gibi yüklerin sensörleri ya da anahtarları. Plan ne zaman çalışacaklarını önerir.",
+          "em_ai_solar_forecast_entity": "Enerji panosunun güneş tahminini kullanmak için boş bırakın. Öznitelikleri arasında saatlik tahmin bulunan bir sensör, örneğin Solcast'in bugünkü tahmini.",
+          "em_ai_load_entities": "Enerji Yöneticisi'nin büyük yükleri zaten dahil. Planın çalışma zamanları önerebileceği anahtarları veya diğer yükleri ekleyin.",
           "em_ai_import_limit_w": "Şebekeden şarj bu çekişin altında kalır, örneğin ana sigortanız. Boş: yalnızca şarj gücü sınırlar.",
           "em_ai_notes": "Modelin bilmesi gereken her şey, örneğin: araç 07:00'ye kadar şarj olmalı."
         }
@@ -280,7 +280,9 @@
         },
         "data_description": {
           "em_ai_preheat_offset": "Planın hedefin ne kadar üstüne ön ısıtma yapabileceği ve eko saatlerde ne kadar altına inebileceği.",
-          "em_ai_min_temp": "Ev asla bunun altına soğumaz. Konfor 10'da hedefte kalır."
+          "em_ai_min_temp": "Ev asla bunun altına soğumaz. Konfor 10'da hedefte kalır.",
+          "em_ai_indoor_temp_entity": "Termostatın kendi sıcaklığını kullanmak için boş bırakın.",
+          "em_ai_heat_pump_power_entity": "Büyük yük olarak da sayılır, bu yüzden oraya eklemenize gerek yok."
         }
       }
     },
