@@ -140,16 +140,71 @@
           "em_battery_capacity_override": "Batarya Kapasitesini Geçersiz Kıl",
           "em_battery_capacity_wh": "Batarya Kapasitesi (Wh)",
           "em_loop_interval": "Karar Döngüsü Aralığı (saniye)",
-          "em_dry_run": "Deneme Modu (API çağrısı yok)"
+          "em_dry_run": "Deneme Modu (API çağrısı yok)",
+          "em_tariff_supplier": "Enerji tedarikçisi (dinamik fiyatlar)"
         },
         "data_description": {
           "em_extra_pv_entities": "Bu cihazın ölçmediği güneş invertörlerinin (ör. SolarEdge) güç sensörleri. Enerji Yöneticisi bataryanın güneşten şarj edilip edilmeyeceğine karar verirken bunların üretimi bu cihazın kendi PV'sine eklenir. Birkaç saniyede bir güncellenen sensörler kullanın.",
-          "em_big_load_entities": "EV şarj cihazı veya ısı pompası gibi büyük yüklerin güç sensörleri. Enerji Yöneticisi aküyü bunlara boşaltmaz: biri çalışırken ve güneş onu karşılamadığında akü yalnızca evin geri kalanını karşılar ve yüksek yük akü desteği bunları hesaba katmaz. Birkaç saniyede bir güncellenen sensörler kullanın."
+          "em_big_load_entities": "EV şarj cihazı veya ısı pompası gibi büyük yüklerin güç sensörleri. Enerji Yöneticisi aküyü bunlara boşaltmaz: biri çalışırken ve güneş onu karşılamadığında akü yalnızca evin geri kalanını karşılar ve yüksek yük akü desteği bunları hesaba katmaz. Birkaç saniyede bir güncellenen sensörler kullanın.",
+          "em_tariff_supplier": "Energy Manager'ın dinamik elektrik fiyatlarınızı okuyabilmesi için tedarikçinizi seçin. Sabit fiyatlı sözleşmede \"No dynamic prices\" seçeneğini koruyun."
+        }
+      },
+      "em_tariff_source": {
+        "title": "{supplier} için fiyat kaynağı",
+        "description": "Energy Manager {supplier} fiyatlarını nereden okumalı? Bu entegrasyonlar fiyatları yayınlar:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Kurulu bir entegrasyonun fiyat sensörü (önerilen)",
+          "em_tariff_enever": "Enever fiyat akışı (ücretsiz Enever jetonu)",
+          "em_tariff_day_ahead": "EnergyZero gün öncesi piyasa fiyatı (anahtarsız) artı maliyetleriniz",
+          "em_tariff_entsoe": "ENTSO-E gün öncesi piyasa fiyatı (güvenlik jetonu) artı maliyetleriniz"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Fiyat sensörü",
+        "description": "⚠️ Önce entegrasyonu kurup yapılandırın, ardından burada güncel elektrik fiyatı sensörünü seçin. {supplier} için:\n{integrations}\n\nEnergy Manager fiyat listesini sensörün özniteliklerinden okur ya da entegrasyonun bir fiyat eylemi varsa listeyi ondan ister.",
+        "data": {
+          "em_tariff_price_entity": "Elektrik fiyatı sensörü"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever fiyat akışı",
+        "description": "Enever, {supplier} ve diğer Hollanda tedarikçilerinin çoğunun nihai fiyatlarını yayınlar. enever.nl adresinden (Prijzenfeeds) ücretsiz bir jeton isteyin. Ücretsiz jeton ayda 250 isteğe izin verir; Energy Manager günde yaklaşık üç istek kullanır.",
+        "data": {
+          "em_tariff_api_key": "API jetonu"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E gün öncesi fiyatları",
+        "description": "Herhangi bir Avrupa teklif bölgesi için gün öncesi fiyatlar. transparency.entsoe.eu adresine kaydolun ve güvenlik jetonu için API erişimi isteyin. Tedarikçinizin maliyetlerini sonraki sayfada ekleyin.",
+        "data": {
+          "em_tariff_api_key": "Güvenlik jetonu",
+          "em_tariff_area": "Teklif bölgesi (EIC kodu)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Fiyatlar ve batarya ticareti",
+        "description": "Fiyatınız (kaynak fiyatı + kâr payı + enerji vergisi) × (1 + KDV) olarak hesaplanır. Kaynak zaten nihai fiyat veriyorsa, tedarikçi entegrasyonları ve Enever gibi, bunları 0 bırakın. Şebekeye verme fiyatı, bir şebekeye verme fiyatı sensörü seçmediğiniz sürece kaynak fiyatı artı şebekeye verme düzeltmesidir.",
+        "data": {
+          "em_tariff_markup": "Tedarikçi kâr payı",
+          "em_tariff_energy_tax": "Enerji vergisi",
+          "em_tariff_vat_pct": "KDV",
+          "em_tariff_feed_in_adjust": "Şebekeye verme düzeltmesi",
+          "em_tariff_feed_in_entity": "Şebekeye verme fiyatı sensörü (isteğe bağlı)",
+          "em_tariff_efficiency_pct": "Batarya gidiş-dönüş verimi",
+          "em_tariff_wear_cost": "Batarya aşınma maliyeti",
+          "em_tariff_grid_charge": "Ucuz saatlerde şebekeden şarja izin ver",
+          "em_tariff_export": "Batarya enerjisinin şebekeye satışına izin ver"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Varsayılan olarak kapalı. Açıkken fiyat önerisi, kayıpları ve aşınmayı geri kazandıracak daha pahalı saatler takip ediyorsa bataryayı en ucuz saatlerde şebekeden şarj edebilir.",
+          "em_tariff_export": "Varsayılan olarak kapalı. Açıkken fiyat önerisi, şebekeye verme fiyatı o enerjiyi geri yüklemenin maliyetini aştığında batarya enerjisini satabilir."
         }
       }
     },
     "error": {
-      "no_public_url": "Push için HYXI bulutunun erişebileceği herkese açık bir HTTPS URL'si gerekir. Home Assistant Cloud'u veya harici bir HTTPS URL'sini ayarlayın (Ayarlar → Sistem → Ağ) ya da https:// ile başlayan özel bir URL girin."
+      "no_public_url": "Push için HYXI bulutunun erişebileceği herkese açık bir HTTPS URL'si gerekir. Home Assistant Cloud'u veya harici bir HTTPS URL'sini ayarlayın (Ayarlar → Sistem → Ağ) ya da https:// ile başlayan özel bir URL girin.",
+      "price_entity_missing": "Bu sensör yok. Önce fiyat entegrasyonunu kurup yapılandırın, ardından sensörünü seçin.",
+      "api_key_required": "Jetonu girin."
     }
   },
   "entity": {
@@ -762,6 +817,21 @@
       },
       "em_usable_surplus": {
         "name": "Kullanılabilir fazla güç"
+      },
+      "em_electricity_price": {
+        "name": "Elektrik fiyatı"
+      },
+      "em_feed_in_price": {
+        "name": "Şebekeye verme fiyatı"
+      },
+      "em_price_advice": {
+        "name": "Fiyat önerisi",
+        "state": {
+          "grid_charge": "Şebekeden şarj et",
+          "hold": "Bataryayı koru",
+          "self_consume": "Bataryayı kullan",
+          "export": "Şebekeye sat"
+        }
       }
     },
     "number": {

@@ -563,7 +563,9 @@ _SENSITIVE_KEYS = frozenset(
     }
 )
 # Secrets, never shown even masked.
-_CREDENTIAL_KEYS = frozenset({"token", "access_token", "refresh_token", "password"})
+_CREDENTIAL_KEYS = frozenset(
+    {"token", "access_token", "refresh_token", "password", "em_tariff_api_key"}
+)
 # What a credential is shown as.
 CREDENTIAL_MASK = "**REDACTED**"
 
@@ -821,6 +823,40 @@ CONF_EM_BATTERY_OVERRIDE = "em_battery_capacity_override"
 CONF_EM_BATTERY_CAPACITY = "em_battery_capacity_wh"
 CONF_EM_DRY_RUN = "em_dry_run"
 CONF_EM_LOOP_INTERVAL = "em_loop_interval"
+# Dynamic prices (tariff.py, tariff_manager.py)
+CONF_EM_TARIFF_SUPPLIER = "em_tariff_supplier"
+CONF_EM_TARIFF_SOURCE = "em_tariff_source"
+CONF_EM_TARIFF_PRICE_ENTITY = "em_tariff_price_entity"
+CONF_EM_TARIFF_FEED_IN_ENTITY = "em_tariff_feed_in_entity"
+CONF_EM_TARIFF_API_KEY = "em_tariff_api_key"
+CONF_EM_TARIFF_AREA = "em_tariff_area"
+CONF_EM_TARIFF_MARKUP = "em_tariff_markup"
+CONF_EM_TARIFF_ENERGY_TAX = "em_tariff_energy_tax"
+CONF_EM_TARIFF_VAT = "em_tariff_vat_pct"
+CONF_EM_TARIFF_FEED_IN_ADJUST = "em_tariff_feed_in_adjust"
+CONF_EM_TARIFF_EFFICIENCY = "em_tariff_efficiency_pct"
+CONF_EM_TARIFF_WEAR_COST = "em_tariff_wear_cost"
+CONF_EM_TARIFF_GRID_CHARGE = "em_tariff_grid_charge"
+CONF_EM_TARIFF_EXPORT = "em_tariff_export"
+# ENTSO-E's EIC code for the Netherlands bidding zone: the area field's
+# suggestion, which any other zone's code replaces.
+ENTSOE_AREA_NL = "10YNL----------L"
+EM_TARIFF_OPTION_KEYS = (
+    CONF_EM_TARIFF_SUPPLIER,
+    CONF_EM_TARIFF_SOURCE,
+    CONF_EM_TARIFF_PRICE_ENTITY,
+    CONF_EM_TARIFF_FEED_IN_ENTITY,
+    CONF_EM_TARIFF_API_KEY,
+    CONF_EM_TARIFF_AREA,
+    CONF_EM_TARIFF_MARKUP,
+    CONF_EM_TARIFF_ENERGY_TAX,
+    CONF_EM_TARIFF_VAT,
+    CONF_EM_TARIFF_FEED_IN_ADJUST,
+    CONF_EM_TARIFF_EFFICIENCY,
+    CONF_EM_TARIFF_WEAR_COST,
+    CONF_EM_TARIFF_GRID_CHARGE,
+    CONF_EM_TARIFF_EXPORT,
+)
 # Read only by the 2.2 migration, which removes it from entries' options.
 CONF_EM_FORECAST_POWER_ENTITY = "em_forecast_power_entity"
 # Every Energy Manager option, dropped together when it's turned off.
@@ -835,6 +871,7 @@ EM_OPTION_KEYS = (
     CONF_EM_BATTERY_CAPACITY,
     CONF_EM_LOOP_INTERVAL,
     CONF_EM_DRY_RUN,
+    *EM_TARIFF_OPTION_KEYS,
 )
 
 # EM parameter defaults (match pyscript values)

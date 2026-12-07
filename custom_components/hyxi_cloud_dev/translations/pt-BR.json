@@ -140,16 +140,71 @@
           "em_battery_capacity_override": "Substituir Capacidade da Bateria",
           "em_battery_capacity_wh": "Capacidade da Bateria (Wh)",
           "em_loop_interval": "Intervalo do Ciclo de Decisão (segundos)",
-          "em_dry_run": "Modo de Simulação (sem chamadas de API)"
+          "em_dry_run": "Modo de Simulação (sem chamadas de API)",
+          "em_tariff_supplier": "Fornecedor de energia (preços dinâmicos)"
         },
         "data_description": {
           "em_extra_pv_entities": "Sensores de potência de inversores solares que este dispositivo não mede, como um SolarEdge. A produção deles é somada ao FV próprio deste dispositivo quando o Gerenciador de Energia decide se carrega a bateria com energia solar. Use sensores que atualizam a cada poucos segundos.",
-          "em_big_load_entities": "Sensores de potência de grandes cargas, como um carregador de veículo elétrico ou uma bomba de calor. O Gerenciador de Energia não descarrega a bateria nelas: enquanto uma está ligada e a energia solar não a cobre, a bateria cobre apenas o restante da casa, e a assistência da bateria em carga alta as exclui. Use sensores que atualizam a cada poucos segundos."
+          "em_big_load_entities": "Sensores de potência de grandes cargas, como um carregador de veículo elétrico ou uma bomba de calor. O Gerenciador de Energia não descarrega a bateria nelas: enquanto uma está ligada e a energia solar não a cobre, a bateria cobre apenas o restante da casa, e a assistência da bateria em carga alta as exclui. Use sensores que atualizam a cada poucos segundos.",
+          "em_tariff_supplier": "Escolha seu fornecedor para que o Energy Manager leia seus preços dinâmicos de eletricidade. Mantenha \"No dynamic prices\" em um contrato de preço fixo."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Fonte de preços para {supplier}",
+        "description": "De onde o Energy Manager deve ler os preços de {supplier}? Estas integrações os publicam:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Sensor de preço de uma integração instalada (recomendado)",
+          "em_tariff_enever": "Feed de preços Enever (token Enever gratuito)",
+          "em_tariff_day_ahead": "Preço de mercado do dia seguinte da EnergyZero (sem chave) mais seus custos",
+          "em_tariff_entsoe": "Preço de mercado do dia seguinte da ENTSO-E (token de segurança) mais seus custos"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Sensor de preço",
+        "description": "⚠️ Instale e configure a integração primeiro e depois escolha aqui o sensor do preço atual da eletricidade dela. Para {supplier}:\n{integrations}\n\nO Energy Manager lê a lista de preços dos atributos do sensor, ou a pede à integração quando ela oferece uma ação de preços.",
+        "data": {
+          "em_tariff_price_entity": "Sensor do preço da eletricidade"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Feed de preços Enever",
+        "description": "A Enever publica os preços finais de {supplier} e da maioria dos outros fornecedores holandeses. Solicite um token gratuito em enever.nl (Prijzenfeeds). O token gratuito permite 250 requisições por mês; o Energy Manager usa cerca de três por dia.",
+        "data": {
+          "em_tariff_api_key": "Token de API"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "Preços do dia seguinte ENTSO-E",
+        "description": "Preços do mercado do dia seguinte para qualquer zona de oferta europeia. Cadastre-se em transparency.entsoe.eu e solicite acesso à API para obter um token de segurança. Adicione os custos do seu fornecedor na próxima página.",
+        "data": {
+          "em_tariff_api_key": "Token de segurança",
+          "em_tariff_area": "Zona de oferta (código EIC)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Preços e comércio da bateria",
+        "description": "Seu preço é (preço da fonte + margem + imposto sobre a energia) × (1 + IVA). Deixe-os em 0 quando a fonte já fornece preços finais, como as integrações de fornecedores e a Enever. O preço de injeção é o preço da fonte mais o ajuste de injeção, a menos que você escolha um sensor de preço de injeção.",
+        "data": {
+          "em_tariff_markup": "Margem do fornecedor",
+          "em_tariff_energy_tax": "Imposto sobre a energia",
+          "em_tariff_vat_pct": "IVA",
+          "em_tariff_feed_in_adjust": "Ajuste de injeção",
+          "em_tariff_feed_in_entity": "Sensor do preço de injeção (opcional)",
+          "em_tariff_efficiency_pct": "Eficiência de ida e volta da bateria",
+          "em_tariff_wear_cost": "Custo de desgaste da bateria",
+          "em_tariff_grid_charge": "Permitir carregar da rede nas horas baratas",
+          "em_tariff_export": "Permitir vender energia da bateria à rede"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Desligado por padrão. Ligado, o conselho de preço pode carregar a bateria da rede nas horas mais baratas se vierem depois horas mais caras que compensem as perdas e o desgaste.",
+          "em_tariff_export": "Desligado por padrão. Ligado, o conselho de preço pode vender energia da bateria quando o preço de injeção supera o custo de repô-la."
         }
       }
     },
     "error": {
-      "no_public_url": "O push precisa de uma URL HTTPS pública que a nuvem da HYXI consiga acessar. Configure o Home Assistant Cloud ou uma URL HTTPS externa (Configurações → Sistema → Rede), ou informe uma URL personalizada que comece com https://."
+      "no_public_url": "O push precisa de uma URL HTTPS pública que a nuvem da HYXI consiga acessar. Configure o Home Assistant Cloud ou uma URL HTTPS externa (Configurações → Sistema → Rede), ou informe uma URL personalizada que comece com https://.",
+      "price_entity_missing": "Esse sensor não existe. Instale e configure a integração de preços primeiro e depois escolha o sensor dela.",
+      "api_key_required": "Digite o token."
     }
   },
   "entity": {
@@ -762,6 +817,21 @@
       },
       "em_usable_surplus": {
         "name": "Excedente utilizável"
+      },
+      "em_electricity_price": {
+        "name": "Preço da eletricidade"
+      },
+      "em_feed_in_price": {
+        "name": "Preço de injeção"
+      },
+      "em_price_advice": {
+        "name": "Conselho de preço",
+        "state": {
+          "grid_charge": "Carregar da rede",
+          "hold": "Manter bateria",
+          "self_consume": "Usar bateria",
+          "export": "Vender à rede"
+        }
       }
     },
     "number": {

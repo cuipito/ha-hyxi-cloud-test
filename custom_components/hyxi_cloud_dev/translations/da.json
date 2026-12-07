@@ -140,16 +140,71 @@
           "em_battery_capacity_override": "Tilsidesæt Batterikapacitet",
           "em_battery_capacity_wh": "Batterikapacitet (Wh)",
           "em_loop_interval": "Beslutningsloop-interval (sekunder)",
-          "em_dry_run": "Testtilstand (ingen API-kald)"
+          "em_dry_run": "Testtilstand (ingen API-kald)",
+          "em_tariff_supplier": "Energileverandør (dynamiske priser)"
         },
         "data_description": {
           "em_extra_pv_entities": "Effektsensorer fra solcelleinvertere, som denne enhed ikke måler, f.eks. en SolarEdge. Deres produktion lægges til denne enheds egen PV, når Energistyringen afgør, om batteriet skal oplades fra solen. Brug sensorer, der opdateres hvert par sekunder.",
-          "em_big_load_entities": "Effektsensorer for store forbrugere som en elbillader eller en varmepumpe. Energistyringen aflader ikke batteriet til dem: mens en kører, og solen ikke dækker den, dækker batteriet kun resten af huset, og batteriassistance ved høj belastning ser bort fra dem. Brug sensorer, der opdateres med få sekunders mellemrum."
+          "em_big_load_entities": "Effektsensorer for store forbrugere som en elbillader eller en varmepumpe. Energistyringen aflader ikke batteriet til dem: mens en kører, og solen ikke dækker den, dækker batteriet kun resten af huset, og batteriassistance ved høj belastning ser bort fra dem. Brug sensorer, der opdateres med få sekunders mellemrum.",
+          "em_tariff_supplier": "Vælg din leverandør, så Energy Manager kan læse dine dynamiske elpriser. Behold \"No dynamic prices\" ved en fastprisaftale."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Priskilde for {supplier}",
+        "description": "Hvor skal Energy Manager læse priserne for {supplier}? Disse integrationer udgiver dem:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Prissensor fra en installeret integration (anbefalet)",
+          "em_tariff_enever": "Enever-prisfeed (gratis Enever-token)",
+          "em_tariff_day_ahead": "Day-ahead-markedspris fra EnergyZero (ingen nøgle) plus dine omkostninger",
+          "em_tariff_entsoe": "Day-ahead-markedspris fra ENTSO-E (sikkerhedstoken) plus dine omkostninger"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Prissensor",
+        "description": "⚠️ Installer og opsæt integrationen først, og vælg derefter dens sensor for den aktuelle elpris her. For {supplier}:\n{integrations}\n\nEnergy Manager læser prislisten fra sensorens attributter eller beder integrationen om den, hvis den har en prishandling.",
+        "data": {
+          "em_tariff_price_entity": "Elprissensor"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever-prisfeed",
+        "description": "Enever udgiver de samlede priser for {supplier} og de fleste andre hollandske leverandører. Anmod om et gratis token på enever.nl (Prijzenfeeds). Det gratis token tillader 250 forespørgsler om måneden; Energy Manager bruger omkring tre om dagen.",
+        "data": {
+          "em_tariff_api_key": "API-token"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E day-ahead-priser",
+        "description": "Day-ahead-priser for enhver europæisk budzone. Registrer dig på transparency.entsoe.eu og anmod om API-adgang for at få et sikkerhedstoken. Tilføj din leverandørs omkostninger på næste side.",
+        "data": {
+          "em_tariff_api_key": "Sikkerhedstoken",
+          "em_tariff_area": "Budzone (EIC-kode)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Priser og batterihandel",
+        "description": "Din pris er (kildepris + tillæg + energiafgift) × (1 + moms). Lad dem stå på 0, når kilden allerede giver samlede priser, som leverandørintegrationer og Enever gør. Indfødningsprisen er kildeprisen plus indfødningsjusteringen, medmindre du vælger en indfødningsprissensor.",
+        "data": {
+          "em_tariff_markup": "Leverandørtillæg",
+          "em_tariff_energy_tax": "Energiafgift",
+          "em_tariff_vat_pct": "Moms",
+          "em_tariff_feed_in_adjust": "Indfødningsjustering",
+          "em_tariff_feed_in_entity": "Indfødningsprissensor (valgfri)",
+          "em_tariff_efficiency_pct": "Batteriets samlede virkningsgrad",
+          "em_tariff_wear_cost": "Batteriets slidomkostning",
+          "em_tariff_grid_charge": "Tillad opladning fra nettet i billige timer",
+          "em_tariff_export": "Tillad salg af batterienergi til nettet"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Slået fra som standard. Når den er slået til, kan prisrådet oplade batteriet fra nettet i de billigste timer, hvis dyrere timer følger, som betaler tab og slid tilbage.",
+          "em_tariff_export": "Slået fra som standard. Når den er slået til, kan prisrådet sælge batterienergi, når indfødningsprisen overstiger, hvad det koster at lægge energien tilbage."
         }
       }
     },
     "error": {
-      "no_public_url": "Push kræver en offentlig HTTPS-URL, som HYXI's cloud kan nå. Opsæt Home Assistant Cloud eller en ekstern HTTPS-URL (Indstillinger → System → Netværk), eller angiv en brugerdefineret URL, der starter med https://."
+      "no_public_url": "Push kræver en offentlig HTTPS-URL, som HYXI's cloud kan nå. Opsæt Home Assistant Cloud eller en ekstern HTTPS-URL (Indstillinger → System → Netværk), eller angiv en brugerdefineret URL, der starter med https://.",
+      "price_entity_missing": "Den sensor findes ikke. Installer og opsæt prisintegrationen først, og vælg derefter dens sensor.",
+      "api_key_required": "Indtast tokenet."
     }
   },
   "entity": {
@@ -762,6 +817,21 @@
       },
       "em_usable_surplus": {
         "name": "Brugbart overskud"
+      },
+      "em_electricity_price": {
+        "name": "Elpris"
+      },
+      "em_feed_in_price": {
+        "name": "Indfødningspris"
+      },
+      "em_price_advice": {
+        "name": "Prisråd",
+        "state": {
+          "grid_charge": "Oplad fra nettet",
+          "hold": "Behold batteri",
+          "self_consume": "Brug batteri",
+          "export": "Sælg til nettet"
+        }
       }
     },
     "number": {

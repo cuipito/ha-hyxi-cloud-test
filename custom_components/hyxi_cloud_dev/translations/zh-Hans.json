@@ -140,16 +140,71 @@
           "em_battery_capacity_override": "覆盖电池容量",
           "em_battery_capacity_wh": "电池容量 (Wh)",
           "em_loop_interval": "决策循环间隔（秒）",
-          "em_dry_run": "演练模式（不调用 API）"
+          "em_dry_run": "演练模式（不调用 API）",
+          "em_tariff_supplier": "电力供应商（动态电价）"
         },
         "data_description": {
           "em_extra_pv_entities": "本设备未计量的光伏逆变器（如 SolarEdge）的功率传感器。能源管理器决定是否用太阳能为电池充电时，会将它们的输出与本设备自身的光伏发电相加。请使用每隔几秒更新一次的传感器。",
-          "em_big_load_entities": "电动汽车充电桩或热泵等大功率负载的功率传感器。能源管理器不会让电池向它们放电：当其中之一运行且太阳能无法覆盖时，电池只供应房屋其余部分，高负载电池辅助也会将其排除。请使用每隔几秒更新一次的传感器。"
+          "em_big_load_entities": "电动汽车充电桩或热泵等大功率负载的功率传感器。能源管理器不会让电池向它们放电：当其中之一运行且太阳能无法覆盖时，电池只供应房屋其余部分，高负载电池辅助也会将其排除。请使用每隔几秒更新一次的传感器。",
+          "em_tariff_supplier": "选择你的供应商，让 Energy Manager 能读取你的动态电价。固定电价合同请保留 \"No dynamic prices\"。"
+        }
+      },
+      "em_tariff_source": {
+        "title": "{supplier} 的电价来源",
+        "description": "Energy Manager 应从哪里读取 {supplier} 的电价？以下集成会发布电价：\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "已安装集成的电价传感器（推荐）",
+          "em_tariff_enever": "Enever 电价源（免费 Enever 令牌）",
+          "em_tariff_day_ahead": "EnergyZero 日前市场电价（无需密钥）加上你的费用",
+          "em_tariff_entsoe": "ENTSO-E 日前市场电价（安全令牌）加上你的费用"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "电价传感器",
+        "description": "⚠️ 请先安装并设置该集成，然后在此选择其当前电价传感器。{supplier} 可用：\n{integrations}\n\nEnergy Manager 会从传感器属性中读取电价列表；如果集成提供电价操作，则向其请求。",
+        "data": {
+          "em_tariff_price_entity": "电价传感器"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever 电价源",
+        "description": "Enever 发布 {supplier} 及大多数其他荷兰供应商的含税总价。请在 enever.nl（Prijzenfeeds）申请免费令牌。免费令牌每月可请求 250 次；Energy Manager 每天约使用三次。",
+        "data": {
+          "em_tariff_api_key": "API 令牌"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E 日前电价",
+        "description": "任意欧洲竞价区的日前电价。请在 transparency.entsoe.eu 注册并申请 API 访问以获取安全令牌。在下一页填写供应商的费用。",
+        "data": {
+          "em_tariff_api_key": "安全令牌",
+          "em_tariff_area": "竞价区（EIC 代码）"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "电价与电池交易",
+        "description": "你的电价 = (来源价格 + 加价 + 能源税) × (1 + 增值税)。如果来源已提供含税总价（如供应商集成和 Enever），请保持为 0。上网电价为来源价格加上上网调整，除非你选择了上网电价传感器。",
+        "data": {
+          "em_tariff_markup": "供应商加价",
+          "em_tariff_energy_tax": "能源税",
+          "em_tariff_vat_pct": "增值税",
+          "em_tariff_feed_in_adjust": "上网电价调整",
+          "em_tariff_feed_in_entity": "上网电价传感器（可选）",
+          "em_tariff_efficiency_pct": "电池往返效率",
+          "em_tariff_wear_cost": "电池损耗成本",
+          "em_tariff_grid_charge": "允许在低价时段从电网充电",
+          "em_tariff_export": "允许将电池电量卖给电网"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "默认关闭。开启后，如果之后有能抵消损耗和磨损的高价时段，电价建议可在最便宜的时段从电网为电池充电。",
+          "em_tariff_export": "默认关闭。开启后，当上网电价高于重新充入该电量的成本时，电价建议可出售电池电量。"
         }
       }
     },
     "error": {
-      "no_public_url": "推送需要一个 HYXI 云可以访问的公网 HTTPS 地址。请设置 Home Assistant Cloud 或外部 HTTPS 地址（设置 → 系统 → 网络），或填写以 https:// 开头的自定义 URL。"
+      "no_public_url": "推送需要一个 HYXI 云可以访问的公网 HTTPS 地址。请设置 Home Assistant Cloud 或外部 HTTPS 地址（设置 → 系统 → 网络），或填写以 https:// 开头的自定义 URL。",
+      "price_entity_missing": "该传感器不存在。请先安装并设置电价集成，然后选择其传感器。",
+      "api_key_required": "请输入令牌。"
     }
   },
   "entity": {
@@ -762,6 +817,21 @@
       },
       "em_usable_surplus": {
         "name": "可用余电"
+      },
+      "em_electricity_price": {
+        "name": "电价"
+      },
+      "em_feed_in_price": {
+        "name": "上网电价"
+      },
+      "em_price_advice": {
+        "name": "电价建议",
+        "state": {
+          "grid_charge": "从电网充电",
+          "hold": "保留电池",
+          "self_consume": "使用电池",
+          "export": "卖给电网"
+        }
       }
     },
     "number": {

@@ -64,6 +64,7 @@ from .control import (
     NotForwardedPause,
 )
 from .surplus import SurplusTracker
+from .tariff import BatteryView
 
 if TYPE_CHECKING:
     from .coordinator import HyxiDataUpdateCoordinator
@@ -1172,6 +1173,19 @@ class EnergyManagerEngine:
         capacity = self._get_param("battery_capacity_wh")
         usable_pct = max(0, soc - soc_min)
         return capacity * usable_pct / 100
+
+    def battery_view(self) -> BatteryView:
+        """The battery as the price advice sees it (tariff.py)."""
+        return BatteryView(
+            soc=self._get_soc(),
+            soc_min=self._get_protection_param("soc_min", 20),
+            soc_max=self._get_protection_param("soc_max", 90),
+            capacity_wh=self._get_param("battery_capacity_wh"),
+            max_charge_w=self._get_param("max_charge_power"),
+            max_discharge_w=self._get_param("max_discharge_power"),
+            load_w=self._get_param("avg_night_consumption"),
+            solar_remaining_wh=self._get_forecast_remaining_wh(),
+        )
 
     # ── Main decision engine ────────────────────────────────────────────
 

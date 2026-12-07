@@ -141,16 +141,71 @@
           "em_battery_capacity_override": "Override Battery Capacity",
           "em_battery_capacity_wh": "Battery Capacity (Wh)",
           "em_loop_interval": "Decision Loop Interval (seconds)",
-          "em_dry_run": "Dry-Run Mode (no API calls)"
+          "em_dry_run": "Dry-Run Mode (no API calls)",
+          "em_tariff_supplier": "Energy Supplier (dynamic prices)"
         },
         "data_description": {
           "em_extra_pv_entities": "Power sensors of solar inverters this device doesn't measure, such as a SolarEdge. Their output is added to this device's own PV when the Energy Manager decides whether to charge the battery from solar. Use sensors that update every few seconds.",
-          "em_big_load_entities": "Power sensors of large loads such as an EV charger or a heat pump. The Energy Manager doesn't discharge the battery into them: while one runs and solar doesn't cover it, the battery covers only the rest of the house, and high-load battery assist leaves them out. Use sensors that update every few seconds."
+          "em_big_load_entities": "Power sensors of large loads such as an EV charger or a heat pump. The Energy Manager doesn't discharge the battery into them: while one runs and solar doesn't cover it, the battery covers only the rest of the house, and high-load battery assist leaves them out. Use sensors that update every few seconds.",
+          "em_tariff_supplier": "Pick your supplier so the Energy Manager can read your dynamic electricity prices. Keep \"No dynamic prices\" for a fixed contract."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Price source for {supplier}",
+        "description": "Where should the Energy Manager read the prices of {supplier}? These integrations publish them:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Price sensor of an installed integration (recommended)",
+          "em_tariff_enever": "Enever price feed (free Enever token)",
+          "em_tariff_day_ahead": "Day-ahead market price from EnergyZero (no key) plus your costs",
+          "em_tariff_entsoe": "Day-ahead market price from ENTSO-E (security token) plus your costs"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Price sensor",
+        "description": "⚠️ Install and set up the integration first, then pick its current electricity price sensor here. For {supplier}:\n{integrations}\n\nThe Energy Manager reads the price list from the sensor's attributes, or asks the integration for it when it offers a price action.",
+        "data": {
+          "em_tariff_price_entity": "Electricity Price Sensor"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever price feed",
+        "description": "Enever publishes the all-in prices of {supplier} and most other Dutch suppliers. Request a free token at enever.nl (Prijzenfeeds). The free token allows 250 requests a month; the Energy Manager uses about three a day.",
+        "data": {
+          "em_tariff_api_key": "API Token"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E day-ahead prices",
+        "description": "Day-ahead prices for any European bidding zone. Register at transparency.entsoe.eu and request API access to get a security token. Add your supplier's costs on the next page.",
+        "data": {
+          "em_tariff_api_key": "Security Token",
+          "em_tariff_area": "Bidding Zone (EIC code)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Prices and battery trading",
+        "description": "Your price is (source price + markup + energy tax) × (1 + VAT). Leave these at 0 when the source already gives all-in prices, as supplier integrations and Enever do. The feed-in price is the source price plus the feed-in adjustment, unless you pick a feed-in price sensor.",
+        "data": {
+          "em_tariff_markup": "Supplier Markup",
+          "em_tariff_energy_tax": "Energy Tax",
+          "em_tariff_vat_pct": "VAT",
+          "em_tariff_feed_in_adjust": "Feed-in Adjustment",
+          "em_tariff_feed_in_entity": "Feed-in Price Sensor (optional)",
+          "em_tariff_efficiency_pct": "Battery Round-trip Efficiency",
+          "em_tariff_wear_cost": "Battery Wear Cost",
+          "em_tariff_grid_charge": "Allow Charging from the Grid in Cheap Hours",
+          "em_tariff_export": "Allow Selling Battery Energy to the Grid"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Off by default. When on, the price advice can charge the battery from the grid in the cheapest hours if dearer hours follow that pay back the losses and wear.",
+          "em_tariff_export": "Off by default. When on, the price advice can sell battery energy when the feed-in price beats what it costs to put that energy back."
         }
       }
     },
     "error": {
-      "no_public_url": "Push needs a public HTTPS URL that HYXI's cloud can reach. Set up Home Assistant Cloud or an external HTTPS URL (Settings → System → Network), or enter a custom URL that starts with https://."
+      "no_public_url": "Push needs a public HTTPS URL that HYXI's cloud can reach. Set up Home Assistant Cloud or an external HTTPS URL (Settings → System → Network), or enter a custom URL that starts with https://.",
+      "price_entity_missing": "That sensor doesn't exist. Install and set up the price integration first, then pick its sensor.",
+      "api_key_required": "Enter the token."
     }
   },
   "entity": {
@@ -763,6 +818,21 @@
       },
       "em_usable_surplus": {
         "name": "Usable Surplus"
+      },
+      "em_electricity_price": {
+        "name": "Electricity Price"
+      },
+      "em_feed_in_price": {
+        "name": "Feed-in Price"
+      },
+      "em_price_advice": {
+        "name": "Price Advice",
+        "state": {
+          "grid_charge": "Charge from grid",
+          "hold": "Keep battery",
+          "self_consume": "Use battery",
+          "export": "Sell to grid"
+        }
       }
     },
     "number": {

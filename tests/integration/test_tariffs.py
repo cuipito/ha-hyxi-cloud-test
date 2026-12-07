@@ -1,0 +1,662 @@
+"""Integration tests for the Energy Manager's dynamic prices: the supplier
+and price-source options, the TariffManager's sources and the price entities."""
+
+from datetime import datetime, timedelta
+from unittest.mock import patch
+
+import pytest
+from homeassistant import data_entry_flow
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+
+from custom_components.hyxi_cloud_dev import tariff_manager
+from custom_components.hyxi_cloud_dev.const import (
+    CONF_EM_DRY_RUN,
+    CONF_EM_ENABLED,
+    CONF_EM_INVERTER_SN,
+    CONF_EM_P1_ENTITY,
+    CONF_EM_TARIFF_API_KEY,
+    CONF_EM_TARIFF_AREA,
+    CONF_EM_TARIFF_EFFICIENCY,
+    CONF_EM_TARIFF_ENERGY_TAX,
+    CONF_EM_TARIFF_EXPORT,
+    CONF_EM_TARIFF_FEED_IN_ADJUST,
+    CONF_EM_TARIFF_FEED_IN_ENTITY,
+    CONF_EM_TARIFF_GRID_CHARGE,
+    CONF_EM_TARIFF_MARKUP,
+    CONF_EM_TARIFF_PRICE_ENTITY,
+    CONF_EM_TARIFF_SOURCE,
+    CONF_EM_TARIFF_SUPPLIER,
+    CONF_EM_TARIFF_VAT,
+    CONF_EM_TARIFF_WEAR_COST,
+    EM_TARIFF_OPTION_KEYS,
+    ENTSOE_AREA_NL,
+)
+from custom_components.hyxi_cloud_dev.tariff import PriceSource
+from custom_components.hyxi_cloud_dev.tariff_manager import TariffManager
+from tests.integration.entries import cloud_entry, lookup_entity_id, serve_devices
+
+HYBRID = {
+    "device_name": "Inverter",
+    "model": "HYX-H10K-HT",
+    "device_type_code": "HYBRID_INVERTER",
+    "metrics": {"batSoc": "50", "batCap": "10"},
+}
+EM_OPTIONS = {
+    "enable_battery_control": True,
+    CONF_EM_ENABLED: True,
+    CONF_EM_INVERTER_SN: "SN_HYB",
+    CONF_EM_P1_ENTITY: "sensor.p1_meter",
+    CONF_EM_DRY_RUN: True,
+}
+COSTS = {
+    CONF_EM_TARIFF_MARKUP: 0.02,
+    CONF_EM_TARIFF_ENERGY_TAX: 0.1,
+    CONF_EM_TARIFF_VAT: 21,
+    CONF_EM_TARIFF_FEED_IN_ADJUST: -0.01,
+    CONF_EM_TARIFF_EFFICIENCY: 85,
+    CONF_EM_TARIFF_WEAR_COST: 0.0,
+    CONF_EM_TARIFF_GRID_CHARGE: False,
+    CONF_EM_TARIFF_EXPORT: False,
+}
+# 14:05 in Amsterdam: tomorrow's prices are due.
+NOW = datetime(2026, 12, 7, 13, 5, tzinfo=dt_util.UTC)
+
+
+@pytest.fixture
+async def amsterdam(hass: HomeAssistant, freezer):
+    """Run in Amsterdam time, frozen at NOW."""
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    freezer.move_to(NOW)
+
+
+def _local_day(day_offset: int = 0) -> datetime:
+    local = dt_util.as_local(NOW).replace(hour=0, minute=0, second=0, microsecond=0)
+    return local + timedelta(days=day_offset)
+
+
+def _quarters(day_offset: int, price_of) -> list[tuple[datetime, float]]:
+    start = _local_day(day_offset)
+    return [(start + timedelta(minutes=15 * i), price_of(i)) for i in range(96)]
+
+
+async def _setup(hass: HomeAssistant, client, options: dict):
+    entry = cloud_entry(hass)
+    hass.config_entries.async_update_entry(entry, options={**EM_OPTIONS, **options})
+    serve_devices(client, {"SN_HYB": HYBRID})
+    with patch(
+        "custom_components.hyxi_cloud_dev.const.CLOUD_BATTERY_CONTROL_SUPPORTED", True
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    return entry
+
+
+def _state(hass: HomeAssistant, entry, key: str):
+    entity_id = lookup_entity_id(hass, entry, "sensor", "SN_HYB", f"em_{key}")
+    assert entity_id is not None
+    return hass.states.get(entity_id)
+
+
+# ── Options flow ─────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def offline_sources(aioclient_mock: AiohttpClientMocker):
+    """Every price source answers with a server error."""
+    for url in (
+        tariff_manager.ENEVER_URL.format(day="vandaag"),
+        tariff_manager.ENEVER_URL.format(day="morgen"),
+        tariff_manager.ENERGYZERO_URL,
+        tariff_manager.ENTSOE_URL,
+    ):
+        aioclient_mock.get(url, status=500)
+
+
+async def _open_energy_manager(hass: HomeAssistant, entry) -> dict:
+    form = await hass.config_entries.options.async_init(entry.entry_id)
+    form = await hass.config_entries.options.async_configure(
+        form["flow_id"], {"enable_energy_manager": True}
+    )
+    assert form["step_id"] == "energy_manager"
+    return form
+
+
+async def _choose_supplier(hass: HomeAssistant, form: dict, supplier: str) -> dict:
+    return await hass.config_entries.options.async_configure(
+        form["flow_id"],
+        {
+            CONF_EM_P1_ENTITY: "sensor.p1_meter",
+            CONF_EM_INVERTER_SN: "SN_HYB",
+            CONF_EM_DRY_RUN: True,
+            CONF_EM_TARIFF_SUPPLIER: supplier,
+        },
+    )
+
+
+async def _submit_costs(hass: HomeAssistant, form: dict, **extra) -> dict:
+    assert form["step_id"] == "em_tariff_costs"
+    result = await hass.config_entries.options.async_configure(
+        form["flow_id"], {**COSTS, **extra}
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    return result
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "offline_sources")
+async def test_supplier_with_an_integration_warns_and_takes_its_sensor(
+    hass: HomeAssistant, client
+):
+    """Picking a supplier offers its sources with the integration first and
+    names the integration to install; a missing sensor is refused, an
+    existing one is saved with the costs, and no API key is kept."""
+    entry = await _setup(hass, client, {CONF_EM_TARIFF_API_KEY: "old"})
+    hass.states.async_set("sensor.frank_price", "0.25")
+
+    menu = await _choose_supplier(
+        hass, await _open_energy_manager(hass, entry), "frank"
+    )
+    assert menu["type"] == data_entry_flow.FlowResultType.MENU
+    assert menu["menu_options"] == [
+        "em_tariff_integration",
+        "em_tariff_enever",
+        "em_tariff_day_ahead",
+        "em_tariff_entsoe",
+    ]
+    assert (
+        "home-assistant-frank-energie"
+        in menu["description_placeholders"]["integrations"]
+    )
+
+    form = await hass.config_entries.options.async_configure(
+        menu["flow_id"], {"next_step_id": "em_tariff_integration"}
+    )
+    assert form["step_id"] == "em_tariff_integration"
+    form = await hass.config_entries.options.async_configure(
+        form["flow_id"], {CONF_EM_TARIFF_PRICE_ENTITY: "sensor.not_installed"}
+    )
+    assert form["errors"] == {"base": "price_entity_missing"}
+    form = await hass.config_entries.options.async_configure(
+        form["flow_id"], {CONF_EM_TARIFF_PRICE_ENTITY: "sensor.frank_price"}
+    )
+    await _submit_costs(hass, form)
+
+    assert entry.options[CONF_EM_TARIFF_SOURCE] == PriceSource.INTEGRATION
+    assert entry.options[CONF_EM_TARIFF_PRICE_ENTITY] == "sensor.frank_price"
+    assert CONF_EM_TARIFF_API_KEY not in entry.options
+    assert entry.runtime_data.tariff.source is PriceSource.INTEGRATION
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "offline_sources")
+async def test_supplier_without_enever_code_uses_entsoe_with_a_token(
+    hass: HomeAssistant, client
+):
+    """A supplier Enever doesn't list isn't offered Enever; ENTSO-E asks for
+    a token, refuses an empty one, and keeps the token and bidding zone."""
+    entry = await _setup(hass, client, {CONF_EM_TARIFF_PRICE_ENTITY: "sensor.x"})
+    menu = await _choose_supplier(
+        hass, await _open_energy_manager(hass, entry), "eneco"
+    )
+    assert "em_tariff_enever" not in menu["menu_options"]
+
+    form = await hass.config_entries.options.async_configure(
+        menu["flow_id"], {"next_step_id": "em_tariff_entsoe"}
+    )
+    form = await hass.config_entries.options.async_configure(
+        form["flow_id"],
+        {CONF_EM_TARIFF_API_KEY: "  ", CONF_EM_TARIFF_AREA: ENTSOE_AREA_NL},
+    )
+    assert form["errors"] == {"base": "api_key_required"}
+    form = await hass.config_entries.options.async_configure(
+        form["flow_id"],
+        {CONF_EM_TARIFF_API_KEY: " token ", CONF_EM_TARIFF_AREA: "10YBE----------2"},
+    )
+    await _submit_costs(hass, form)
+
+    assert entry.options[CONF_EM_TARIFF_SOURCE] == PriceSource.ENTSOE
+    assert entry.options[CONF_EM_TARIFF_API_KEY] == "token"
+    assert entry.options[CONF_EM_TARIFF_AREA] == "10YBE----------2"
+    assert CONF_EM_TARIFF_PRICE_ENTITY not in entry.options
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "offline_sources")
+async def test_enever_and_day_ahead_sources_and_the_feed_in_sensor(
+    hass: HomeAssistant, client
+):
+    """Enever keeps its token and drops the ENTSO-E zone; a chosen feed-in
+    sensor is kept and clearing it removes it; the day-ahead source asks
+    nothing but the costs and drops the token."""
+    entry = await _setup(hass, client, {CONF_EM_TARIFF_AREA: ENTSOE_AREA_NL})
+    hass.states.async_set("sensor.feed_in", "0.05")
+
+    menu = await _choose_supplier(
+        hass, await _open_energy_manager(hass, entry), "zonneplan"
+    )
+    form = await hass.config_entries.options.async_configure(
+        menu["flow_id"], {"next_step_id": "em_tariff_enever"}
+    )
+    form = await hass.config_entries.options.async_configure(
+        form["flow_id"], {CONF_EM_TARIFF_API_KEY: "enever-token"}
+    )
+    await _submit_costs(hass, form, **{CONF_EM_TARIFF_FEED_IN_ENTITY: "sensor.feed_in"})
+    assert entry.options[CONF_EM_TARIFF_SOURCE] == PriceSource.ENEVER
+    assert entry.options[CONF_EM_TARIFF_FEED_IN_ENTITY] == "sensor.feed_in"
+    assert CONF_EM_TARIFF_AREA not in entry.options
+
+    menu = await _choose_supplier(
+        hass, await _open_energy_manager(hass, entry), "zonneplan"
+    )
+    form = await hass.config_entries.options.async_configure(
+        menu["flow_id"], {"next_step_id": "em_tariff_day_ahead"}
+    )
+    await _submit_costs(hass, form)
+    assert entry.options[CONF_EM_TARIFF_SOURCE] == PriceSource.DAY_AHEAD
+    assert CONF_EM_TARIFF_FEED_IN_ENTITY not in entry.options
+    assert CONF_EM_TARIFF_API_KEY not in entry.options
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "offline_sources")
+async def test_no_dynamic_prices_removes_the_price_settings(
+    hass: HomeAssistant, client
+):
+    """Choosing no dynamic prices saves the Energy Manager at once and removes
+    every price setting, so no price entities are made."""
+    entry = await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_TARIFF_SUPPLIER: "frank",
+            CONF_EM_TARIFF_SOURCE: PriceSource.DAY_AHEAD.value,
+            **COSTS,
+        },
+    )
+    assert entry.runtime_data.tariff is not None
+    result = await _choose_supplier(
+        hass, await _open_energy_manager(hass, entry), "none"
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert not set(EM_TARIFF_OPTION_KEYS) & set(entry.options)
+    assert entry.runtime_data.tariff is None
+    assert (
+        lookup_entity_id(hass, entry, "sensor", "SN_HYB", "em_electricity_price")
+        is not None  # left in the registry, but no longer provided
+    )
+
+
+# ── Sources ──────────────────────────────────────────────────────────────
+
+
+def _energyzero_payload(day_offset: int, price_of) -> dict:
+    return {
+        "base": [
+            {
+                "start": start.isoformat(),
+                "end": (start + timedelta(minutes=15)).isoformat(),
+                "price": {"value": str(price)},
+            }
+            for start, price in _quarters(day_offset, price_of)
+        ]
+    }
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_day_ahead_prices_feed_the_price_entities(
+    hass: HomeAssistant, client, aioclient_mock: AiohttpClientMocker
+):
+    """EnergyZero's public market prices for today and tomorrow become
+    all-in import prices and feed-in prices, with the advice for now."""
+    today = dt_util.as_local(NOW).strftime("%d-%m-%Y")
+    tomorrow = (dt_util.as_local(NOW) + timedelta(days=1)).strftime("%d-%m-%Y")
+    aioclient_mock.get(
+        tariff_manager.ENERGYZERO_URL,
+        params={
+            "energyType": "ENERGY_TYPE_ELECTRICITY",
+            "date": today,
+            "interval": "INTERVAL_QUARTER",
+        },
+        json=_energyzero_payload(0, lambda i: 0.10),
+    )
+    aioclient_mock.get(
+        tariff_manager.ENERGYZERO_URL,
+        params={
+            "energyType": "ENERGY_TYPE_ELECTRICITY",
+            "date": tomorrow,
+            "interval": "INTERVAL_QUARTER",
+        },
+        json=_energyzero_payload(1, lambda i: 0.20),
+    )
+    entry = await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_TARIFF_SUPPLIER: "eneco",
+            CONF_EM_TARIFF_SOURCE: PriceSource.DAY_AHEAD.value,
+            **COSTS,
+        },
+    )
+
+    price = _state(hass, entry, "electricity_price")
+    assert float(price.state) == pytest.approx((0.10 + 0.02 + 0.1) * 1.21)
+    assert price.attributes["unit_of_measurement"] == "EUR/kWh"
+    assert price.attributes["supplier"] == "Eneco"
+    assert price.attributes["source"] == "day_ahead"
+    assert price.attributes["today_max"] == pytest.approx(0.2662)
+    # From now to the end of tomorrow.
+    assert len(price.attributes["prices"]) == 96 - 56 + 96
+    feed_in = _state(hass, entry, "feed_in_price")
+    assert float(feed_in.state) == pytest.approx(0.09)
+    advice = _state(hass, entry, "price_advice")
+    assert advice.state == "hold"
+    assert advice.attributes["stored_energy_value"] is None
+    assert advice.attributes["slots_battery_covers"] > 0
+    assert aioclient_mock.call_count == 2
+
+    # Nothing missing: the next tick fetches nothing.
+    entry.runtime_data.tariff._tick(NOW + timedelta(minutes=1))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert aioclient_mock.call_count == 2
+
+
+def _enever_payload(day_offset: int, code: str, price: float, minutes: int) -> dict:
+    start = _local_day(day_offset)
+    return {
+        "status": "true",
+        "data": [
+            {
+                "datum": (start + timedelta(minutes=minutes * i)).isoformat(),
+                f"prijs{code}": str(price),
+                "prijs": "0.01",
+            }
+            for i in range(24 * 60 // minutes)
+        ],
+    }
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+@pytest.mark.parametrize("enever", [("zonneplan", "ZP", 15), ("vandebron", "VDB", 60)])
+async def test_enever_reads_the_suppliers_all_in_prices(
+    hass: HomeAssistant, client, aioclient_mock: AiohttpClientMocker, enever
+):
+    """Enever's today and tomorrow feeds give the supplier's all-in prices,
+    per quarter hour for suppliers priced per quarter hour."""
+    supplier, code, minutes = enever
+    for name, offset, price in (("vandaag", 0, 0.25), ("morgen", 1, 0.30)):
+        aioclient_mock.get(
+            tariff_manager.ENEVER_URL.format(day=name),
+            json=_enever_payload(offset, code, price, minutes),
+        )
+    entry = await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_TARIFF_SUPPLIER: supplier,
+            CONF_EM_TARIFF_SOURCE: PriceSource.ENEVER.value,
+            CONF_EM_TARIFF_API_KEY: "secret-token",
+        },
+    )
+    assert float(_state(hass, entry, "electricity_price").state) == 0.25
+    requests = [str(call[1]) for call in aioclient_mock.mock_calls]
+    assert len(requests) == 2
+    assert all("token=secret-token" in url for url in requests)
+    assert all(("resolution=15" in url) == (minutes == 15) for url in requests)
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_entsoe_day_ahead_prices(
+    hass: HomeAssistant, client, aioclient_mock: AiohttpClientMocker
+):
+    """ENTSO-E's market document for the bidding zone gives the day's prices,
+    asked per local day in UTC."""
+    start = dt_util.as_utc(_local_day())
+    xml = f"""<Publication_MarketDocument><TimeSeries><Period>
+      <timeInterval><start>{start:%Y-%m-%dT%H:%MZ}</start>
+      <end>{start + timedelta(days=1):%Y-%m-%dT%H:%MZ}</end></timeInterval>
+      <resolution>PT60M</resolution>
+      <Point><position>1</position><price.amount>120</price.amount></Point>
+    </Period></TimeSeries></Publication_MarketDocument>"""
+    aioclient_mock.get(tariff_manager.ENTSOE_URL, text=xml)
+    entry = await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_TARIFF_SUPPLIER: "other",
+            CONF_EM_TARIFF_SOURCE: PriceSource.ENTSOE.value,
+            CONF_EM_TARIFF_API_KEY: "tok",
+        },
+    )
+    assert float(_state(hass, entry, "electricity_price").state) == 0.12
+    url = str(aioclient_mock.mock_calls[0][1])
+    assert "in_Domain=10YNL----------L" in url
+    assert f"periodStart={start:%Y%m%d%H%M}" in url
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_a_failed_fetch_waits_before_trying_again(
+    hass: HomeAssistant, client, aioclient_mock: AiohttpClientMocker, caplog
+):
+    """A failing source leaves the prices unknown, logs a warning without the
+    token, and isn't asked again until the retry wait is over."""
+    aioclient_mock.get(tariff_manager.ENEVER_URL.format(day="vandaag"), status=500)
+    entry = await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_TARIFF_SUPPLIER: "frank",
+            CONF_EM_TARIFF_SOURCE: PriceSource.ENEVER.value,
+            CONF_EM_TARIFF_API_KEY: "secret-token",
+        },
+    )
+    assert _state(hass, entry, "electricity_price").state == "unknown"
+    assert _state(hass, entry, "price_advice").state == "unknown"
+    assert _state(hass, entry, "price_advice").attributes.get("price") is None
+    assert "fetching enever prices failed" in caplog.text
+    assert "secret-token" not in caplog.text
+    calls = aioclient_mock.call_count
+
+    manager = entry.runtime_data.tariff
+    manager._tick(NOW + timedelta(minutes=30))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert aioclient_mock.call_count == calls
+    manager._tick(NOW + timedelta(hours=2))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert aioclient_mock.call_count > calls
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_integration_sensor_attributes_state_and_feed_in(
+    hass: HomeAssistant, client
+):
+    """An integration's price list in its attributes is read with the unit's
+    scale; the feed-in sensor's prices replace the derived ones."""
+    attributes = {
+        "unit_of_measurement": "ct/kWh",
+        "prices": [
+            {"from": start.isoformat(), "price": price}
+            for start, price in _quarters(0, lambda i: 30.0)
+        ],
+    }
+    hass.states.async_set("sensor.supplier_price", "31", attributes)
+    hass.states.async_set("sensor.feed_in", "0.07")
+    entry = await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_TARIFF_SUPPLIER: "frank",
+            CONF_EM_TARIFF_SOURCE: PriceSource.INTEGRATION.value,
+            CONF_EM_TARIFF_PRICE_ENTITY: "sensor.supplier_price",
+            CONF_EM_TARIFF_FEED_IN_ENTITY: "sensor.feed_in",
+        },
+    )
+    assert float(_state(hass, entry, "electricity_price").state) == 0.3
+    assert float(_state(hass, entry, "feed_in_price").state) == 0.07
+    # The battery's stored energy is worth the feed-in price it forgoes
+    # only with a solar refill; there's none, so it holds or serves the
+    # dearest slots.
+    assert _state(hass, entry, "price_advice").state in ("hold", "self_consume")
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_integration_sensor_state_only_and_platform_scale(
+    hass: HomeAssistant, client
+):
+    """A sensor without a price list gives the current quarter hour's price
+    from its state, scaled by its integration where that publishes in other
+    units; an unavailable feed-in sensor gives no feed-in price."""
+    registry = er.async_get(hass)
+    other = MockConfigEntry(domain="zonneplan_one")
+    other.add_to_hass(hass)
+    sensor = registry.async_get_or_create(
+        "sensor", "zonneplan_one", "price", config_entry=other
+    )
+    hass.states.async_set(sensor.entity_id, "2500000")
+    hass.states.async_set("sensor.feed_in", "unavailable")
+    entry = await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_TARIFF_SUPPLIER: "zonneplan",
+            CONF_EM_TARIFF_SOURCE: PriceSource.INTEGRATION.value,
+            CONF_EM_TARIFF_PRICE_ENTITY: sensor.entity_id,
+            CONF_EM_TARIFF_FEED_IN_ENTITY: "sensor.feed_in",
+        },
+    )
+    assert float(_state(hass, entry, "electricity_price").state) == 0.25
+    assert _state(hass, entry, "feed_in_price").state == "unknown"
+    price = _state(hass, entry, "electricity_price")
+    assert len(price.attributes["prices"]) == 1
+
+
+async def _price_action_entry(hass: HomeAssistant, platform: str) -> str:
+    other = MockConfigEntry(domain=platform)
+    other.add_to_hass(hass)
+    sensor = er.async_get(hass).async_get_or_create(
+        "sensor", platform, "price", config_entry=other
+    )
+    hass.states.async_set(sensor.entity_id, "0.3")
+    return sensor.entity_id
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_integration_price_action_fills_today_and_tomorrow(
+    hass: HomeAssistant, client
+):
+    """For an integration with a price action, the action is asked per day
+    with the sensor's config entry, and its list fills the prices."""
+    calls: list[ServiceCall] = []
+
+    async def get_prices(call: ServiceCall):
+        calls.append(call)
+        day = datetime.fromisoformat(call.data["start"]).date()
+        offset = (day - dt_util.as_local(NOW).date()).days
+        return {
+            "prices": [
+                {
+                    "start": start.isoformat(),
+                    "end": (start + timedelta(minutes=15)).isoformat(),
+                    "timestamp": start.isoformat(),
+                    "price": 0.2 + offset / 10,
+                }
+                for start, _ in _quarters(offset, lambda i: 0)
+            ]
+        }
+
+    hass.services.async_register(
+        "energyzero",
+        "get_energy_prices",
+        get_prices,
+        supports_response=SupportsResponse.ONLY,
+    )
+    entity_id = await _price_action_entry(hass, "energyzero")
+    entry = await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_TARIFF_SUPPLIER: "anwb",
+            CONF_EM_TARIFF_SOURCE: PriceSource.INTEGRATION.value,
+            CONF_EM_TARIFF_PRICE_ENTITY: entity_id,
+        },
+    )
+    assert [call.data["start"] for call in calls] == [
+        _local_day(0).date().isoformat(),
+        _local_day(1).date().isoformat(),
+    ]
+    assert calls[0].data["price_type"] == "all_in"
+    assert calls[0].data["config_entry"]
+    price = _state(hass, entry, "electricity_price")
+    assert float(price.state) == 0.2
+    assert price.attributes["prices"][-1]["price"] == 0.3
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_tibber_price_action_takes_a_datetime_range(hass: HomeAssistant, client):
+    """Tibber's action takes no config entry and a start and end datetime."""
+    calls: list[ServiceCall] = []
+
+    async def get_prices(call: ServiceCall):
+        calls.append(call)
+        start = datetime.fromisoformat(call.data["start"])
+        return {"prices": {"Home": [{"start_time": start.isoformat(), "price": 0.31}]}}
+
+    hass.services.async_register(
+        "tibber", "get_prices", get_prices, supports_response=SupportsResponse.ONLY
+    )
+    entity_id = await _price_action_entry(hass, "tibber")
+    await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_TARIFF_SUPPLIER: "tibber",
+            CONF_EM_TARIFF_SOURCE: PriceSource.INTEGRATION.value,
+            CONF_EM_TARIFF_PRICE_ENTITY: entity_id,
+        },
+    )
+    assert "config_entry" not in calls[0].data
+    assert calls[0].data["end"] == (_local_day(1)).isoformat()
+
+
+# ── Manager details ──────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("amsterdam")
+async def test_manager_without_a_battery_or_entity_gives_no_advice(
+    hass: HomeAssistant,
+):
+    """Without the engine's battery there's no advice; an unknown supplier is
+    treated as Other; stopping twice and unregistering an unknown callback
+    are harmless; asking an action with no price entity gives nothing."""
+    manager = TariffManager(
+        hass,
+        {
+            CONF_EM_TARIFF_SUPPLIER: "gone",
+            CONF_EM_TARIFF_SOURCE: PriceSource.INTEGRATION.value,
+        },
+        lambda: None,
+    )
+    assert manager.supplier.key == "other"
+    manager.start()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert manager.advice is None
+    assert manager.current_price() is None
+    assert "today_min" not in manager.price_attributes()
+    assert await manager._call_action(_local_day().date()) == []
+    manager.unregister_update_callback(lambda: None)
+    manager.stop()
+    manager.stop()

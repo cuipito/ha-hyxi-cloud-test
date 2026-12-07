@@ -140,16 +140,71 @@
           "em_battery_capacity_override": "Remplacer la capacité de la batterie",
           "em_battery_capacity_wh": "Capacité de la batterie (Wh)",
           "em_loop_interval": "Intervalle de la boucle de décision (secondes)",
-          "em_dry_run": "Mode simulation (aucun appel API)"
+          "em_dry_run": "Mode simulation (aucun appel API)",
+          "em_tariff_supplier": "Fournisseur d'énergie (prix dynamiques)"
         },
         "data_description": {
           "em_extra_pv_entities": "Capteurs de puissance d'onduleurs solaires que cet appareil ne mesure pas, comme un SolarEdge. Leur production s'ajoute au PV propre de cet appareil lorsque le Gestionnaire d'énergie décide de charger la batterie avec le solaire. Utilisez des capteurs mis à jour toutes les quelques secondes.",
-          "em_big_load_entities": "Capteurs de puissance des grosses charges comme une borne de recharge ou une pompe à chaleur. Le gestionnaire d'énergie ne décharge pas la batterie dans ces charges : tant que l'une fonctionne et que le solaire ne la couvre pas, la batterie ne couvre que le reste de la maison, et l'assistance batterie en charge élevée les exclut. Utilisez des capteurs mis à jour toutes les quelques secondes."
+          "em_big_load_entities": "Capteurs de puissance des grosses charges comme une borne de recharge ou une pompe à chaleur. Le gestionnaire d'énergie ne décharge pas la batterie dans ces charges : tant que l'une fonctionne et que le solaire ne la couvre pas, la batterie ne couvre que le reste de la maison, et l'assistance batterie en charge élevée les exclut. Utilisez des capteurs mis à jour toutes les quelques secondes.",
+          "em_tariff_supplier": "Choisissez votre fournisseur pour que l'Energy Manager lise vos prix d'électricité dynamiques. Gardez \"No dynamic prices\" pour un contrat à prix fixe."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Source des prix pour {supplier}",
+        "description": "Où l'Energy Manager doit-il lire les prix de {supplier} ? Ces intégrations les publient :\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Capteur de prix d'une intégration installée (recommandé)",
+          "em_tariff_enever": "Flux de prix Enever (jeton Enever gratuit)",
+          "em_tariff_day_ahead": "Prix de marché day-ahead d'EnergyZero (sans clé) plus vos coûts",
+          "em_tariff_entsoe": "Prix de marché day-ahead d'ENTSO-E (jeton de sécurité) plus vos coûts"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Capteur de prix",
+        "description": "⚠️ Installez et configurez d'abord l'intégration, puis choisissez ici son capteur du prix actuel de l'électricité. Pour {supplier} :\n{integrations}\n\nL'Energy Manager lit la liste des prix dans les attributs du capteur, ou la demande à l'intégration si elle propose une action de prix.",
+        "data": {
+          "em_tariff_price_entity": "Capteur du prix de l'électricité"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Flux de prix Enever",
+        "description": "Enever publie les prix tout compris de {supplier} et de la plupart des autres fournisseurs néerlandais. Demandez un jeton gratuit sur enever.nl (Prijzenfeeds). Le jeton gratuit permet 250 requêtes par mois ; l'Energy Manager en utilise environ trois par jour.",
+        "data": {
+          "em_tariff_api_key": "Jeton API"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "Prix day-ahead ENTSO-E",
+        "description": "Prix day-ahead pour toute zone de dépôt des offres européenne. Inscrivez-vous sur transparency.entsoe.eu et demandez l'accès à l'API pour obtenir un jeton de sécurité. Ajoutez les coûts de votre fournisseur à la page suivante.",
+        "data": {
+          "em_tariff_api_key": "Jeton de sécurité",
+          "em_tariff_area": "Zone de dépôt des offres (code EIC)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Prix et échanges de la batterie",
+        "description": "Votre prix est (prix de la source + marge + taxe sur l'énergie) × (1 + TVA). Laissez ces valeurs à 0 si la source donne déjà des prix tout compris, comme les intégrations de fournisseurs et Enever. Le prix d'injection est le prix de la source plus l'ajustement d'injection, sauf si vous choisissez un capteur de prix d'injection.",
+        "data": {
+          "em_tariff_markup": "Marge du fournisseur",
+          "em_tariff_energy_tax": "Taxe sur l'énergie",
+          "em_tariff_vat_pct": "TVA",
+          "em_tariff_feed_in_adjust": "Ajustement d'injection",
+          "em_tariff_feed_in_entity": "Capteur du prix d'injection (facultatif)",
+          "em_tariff_efficiency_pct": "Rendement aller-retour de la batterie",
+          "em_tariff_wear_cost": "Coût d'usure de la batterie",
+          "em_tariff_grid_charge": "Autoriser la charge depuis le réseau aux heures bon marché",
+          "em_tariff_export": "Autoriser la vente de l'énergie de la batterie au réseau"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Désactivé par défaut. Activé, le conseil de prix peut charger la batterie depuis le réseau aux heures les moins chères si des heures plus chères suivent et compensent les pertes et l'usure.",
+          "em_tariff_export": "Désactivé par défaut. Activé, le conseil de prix peut vendre l'énergie de la batterie quand le prix d'injection dépasse le coût de sa recharge."
         }
       }
     },
     "error": {
-      "no_public_url": "Le push nécessite une URL HTTPS publique accessible par le cloud HYXI. Configurez Home Assistant Cloud ou une URL HTTPS externe (Paramètres → Système → Réseau), ou saisissez une URL personnalisée commençant par https://."
+      "no_public_url": "Le push nécessite une URL HTTPS publique accessible par le cloud HYXI. Configurez Home Assistant Cloud ou une URL HTTPS externe (Paramètres → Système → Réseau), ou saisissez une URL personnalisée commençant par https://.",
+      "price_entity_missing": "Ce capteur n'existe pas. Installez et configurez d'abord l'intégration de prix, puis choisissez son capteur.",
+      "api_key_required": "Saisissez le jeton."
     }
   },
   "entity": {
@@ -762,6 +817,21 @@
       },
       "em_usable_surplus": {
         "name": "Surplus utilisable"
+      },
+      "em_electricity_price": {
+        "name": "Prix de l'électricité"
+      },
+      "em_feed_in_price": {
+        "name": "Prix d'injection"
+      },
+      "em_price_advice": {
+        "name": "Conseil de prix",
+        "state": {
+          "grid_charge": "Charger depuis le réseau",
+          "hold": "Garder la batterie",
+          "self_consume": "Utiliser la batterie",
+          "export": "Vendre au réseau"
+        }
       }
     },
     "number": {

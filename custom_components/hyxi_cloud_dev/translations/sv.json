@@ -140,16 +140,71 @@
           "em_battery_capacity_override": "Åsidosätt Batterikapacitet",
           "em_battery_capacity_wh": "Batterikapacitet (Wh)",
           "em_loop_interval": "Beslutsloop-intervall (sekunder)",
-          "em_dry_run": "Testläge (inga API-anrop)"
+          "em_dry_run": "Testläge (inga API-anrop)",
+          "em_tariff_supplier": "Elleverantör (dynamiska priser)"
         },
         "data_description": {
           "em_extra_pv_entities": "Effektsensorer från solcellsväxelriktare som den här enheten inte mäter, till exempel en SolarEdge. Deras produktion läggs till den här enhetens egen solel när Energihanteringen avgör om batteriet ska laddas med sol. Använd sensorer som uppdateras med några sekunders mellanrum.",
-          "em_big_load_entities": "Effektsensorer för stora förbrukare som en elbilsladdare eller en värmepump. Energihanteraren laddar inte ur batteriet i dem: medan en är igång och solen inte täcker den, täcker batteriet bara resten av huset, och batteristöd vid hög last bortser från dem. Använd sensorer som uppdateras med några sekunders mellanrum."
+          "em_big_load_entities": "Effektsensorer för stora förbrukare som en elbilsladdare eller en värmepump. Energihanteraren laddar inte ur batteriet i dem: medan en är igång och solen inte täcker den, täcker batteriet bara resten av huset, och batteristöd vid hög last bortser från dem. Använd sensorer som uppdateras med några sekunders mellanrum.",
+          "em_tariff_supplier": "Välj din leverantör så att Energy Manager kan läsa dina dynamiska elpriser. Behåll \"No dynamic prices\" vid fast pris."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Priskälla för {supplier}",
+        "description": "Var ska Energy Manager läsa priserna för {supplier}? Dessa integrationer publicerar dem:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Prissensor från en installerad integration (rekommenderas)",
+          "em_tariff_enever": "Enevers prisflöde (gratis Enever-token)",
+          "em_tariff_day_ahead": "Day-ahead-marknadspris från EnergyZero (ingen nyckel) plus dina kostnader",
+          "em_tariff_entsoe": "Day-ahead-marknadspris från ENTSO-E (säkerhetstoken) plus dina kostnader"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Prissensor",
+        "description": "⚠️ Installera och konfigurera integrationen först och välj sedan dess sensor för aktuellt elpris här. För {supplier}:\n{integrations}\n\nEnergy Manager läser prislistan från sensorns attribut, eller ber integrationen om den om den har en prisåtgärd.",
+        "data": {
+          "em_tariff_price_entity": "Elprissensor"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enevers prisflöde",
+        "description": "Enever publicerar totalpriserna för {supplier} och de flesta andra nederländska leverantörer. Begär en gratis token på enever.nl (Prijzenfeeds). Den gratis token tillåter 250 förfrågningar per månad; Energy Manager använder ungefär tre om dagen.",
+        "data": {
+          "em_tariff_api_key": "API-token"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E day-ahead-priser",
+        "description": "Day-ahead-priser för alla europeiska elområden. Registrera dig på transparency.entsoe.eu och begär API-åtkomst för att få en säkerhetstoken. Lägg till leverantörens kostnader på nästa sida.",
+        "data": {
+          "em_tariff_api_key": "Säkerhetstoken",
+          "em_tariff_area": "Elområde (EIC-kod)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Priser och batterihandel",
+        "description": "Ditt pris är (källpris + påslag + energiskatt) × (1 + moms). Lämna dem på 0 när källan redan ger totalpriser, som leverantörsintegrationer och Enever gör. Inmatningspriset är källpriset plus inmatningsjusteringen, om du inte väljer en inmatningsprissensor.",
+        "data": {
+          "em_tariff_markup": "Leverantörspåslag",
+          "em_tariff_energy_tax": "Energiskatt",
+          "em_tariff_vat_pct": "Moms",
+          "em_tariff_feed_in_adjust": "Inmatningsjustering",
+          "em_tariff_feed_in_entity": "Inmatningsprissensor (valfri)",
+          "em_tariff_efficiency_pct": "Batteriets tur-och-retur-verkningsgrad",
+          "em_tariff_wear_cost": "Batteriets slitagekostnad",
+          "em_tariff_grid_charge": "Tillåt laddning från nätet under billiga timmar",
+          "em_tariff_export": "Tillåt försäljning av batterienergi till nätet"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Av som standard. När den är på kan prisrådet ladda batteriet från nätet under de billigaste timmarna om dyrare timmar följer som betalar tillbaka förluster och slitage.",
+          "em_tariff_export": "Av som standard. När den är på kan prisrådet sälja batterienergi när inmatningspriset överstiger vad det kostar att ladda tillbaka energin."
         }
       }
     },
     "error": {
-      "no_public_url": "Push kräver en offentlig HTTPS-URL som HYXIs moln kan nå. Konfigurera Home Assistant Cloud eller en extern HTTPS-URL (Inställningar → System → Nätverk), eller ange en egen URL som börjar med https://."
+      "no_public_url": "Push kräver en offentlig HTTPS-URL som HYXIs moln kan nå. Konfigurera Home Assistant Cloud eller en extern HTTPS-URL (Inställningar → System → Nätverk), eller ange en egen URL som börjar med https://.",
+      "price_entity_missing": "Den sensorn finns inte. Installera och konfigurera prisintegrationen först och välj sedan dess sensor.",
+      "api_key_required": "Ange token."
     }
   },
   "entity": {
@@ -762,6 +817,21 @@
       },
       "em_usable_surplus": {
         "name": "Användbart överskott"
+      },
+      "em_electricity_price": {
+        "name": "Elpris"
+      },
+      "em_feed_in_price": {
+        "name": "Inmatningspris"
+      },
+      "em_price_advice": {
+        "name": "Prisråd",
+        "state": {
+          "grid_charge": "Ladda från nätet",
+          "hold": "Behåll batteri",
+          "self_consume": "Använd batteri",
+          "export": "Sälj till nätet"
+        }
       }
     },
     "number": {

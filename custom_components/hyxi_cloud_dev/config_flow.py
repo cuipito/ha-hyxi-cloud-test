@@ -3,7 +3,7 @@
 import asyncio
 import logging
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, Literal
 
 import probatio as vol
 from aiohttp import ClientError
@@ -27,6 +27,20 @@ from .const import (
     CONF_EM_INVERTER_SN,
     CONF_EM_LOOP_INTERVAL,
     CONF_EM_P1_ENTITY,
+    CONF_EM_TARIFF_API_KEY,
+    CONF_EM_TARIFF_AREA,
+    CONF_EM_TARIFF_EFFICIENCY,
+    CONF_EM_TARIFF_ENERGY_TAX,
+    CONF_EM_TARIFF_EXPORT,
+    CONF_EM_TARIFF_FEED_IN_ADJUST,
+    CONF_EM_TARIFF_FEED_IN_ENTITY,
+    CONF_EM_TARIFF_GRID_CHARGE,
+    CONF_EM_TARIFF_MARKUP,
+    CONF_EM_TARIFF_PRICE_ENTITY,
+    CONF_EM_TARIFF_SOURCE,
+    CONF_EM_TARIFF_SUPPLIER,
+    CONF_EM_TARIFF_VAT,
+    CONF_EM_TARIFF_WEAR_COST,
     CONF_ENABLE_PUSH,
     CONF_MODBUS_BAUDRATE,
     CONF_MODBUS_DEVICE,
@@ -58,6 +72,8 @@ from .const import (
     DETECTION_TIMEOUT,
     DOMAIN,
     EM_OPTION_KEYS,
+    EM_TARIFF_OPTION_KEYS,
+    ENTSOE_AREA_NL,
     HALO_SWITCH_SIGNATURE_MAX_RAW,
     HYBRID_PROTOCOL_SIGNATURE_MIN_RAW,
     MODBUS_FAMILY_HALO,
@@ -80,6 +96,15 @@ from .const import (
     wrong_key_error,
 )
 from .push_url import is_https_url, public_url_available
+from .tariff import (
+    SUPPLIER_NONE,
+    SUPPLIER_OTHER,
+    SUPPLIERS,
+    SUPPLIERS_BY_KEY,
+    PriceSource,
+    integrations_for,
+    sources_for,
+)
 
 TRANSPORT_OPTIONS: list[selector.SelectOptionDict] = [
     {"value": TRANSPORT_CLOUD, "label": "HYXI Cloud (online account)"},
@@ -104,6 +129,16 @@ PUSH_RATE_OPTIONS: list[selector.SelectOptionDict] = [
     {"value": "30", "label": "30 seconds"},
     {"value": "60", "label": "1 minute"},
     {"value": "300", "label": "5 minutes"},
+]
+
+SUPPLIER_OPTIONS: list[selector.SelectOptionDict] = [
+    {"value": SUPPLIER_NONE, "label": "No dynamic prices"},
+    *(
+        selector.SelectOptionDict(value=supplier.key, label=supplier.name)
+        for supplier in SUPPLIERS
+        if supplier.key != SUPPLIER_OTHER
+    ),
+    {"value": SUPPLIER_OTHER, "label": "Other supplier (not listed)"},
 ]
 
 _LOGGER = logging.getLogger(__name__)
@@ -316,6 +351,71 @@ def _build_em_schema(
             vol.Optional(
                 CONF_EM_DRY_RUN,
                 default=options.get(CONF_EM_DRY_RUN, False),
+            ): selector.BooleanSelector(),
+            vol.Optional(
+                CONF_EM_TARIFF_SUPPLIER,
+                default=options.get(CONF_EM_TARIFF_SUPPLIER, SUPPLIER_NONE),
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=SUPPLIER_OPTIONS,
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            ),
+        }
+    )
+
+
+def _price_number(
+    minimum: float, maximum: float, step: float | Literal["any"], unit: str
+) -> selector.NumberSelector:
+    return selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=minimum,
+            max=maximum,
+            step=step,
+            unit_of_measurement=unit,
+            mode=selector.NumberSelectorMode.BOX,
+        )
+    )
+
+
+def _build_tariff_costs_schema(options: Mapping[str, Any]) -> vol.Schema:
+    """The price components and battery trading choices."""
+    eur_kwh = "EUR/kWh"
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_EM_TARIFF_MARKUP, default=options.get(CONF_EM_TARIFF_MARKUP, 0.0)
+            ): _price_number(-1, 2, "any", eur_kwh),
+            vol.Required(
+                CONF_EM_TARIFF_ENERGY_TAX,
+                default=options.get(CONF_EM_TARIFF_ENERGY_TAX, 0.0),
+            ): _price_number(0, 2, "any", eur_kwh),
+            vol.Required(
+                CONF_EM_TARIFF_VAT, default=options.get(CONF_EM_TARIFF_VAT, 0.0)
+            ): _price_number(0, 100, 0.1, "%"),
+            vol.Required(
+                CONF_EM_TARIFF_FEED_IN_ADJUST,
+                default=options.get(CONF_EM_TARIFF_FEED_IN_ADJUST, 0.0),
+            ): _price_number(-2, 2, "any", eur_kwh),
+            vol.Optional(CONF_EM_TARIFF_FEED_IN_ENTITY): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor")
+            ),
+            vol.Required(
+                CONF_EM_TARIFF_EFFICIENCY,
+                default=options.get(CONF_EM_TARIFF_EFFICIENCY, 85),
+            ): _price_number(50, 100, 1, "%"),
+            vol.Required(
+                CONF_EM_TARIFF_WEAR_COST,
+                default=options.get(CONF_EM_TARIFF_WEAR_COST, 0.0),
+            ): _price_number(0, 1, "any", eur_kwh),
+            vol.Required(
+                CONF_EM_TARIFF_GRID_CHARGE,
+                default=options.get(CONF_EM_TARIFF_GRID_CHARGE, False),
+            ): selector.BooleanSelector(),
+            vol.Required(
+                CONF_EM_TARIFF_EXPORT,
+                default=options.get(CONF_EM_TARIFF_EXPORT, False),
             ): selector.BooleanSelector(),
         }
     )
@@ -1336,6 +1436,9 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
             self._options.pop(CONF_EM_BATTERY_CAPACITY, None)
         self._options[CONF_EM_LOOP_INTERVAL] = user_input.get(CONF_EM_LOOP_INTERVAL, 15)
         self._options[CONF_EM_DRY_RUN] = user_input.get(CONF_EM_DRY_RUN, False)
+        self._options[CONF_EM_TARIFF_SUPPLIER] = user_input.get(
+            CONF_EM_TARIFF_SUPPLIER, SUPPLIER_NONE
+        )
 
     async def async_step_energy_manager(self, user_input=None):
         """Configure the Energy Manager -- P1 entity, forecast, inverter SN."""
@@ -1345,6 +1448,10 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         )
         if user_input is not None:
             self._save_energy_manager_input(user_input)
+            if self._options[CONF_EM_TARIFF_SUPPLIER] != SUPPLIER_NONE:
+                return await self.async_step_em_tariff_source()
+            for key in EM_TARIFF_OPTION_KEYS:
+                self._options.pop(key, None)
             return self.async_create_entry(title="", data=self._options)
 
         # Build inverter SN options from coordinator data. EM drives the
@@ -1362,6 +1469,151 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         )
 
         return self.async_show_form(step_id="energy_manager", data_schema=schema)
+
+    def _supplier(self):
+        return SUPPLIERS_BY_KEY.get(
+            self._options.get(CONF_EM_TARIFF_SUPPLIER, ""),
+            SUPPLIERS_BY_KEY[SUPPLIER_OTHER],
+        )
+
+    def _tariff_placeholders(self) -> dict[str, str]:
+        supplier = self._supplier()
+        return {
+            "supplier": supplier.name,
+            "integrations": "\n".join(
+                f"- [{integration.name}]({integration.url})"
+                for integration in integrations_for(supplier)
+            ),
+        }
+
+    async def async_step_em_tariff_source(self, user_input=None):
+        """Choose where the supplier's prices come from."""
+        return self.async_show_menu(
+            step_id="em_tariff_source",
+            menu_options=[
+                f"em_tariff_{source.value}" for source in sources_for(self._supplier())
+            ],
+            description_placeholders=self._tariff_placeholders(),
+        )
+
+    async def async_step_em_tariff_integration(self, user_input=None):
+        """Use another integration's price sensor; it must be installed first."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            entity_id = user_input[CONF_EM_TARIFF_PRICE_ENTITY]
+            if self.hass.states.get(entity_id) is None:
+                errors["base"] = "price_entity_missing"
+            else:
+                self._options[CONF_EM_TARIFF_SOURCE] = PriceSource.INTEGRATION.value
+                self._options[CONF_EM_TARIFF_PRICE_ENTITY] = entity_id
+                return await self.async_step_em_tariff_costs()
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_EM_TARIFF_PRICE_ENTITY): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain="sensor")
+                )
+            }
+        )
+        return self.async_show_form(
+            step_id="em_tariff_integration",
+            data_schema=self.add_suggested_values_to_schema(schema, self._options),
+            errors=errors,
+            description_placeholders=self._tariff_placeholders(),
+        )
+
+    async def _api_key_step(
+        self, step_id: str, source: PriceSource, user_input, extra: dict
+    ):
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            api_key = (user_input.get(CONF_EM_TARIFF_API_KEY) or "").strip()
+            if not api_key:
+                errors["base"] = "api_key_required"
+            else:
+                self._options[CONF_EM_TARIFF_SOURCE] = source.value
+                self._options[CONF_EM_TARIFF_API_KEY] = api_key
+                for key in extra:
+                    self._options[key] = (user_input.get(key) or "").strip()
+                return await self.async_step_em_tariff_costs()
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_EM_TARIFF_API_KEY): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+                ),
+                **{
+                    vol.Required(key, default=default): selector.TextSelector()
+                    for key, default in extra.items()
+                },
+            }
+        )
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=schema,
+            errors=errors,
+            description_placeholders=self._tariff_placeholders(),
+        )
+
+    async def async_step_em_tariff_enever(self, user_input=None):
+        """Use Enever's price feed, which needs the user's Enever token."""
+        return await self._api_key_step(
+            "em_tariff_enever", PriceSource.ENEVER, user_input, {}
+        )
+
+    async def async_step_em_tariff_entsoe(self, user_input=None):
+        """Use ENTSO-E's day-ahead prices, which need a security token."""
+        area = self._options.get(CONF_EM_TARIFF_AREA) or ENTSOE_AREA_NL
+        return await self._api_key_step(
+            "em_tariff_entsoe",
+            PriceSource.ENTSOE,
+            user_input,
+            {CONF_EM_TARIFF_AREA: area},
+        )
+
+    async def async_step_em_tariff_day_ahead(self, user_input=None):
+        """Use EnergyZero's public day-ahead prices; nothing to ask."""
+        self._options[CONF_EM_TARIFF_SOURCE] = PriceSource.DAY_AHEAD.value
+        return await self.async_step_em_tariff_costs()
+
+    async def async_step_em_tariff_costs(self, user_input=None):
+        """Price components on top of the source's prices, and the battery
+        trading choices."""
+        if user_input is not None:
+            for key in (
+                CONF_EM_TARIFF_MARKUP,
+                CONF_EM_TARIFF_ENERGY_TAX,
+                CONF_EM_TARIFF_VAT,
+                CONF_EM_TARIFF_FEED_IN_ADJUST,
+                CONF_EM_TARIFF_EFFICIENCY,
+                CONF_EM_TARIFF_WEAR_COST,
+                CONF_EM_TARIFF_GRID_CHARGE,
+                CONF_EM_TARIFF_EXPORT,
+            ):
+                self._options[key] = user_input[key]
+            if user_input.get(CONF_EM_TARIFF_FEED_IN_ENTITY):
+                self._options[CONF_EM_TARIFF_FEED_IN_ENTITY] = user_input[
+                    CONF_EM_TARIFF_FEED_IN_ENTITY
+                ]
+            else:
+                self._options.pop(CONF_EM_TARIFF_FEED_IN_ENTITY, None)
+            self._drop_other_source_keys()
+            return self.async_create_entry(title="", data=self._options)
+        return self.async_show_form(
+            step_id="em_tariff_costs",
+            data_schema=self.add_suggested_values_to_schema(
+                _build_tariff_costs_schema(self._options), self._options
+            ),
+            description_placeholders=self._tariff_placeholders(),
+        )
+
+    def _drop_other_source_keys(self) -> None:
+        """Remove the settings of price sources other than the chosen one."""
+        source = self._options.get(CONF_EM_TARIFF_SOURCE)
+        if source != PriceSource.INTEGRATION:
+            self._options.pop(CONF_EM_TARIFF_PRICE_ENTITY, None)
+        if source not in (PriceSource.ENEVER, PriceSource.ENTSOE):
+            self._options.pop(CONF_EM_TARIFF_API_KEY, None)
+        if source != PriceSource.ENTSOE:
+            self._options.pop(CONF_EM_TARIFF_AREA, None)
 
     def _get_sns_where(self, matches: Callable[[str], bool]) -> list[str]:
         """Get serial numbers of coordinator devices whose normalized type

@@ -140,16 +140,71 @@
           "em_battery_capacity_override": "Zastąp pojemność baterii",
           "em_battery_capacity_wh": "Pojemność baterii (Wh)",
           "em_loop_interval": "Interwał pętli decyzyjnej (sekundy)",
-          "em_dry_run": "Tryb próbny (bez wywołań API)"
+          "em_dry_run": "Tryb próbny (bez wywołań API)",
+          "em_tariff_supplier": "Sprzedawca energii (ceny dynamiczne)"
         },
         "data_description": {
           "em_extra_pv_entities": "Czujniki mocy falowników fotowoltaicznych, których to urządzenie nie mierzy, np. SolarEdge. Ich produkcja jest dodawana do własnej produkcji PV tego urządzenia, gdy Menedżer Energii decyduje, czy ładować baterię energią słoneczną. Używaj czujników aktualizowanych co kilka sekund.",
-          "em_big_load_entities": "Czujniki mocy dużych odbiorników, takich jak ładowarka samochodu elektrycznego lub pompa ciepła. Menedżer energii nie rozładowuje do nich baterii: gdy któryś działa, a słońce go nie pokrywa, bateria pokrywa tylko resztę domu, a wsparcie baterii przy dużym obciążeniu je pomija. Używaj czujników aktualizowanych co kilka sekund."
+          "em_big_load_entities": "Czujniki mocy dużych odbiorników, takich jak ładowarka samochodu elektrycznego lub pompa ciepła. Menedżer energii nie rozładowuje do nich baterii: gdy któryś działa, a słońce go nie pokrywa, bateria pokrywa tylko resztę domu, a wsparcie baterii przy dużym obciążeniu je pomija. Używaj czujników aktualizowanych co kilka sekund.",
+          "em_tariff_supplier": "Wybierz sprzedawcę, aby Energy Manager mógł odczytywać Twoje dynamiczne ceny energii. Przy umowie ze stałą ceną zostaw \"No dynamic prices\"."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Źródło cen dla {supplier}",
+        "description": "Skąd Energy Manager ma odczytywać ceny {supplier}? Publikują je te integracje:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Czujnik ceny zainstalowanej integracji (zalecane)",
+          "em_tariff_enever": "Kanał cen Enever (darmowy token Enever)",
+          "em_tariff_day_ahead": "Cena rynku dnia następnego z EnergyZero (bez klucza) plus Twoje koszty",
+          "em_tariff_entsoe": "Cena rynku dnia następnego z ENTSO-E (token bezpieczeństwa) plus Twoje koszty"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Czujnik ceny",
+        "description": "⚠️ Najpierw zainstaluj i skonfiguruj integrację, a potem wybierz tutaj jej czujnik bieżącej ceny energii. Dla {supplier}:\n{integrations}\n\nEnergy Manager odczytuje listę cen z atrybutów czujnika albo prosi o nią integrację, jeśli oferuje akcję cenową.",
+        "data": {
+          "em_tariff_price_entity": "Czujnik ceny energii"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Kanał cen Enever",
+        "description": "Enever publikuje ceny końcowe {supplier} i większości innych holenderskich sprzedawców. Poproś o darmowy token na enever.nl (Prijzenfeeds). Darmowy token pozwala na 250 zapytań miesięcznie; Energy Manager używa około trzech dziennie.",
+        "data": {
+          "em_tariff_api_key": "Token API"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "Ceny dnia następnego ENTSO-E",
+        "description": "Ceny rynku dnia następnego dla dowolnej europejskiej strefy przetargowej. Zarejestruj się na transparency.entsoe.eu i poproś o dostęp do API, aby otrzymać token bezpieczeństwa. Koszty sprzedawcy dodasz na następnej stronie.",
+        "data": {
+          "em_tariff_api_key": "Token bezpieczeństwa",
+          "em_tariff_area": "Strefa przetargowa (kod EIC)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Ceny i handel energią z baterii",
+        "description": "Twoja cena to (cena źródła + marża + akcyza na energię) × (1 + VAT). Zostaw 0, jeśli źródło podaje już ceny końcowe, jak integracje sprzedawców i Enever. Cena oddawania to cena źródła plus korekta oddawania, chyba że wybierzesz czujnik ceny oddawania.",
+        "data": {
+          "em_tariff_markup": "Marża sprzedawcy",
+          "em_tariff_energy_tax": "Podatek od energii",
+          "em_tariff_vat_pct": "VAT",
+          "em_tariff_feed_in_adjust": "Korekta ceny oddawania",
+          "em_tariff_feed_in_entity": "Czujnik ceny oddawania (opcjonalny)",
+          "em_tariff_efficiency_pct": "Sprawność baterii w cyklu ładowania i rozładowania",
+          "em_tariff_wear_cost": "Koszt zużycia baterii",
+          "em_tariff_grid_charge": "Zezwól na ładowanie z sieci w tanich godzinach",
+          "em_tariff_export": "Zezwól na sprzedaż energii z baterii do sieci"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Domyślnie wyłączone. Po włączeniu porada cenowa może ładować baterię z sieci w najtańszych godzinach, jeśli potem przyjdą droższe godziny, które zwrócą straty i zużycie.",
+          "em_tariff_export": "Domyślnie wyłączone. Po włączeniu porada cenowa może sprzedawać energię z baterii, gdy cena oddawania przewyższa koszt jej ponownego naładowania."
         }
       }
     },
     "error": {
-      "no_public_url": "Push wymaga publicznego adresu HTTPS, do którego dociera chmura HYXI. Skonfiguruj Home Assistant Cloud lub zewnętrzny adres HTTPS (Ustawienia → System → Sieć) albo podaj własny adres URL zaczynający się od https://."
+      "no_public_url": "Push wymaga publicznego adresu HTTPS, do którego dociera chmura HYXI. Skonfiguruj Home Assistant Cloud lub zewnętrzny adres HTTPS (Ustawienia → System → Sieć) albo podaj własny adres URL zaczynający się od https://.",
+      "price_entity_missing": "Ten czujnik nie istnieje. Najpierw zainstaluj i skonfiguruj integrację cen, a potem wybierz jej czujnik.",
+      "api_key_required": "Wpisz token."
     }
   },
   "entity": {
@@ -762,6 +817,21 @@
       },
       "em_usable_surplus": {
         "name": "Użyteczna nadwyżka"
+      },
+      "em_electricity_price": {
+        "name": "Cena energii"
+      },
+      "em_feed_in_price": {
+        "name": "Cena oddawania"
+      },
+      "em_price_advice": {
+        "name": "Porada cenowa",
+        "state": {
+          "grid_charge": "Ładuj z sieci",
+          "hold": "Zachowaj baterię",
+          "self_consume": "Używaj baterii",
+          "export": "Sprzedaj do sieci"
+        }
       }
     },
     "number": {

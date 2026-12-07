@@ -140,16 +140,71 @@
           "em_battery_capacity_override": "Batterijcapaciteit Overschrijven",
           "em_battery_capacity_wh": "Batterijcapaciteit (Wh)",
           "em_loop_interval": "Beslislusinterval (seconden)",
-          "em_dry_run": "Testmodus (geen API-aanroepen)"
+          "em_dry_run": "Testmodus (geen API-aanroepen)",
+          "em_tariff_supplier": "Energieleverancier (dynamische prijzen)"
         },
         "data_description": {
           "em_extra_pv_entities": "Vermogenssensoren van zonne-omvormers die dit apparaat niet meet, zoals een SolarEdge. Hun opbrengst wordt opgeteld bij de eigen PV van dit apparaat wanneer Energiebeheer beslist of de batterij met zonne-energie wordt geladen. Gebruik sensoren die om de paar seconden bijwerken.",
-          "em_big_load_entities": "Vermogenssensoren van grote verbruikers zoals een laadpaal of een warmtepomp. Energiebeheer ontlaadt de batterij niet in deze verbruikers: zolang er een draait en de zon die niet dekt, dekt de batterij alleen de rest van het huis, en batterijondersteuning bij hoge belasting laat ze buiten beschouwing. Gebruik sensoren die om de paar seconden bijwerken."
+          "em_big_load_entities": "Vermogenssensoren van grote verbruikers zoals een laadpaal of een warmtepomp. Energiebeheer ontlaadt de batterij niet in deze verbruikers: zolang er een draait en de zon die niet dekt, dekt de batterij alleen de rest van het huis, en batterijondersteuning bij hoge belasting laat ze buiten beschouwing. Gebruik sensoren die om de paar seconden bijwerken.",
+          "em_tariff_supplier": "Kies je leverancier zodat de Energy Manager je dynamische stroomprijzen kan lezen. Laat \"No dynamic prices\" staan bij een vast contract."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Prijsbron voor {supplier}",
+        "description": "Waar moet de Energy Manager de prijzen van {supplier} lezen? Deze integraties publiceren ze:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Prijssensor van een geïnstalleerde integratie (aanbevolen)",
+          "em_tariff_enever": "Enever-prijsfeed (gratis Enever-token)",
+          "em_tariff_day_ahead": "Day-aheadmarktprijs van EnergyZero (geen sleutel) plus je eigen kosten",
+          "em_tariff_entsoe": "Day-aheadmarktprijs van ENTSO-E (security token) plus je eigen kosten"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Prijssensor",
+        "description": "⚠️ Installeer en configureer eerst de integratie en kies daarna hier de sensor met de actuele stroomprijs. Voor {supplier}:\n{integrations}\n\nDe Energy Manager leest de prijslijst uit de attributen van de sensor, of vraagt hem op bij de integratie als die een prijsactie heeft.",
+        "data": {
+          "em_tariff_price_entity": "Stroomprijssensor"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever-prijsfeed",
+        "description": "Enever publiceert de all-in prijzen van {supplier} en de meeste andere Nederlandse leveranciers. Vraag een gratis token aan op enever.nl (Prijzenfeeds). Het gratis token geeft 250 aanvragen per maand; de Energy Manager gebruikt er ongeveer drie per dag.",
+        "data": {
+          "em_tariff_api_key": "API-token"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E day-aheadprijzen",
+        "description": "Day-aheadprijzen voor elke Europese biedzone. Registreer je op transparency.entsoe.eu en vraag API-toegang aan voor een security token. Vul op de volgende pagina de kosten van je leverancier in.",
+        "data": {
+          "em_tariff_api_key": "Security token",
+          "em_tariff_area": "Biedzone (EIC-code)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Prijzen en batterijhandel",
+        "description": "Je prijs is (bronprijs + opslag + energiebelasting) × (1 + btw). Laat deze op 0 als de bron al all-in prijzen geeft, zoals leveranciersintegraties en Enever doen. De terugleverprijs is de bronprijs plus de terugleveraanpassing, tenzij je een terugleverprijssensor kiest.",
+        "data": {
+          "em_tariff_markup": "Opslag leverancier",
+          "em_tariff_energy_tax": "Energiebelasting",
+          "em_tariff_vat_pct": "Btw",
+          "em_tariff_feed_in_adjust": "Terugleveraanpassing",
+          "em_tariff_feed_in_entity": "Terugleverprijssensor (optioneel)",
+          "em_tariff_efficiency_pct": "Rendement batterij (heen en terug)",
+          "em_tariff_wear_cost": "Slijtagekosten batterij",
+          "em_tariff_grid_charge": "Laden van het net in goedkope uren toestaan",
+          "em_tariff_export": "Verkopen van batterij-energie aan het net toestaan"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Standaard uit. Als dit aan staat, kan het prijsadvies de batterij in de goedkoopste uren van het net laden als er duurdere uren volgen die de verliezen en slijtage terugverdienen.",
+          "em_tariff_export": "Standaard uit. Als dit aan staat, kan het prijsadvies batterij-energie verkopen als de terugleverprijs hoger is dan wat het kost om die energie terug te laden."
         }
       }
     },
     "error": {
-      "no_public_url": "Push heeft een openbare HTTPS-URL nodig die de HYXI-cloud kan bereiken. Stel Home Assistant Cloud of een externe HTTPS-URL in (Instellingen → Systeem → Netwerk), of vul een eigen URL in die met https:// begint."
+      "no_public_url": "Push heeft een openbare HTTPS-URL nodig die de HYXI-cloud kan bereiken. Stel Home Assistant Cloud of een externe HTTPS-URL in (Instellingen → Systeem → Netwerk), of vul een eigen URL in die met https:// begint.",
+      "price_entity_missing": "Die sensor bestaat niet. Installeer en configureer eerst de prijsintegratie en kies daarna de sensor.",
+      "api_key_required": "Vul het token in."
     }
   },
   "entity": {
@@ -762,6 +817,21 @@
       },
       "em_usable_surplus": {
         "name": "Bruikbaar overschot"
+      },
+      "em_electricity_price": {
+        "name": "Stroomprijs"
+      },
+      "em_feed_in_price": {
+        "name": "Terugleverprijs"
+      },
+      "em_price_advice": {
+        "name": "Prijsadvies",
+        "state": {
+          "grid_charge": "Laden van het net",
+          "hold": "Batterij bewaren",
+          "self_consume": "Batterij gebruiken",
+          "export": "Verkopen aan het net"
+        }
       }
     },
     "number": {

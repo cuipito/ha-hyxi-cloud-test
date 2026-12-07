@@ -140,16 +140,71 @@
           "em_battery_capacity_override": "Přepsat kapacitu baterie",
           "em_battery_capacity_wh": "Kapacita baterie (Wh)",
           "em_loop_interval": "Interval rozhodovací smyčky (sekundy)",
-          "em_dry_run": "Zkušební režim (bez volání API)"
+          "em_dry_run": "Zkušební režim (bez volání API)",
+          "em_tariff_supplier": "Dodavatel energie (dynamické ceny)"
         },
         "data_description": {
           "em_extra_pv_entities": "Senzory výkonu solárních střídačů, které toto zařízení neměří, například SolarEdge. Jejich výkon se přičte k vlastní FV výrobě tohoto zařízení, když Energetický manažer rozhoduje, zda nabíjet baterii ze slunce. Použijte senzory, které se aktualizují každých několik sekund.",
-          "em_big_load_entities": "Senzory výkonu velkých spotřebičů, jako je nabíječka elektromobilu nebo tepelné čerpadlo. Správce energie do nich nevybíjí baterii: dokud některý běží a slunce ho nepokryje, baterie kryje jen zbytek domu a podpora baterie při vysoké zátěži je nezapočítává. Použijte senzory, které se aktualizují každých pár sekund."
+          "em_big_load_entities": "Senzory výkonu velkých spotřebičů, jako je nabíječka elektromobilu nebo tepelné čerpadlo. Správce energie do nich nevybíjí baterii: dokud některý běží a slunce ho nepokryje, baterie kryje jen zbytek domu a podpora baterie při vysoké zátěži je nezapočítává. Použijte senzory, které se aktualizují každých pár sekund.",
+          "em_tariff_supplier": "Vyberte svého dodavatele, aby Energy Manager mohl číst vaše dynamické ceny elektřiny. U smlouvy s pevnou cenou ponechte \"No dynamic prices\"."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Zdroj cen pro {supplier}",
+        "description": "Odkud má Energy Manager číst ceny dodavatele {supplier}? Tyto integrace je zveřejňují:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Cenový senzor nainstalované integrace (doporučeno)",
+          "em_tariff_enever": "Cenový kanál Enever (bezplatný token Enever)",
+          "em_tariff_day_ahead": "Denní tržní cena od EnergyZero (bez klíče) plus vaše náklady",
+          "em_tariff_entsoe": "Denní tržní cena od ENTSO-E (bezpečnostní token) plus vaše náklady"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Cenový senzor",
+        "description": "⚠️ Nejprve nainstalujte a nastavte integraci a poté zde vyberte její senzor aktuální ceny elektřiny. Pro {supplier}:\n{integrations}\n\nEnergy Manager čte ceník z atributů senzoru, nebo si jej vyžádá od integrace, pokud nabízí cenovou akci.",
+        "data": {
+          "em_tariff_price_entity": "Senzor ceny elektřiny"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Cenový kanál Enever",
+        "description": "Enever zveřejňuje konečné ceny dodavatele {supplier} a většiny dalších nizozemských dodavatelů. Požádejte o bezplatný token na enever.nl (Prijzenfeeds). Bezplatný token povoluje 250 požadavků měsíčně; Energy Manager využije asi tři denně.",
+        "data": {
+          "em_tariff_api_key": "API token"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "Denní ceny ENTSO-E",
+        "description": "Denní ceny pro libovolnou evropskou nabídkovou zónu. Zaregistrujte se na transparency.entsoe.eu a požádejte o přístup k API, abyste získali bezpečnostní token. Náklady dodavatele zadejte na další stránce.",
+        "data": {
+          "em_tariff_api_key": "Bezpečnostní token",
+          "em_tariff_area": "Nabídková zóna (kód EIC)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Ceny a obchodování s baterií",
+        "description": "Vaše cena je (cena zdroje + přirážka + spotřební daň z energie) × (1 + DPH). Pokud zdroj už dává konečné ceny, jako integrace dodavatelů a Enever, nechte je na 0. Výkupní cena je cena zdroje plus úprava výkupu, pokud nevyberete senzor výkupní ceny.",
+        "data": {
+          "em_tariff_markup": "Přirážka dodavatele",
+          "em_tariff_energy_tax": "Daň z energie",
+          "em_tariff_vat_pct": "DPH",
+          "em_tariff_feed_in_adjust": "Úprava výkupní ceny",
+          "em_tariff_feed_in_entity": "Senzor výkupní ceny (volitelné)",
+          "em_tariff_efficiency_pct": "Celková účinnost baterie (nabití a vybití)",
+          "em_tariff_wear_cost": "Náklady na opotřebení baterie",
+          "em_tariff_grid_charge": "Povolit nabíjení ze sítě v levných hodinách",
+          "em_tariff_export": "Povolit prodej energie z baterie do sítě"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Ve výchozím stavu vypnuto. Po zapnutí může cenové doporučení nabíjet baterii ze sítě v nejlevnějších hodinách, pokud následují dražší hodiny, které vrátí ztráty a opotřebení.",
+          "em_tariff_export": "Ve výchozím stavu vypnuto. Po zapnutí může cenové doporučení prodávat energii z baterie, když výkupní cena převýší náklady na její opětovné nabití."
         }
       }
     },
     "error": {
-      "no_public_url": "Push vyžaduje veřejnou HTTPS adresu dostupnou pro cloud HYXI. Nastavte Home Assistant Cloud nebo externí HTTPS URL (Nastavení → Systém → Síť), nebo zadejte vlastní URL začínající https://."
+      "no_public_url": "Push vyžaduje veřejnou HTTPS adresu dostupnou pro cloud HYXI. Nastavte Home Assistant Cloud nebo externí HTTPS URL (Nastavení → Systém → Síť), nebo zadejte vlastní URL začínající https://.",
+      "price_entity_missing": "Tento senzor neexistuje. Nejprve nainstalujte a nastavte cenovou integraci a poté vyberte její senzor.",
+      "api_key_required": "Zadejte token."
     }
   },
   "entity": {
@@ -762,6 +817,21 @@
       },
       "em_usable_surplus": {
         "name": "Využitelný přebytek"
+      },
+      "em_electricity_price": {
+        "name": "Cena elektřiny"
+      },
+      "em_feed_in_price": {
+        "name": "Výkupní cena"
+      },
+      "em_price_advice": {
+        "name": "Cenové doporučení",
+        "state": {
+          "grid_charge": "Nabíjet ze sítě",
+          "hold": "Šetřit baterii",
+          "self_consume": "Použít baterii",
+          "export": "Prodat do sítě"
+        }
       }
     },
     "number": {

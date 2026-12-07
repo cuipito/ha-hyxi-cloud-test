@@ -140,16 +140,71 @@
           "em_battery_capacity_override": "Overstyr Batterikapasitet",
           "em_battery_capacity_wh": "Batterikapasitet (Wh)",
           "em_loop_interval": "Beslutningsløkke-intervall (sekunder)",
-          "em_dry_run": "Testmodus (ingen API-kall)"
+          "em_dry_run": "Testmodus (ingen API-kall)",
+          "em_tariff_supplier": "Strømleverandør (dynamiske priser)"
         },
         "data_description": {
           "em_extra_pv_entities": "Effektsensorer fra solcelleinvertere som denne enheten ikke måler, for eksempel en SolarEdge. Produksjonen deres legges til denne enhetens egen PV når Energistyringen avgjør om batteriet skal lades fra sol. Bruk sensorer som oppdateres med noen sekunders mellomrom.",
-          "em_big_load_entities": "Effektsensorer for store forbrukere som en elbillader eller en varmepumpe. Energistyringen lader ikke ut batteriet til dem: mens en går og solen ikke dekker den, dekker batteriet bare resten av huset, og batteristøtte ved høy last ser bort fra dem. Bruk sensorer som oppdateres med noen få sekunders mellomrom."
+          "em_big_load_entities": "Effektsensorer for store forbrukere som en elbillader eller en varmepumpe. Energistyringen lader ikke ut batteriet til dem: mens en går og solen ikke dekker den, dekker batteriet bare resten av huset, og batteristøtte ved høy last ser bort fra dem. Bruk sensorer som oppdateres med noen få sekunders mellomrom.",
+          "em_tariff_supplier": "Velg leverandøren din slik at Energy Manager kan lese de dynamiske strømprisene dine. Behold \"No dynamic prices\" ved fastprisavtale."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Priskilde for {supplier}",
+        "description": "Hvor skal Energy Manager lese prisene til {supplier}? Disse integrasjonene publiserer dem:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Prissensor fra en installert integrasjon (anbefalt)",
+          "em_tariff_enever": "Enever-prisfeed (gratis Enever-token)",
+          "em_tariff_day_ahead": "Day-ahead-markedspris fra EnergyZero (ingen nøkkel) pluss dine kostnader",
+          "em_tariff_entsoe": "Day-ahead-markedspris fra ENTSO-E (sikkerhetstoken) pluss dine kostnader"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Prissensor",
+        "description": "⚠️ Installer og sett opp integrasjonen først, og velg deretter sensoren for gjeldende strømpris her. For {supplier}:\n{integrations}\n\nEnergy Manager leser prislisten fra sensorens attributter, eller ber integrasjonen om den hvis den har en prishandling.",
+        "data": {
+          "em_tariff_price_entity": "Strømprissensor"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever-prisfeed",
+        "description": "Enever publiserer totalprisene til {supplier} og de fleste andre nederlandske leverandører. Be om et gratis token på enever.nl (Prijzenfeeds). Det gratis tokenet tillater 250 forespørsler i måneden; Energy Manager bruker rundt tre om dagen.",
+        "data": {
+          "em_tariff_api_key": "API-token"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E day-ahead-priser",
+        "description": "Day-ahead-priser for alle europeiske budområder. Registrer deg på transparency.entsoe.eu og be om API-tilgang for å få et sikkerhetstoken. Legg inn leverandørens kostnader på neste side.",
+        "data": {
+          "em_tariff_api_key": "Sikkerhetstoken",
+          "em_tariff_area": "Budområde (EIC-kode)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Priser og batterihandel",
+        "description": "Prisen din er (kildepris + påslag + energiavgift) × (1 + mva.). La dem stå på 0 når kilden allerede gir totalpriser, slik leverandørintegrasjoner og Enever gjør. Innmatingsprisen er kildeprisen pluss innmatingsjusteringen, med mindre du velger en innmatingsprissensor.",
+        "data": {
+          "em_tariff_markup": "Leverandørpåslag",
+          "em_tariff_energy_tax": "Energiavgift",
+          "em_tariff_vat_pct": "Mva.",
+          "em_tariff_feed_in_adjust": "Innmatingsjustering",
+          "em_tariff_feed_in_entity": "Innmatingsprissensor (valgfri)",
+          "em_tariff_efficiency_pct": "Batteriets tur-retur-virkningsgrad",
+          "em_tariff_wear_cost": "Batteriets slitasjekostnad",
+          "em_tariff_grid_charge": "Tillat lading fra nettet i billige timer",
+          "em_tariff_export": "Tillat salg av batterienergi til nettet"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Av som standard. Når den er på, kan prisrådet lade batteriet fra nettet i de billigste timene hvis dyrere timer følger som betaler tilbake tap og slitasje.",
+          "em_tariff_export": "Av som standard. Når den er på, kan prisrådet selge batterienergi når innmatingsprisen er høyere enn det koster å lade energien inn igjen."
         }
       }
     },
     "error": {
-      "no_public_url": "Push krever en offentlig HTTPS-URL som HYXIs sky kan nå. Sett opp Home Assistant Cloud eller en ekstern HTTPS-URL (Innstillinger → System → Nettverk), eller oppgi en egendefinert URL som starter med https://."
+      "no_public_url": "Push krever en offentlig HTTPS-URL som HYXIs sky kan nå. Sett opp Home Assistant Cloud eller en ekstern HTTPS-URL (Innstillinger → System → Nettverk), eller oppgi en egendefinert URL som starter med https://.",
+      "price_entity_missing": "Den sensoren finnes ikke. Installer og sett opp prisintegrasjonen først, og velg deretter sensoren.",
+      "api_key_required": "Skriv inn tokenet."
     }
   },
   "entity": {
@@ -762,6 +817,21 @@
       },
       "em_usable_surplus": {
         "name": "Brukbart overskudd"
+      },
+      "em_electricity_price": {
+        "name": "Strømpris"
+      },
+      "em_feed_in_price": {
+        "name": "Innmatingspris"
+      },
+      "em_price_advice": {
+        "name": "Prisråd",
+        "state": {
+          "grid_charge": "Lad fra nettet",
+          "hold": "Behold batteri",
+          "self_consume": "Bruk batteri",
+          "export": "Selg til nettet"
+        }
       }
     },
     "number": {

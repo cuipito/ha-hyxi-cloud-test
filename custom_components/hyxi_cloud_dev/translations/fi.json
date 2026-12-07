@@ -140,16 +140,71 @@
           "em_battery_capacity_override": "Ohita akun kapasiteetti",
           "em_battery_capacity_wh": "Akun kapasiteetti (Wh)",
           "em_loop_interval": "Päätössilmukan aikaväli (sekuntia)",
-          "em_dry_run": "Testitila (ei API-kutsuja)"
+          "em_dry_run": "Testitila (ei API-kutsuja)",
+          "em_tariff_supplier": "Sähkönmyyjä (dynaamiset hinnat)"
         },
         "data_description": {
           "em_extra_pv_entities": "Niiden aurinkoinvertterien tehoanturit, joita tämä laite ei mittaa, kuten SolarEdge. Niiden tuotto lisätään tämän laitteen omaan aurinkotuotantoon, kun Energianhallinta päättää, ladataanko akkua aurinkosähköllä. Käytä antureita, jotka päivittyvät muutaman sekunnin välein.",
-          "em_big_load_entities": "Suurten kuormien, kuten sähköauton laturin tai lämpöpumpun, tehoanturit. Energianhallinta ei pura akkua niihin: kun jokin niistä on käynnissä eikä aurinko kata sitä, akku kattaa vain muun talon kulutuksen, ja suuren kuorman akkutuki jättää ne huomiotta. Käytä antureita, jotka päivittyvät muutaman sekunnin välein."
+          "em_big_load_entities": "Suurten kuormien, kuten sähköauton laturin tai lämpöpumpun, tehoanturit. Energianhallinta ei pura akkua niihin: kun jokin niistä on käynnissä eikä aurinko kata sitä, akku kattaa vain muun talon kulutuksen, ja suuren kuorman akkutuki jättää ne huomiotta. Käytä antureita, jotka päivittyvät muutaman sekunnin välein.",
+          "em_tariff_supplier": "Valitse sähkönmyyjäsi, jotta Energy Manager voi lukea dynaamiset sähkönhintasi. Pidä \"No dynamic prices\" kiinteähintaisessa sopimuksessa."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Hintalähde: {supplier}",
+        "description": "Mistä Energy Managerin pitää lukea myyjän {supplier} hinnat? Nämä integraatiot julkaisevat ne:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Asennetun integraation hinta-anturi (suositus)",
+          "em_tariff_enever": "Enever-hintasyöte (ilmainen Enever-tunniste)",
+          "em_tariff_day_ahead": "EnergyZeron day-ahead-markkinahinta (ei avainta) ja omat kulusi",
+          "em_tariff_entsoe": "ENTSO-E:n day-ahead-markkinahinta (suojaustunniste) ja omat kulusi"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Hinta-anturi",
+        "description": "⚠️ Asenna ja määritä integraatio ensin ja valitse sitten tästä sen nykyisen sähkönhinnan anturi. Myyjälle {supplier}:\n{integrations}\n\nEnergy Manager lukee hintalistan anturin attribuuteista tai pyytää sen integraatiolta, jos sillä on hintatoiminto.",
+        "data": {
+          "em_tariff_price_entity": "Sähkönhinnan anturi"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever-hintasyöte",
+        "description": "Enever julkaisee myyjän {supplier} ja useimpien muiden hollantilaisten myyjien kokonaishinnat. Pyydä ilmainen tunniste osoitteesta enever.nl (Prijzenfeeds). Ilmainen tunniste sallii 250 pyyntöä kuukaudessa; Energy Manager käyttää noin kolme päivässä.",
+        "data": {
+          "em_tariff_api_key": "API-tunniste"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E:n day-ahead-hinnat",
+        "description": "Day-ahead-hinnat mille tahansa eurooppalaiselle tarjousalueelle. Rekisteröidy osoitteessa transparency.entsoe.eu ja pyydä API-käyttöoikeutta saadaksesi suojaustunnisteen. Lisää myyjäsi kulut seuraavalla sivulla.",
+        "data": {
+          "em_tariff_api_key": "Suojaustunniste",
+          "em_tariff_area": "Tarjousalue (EIC-koodi)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Hinnat ja akkukauppa",
+        "description": "Hintasi on (lähteen hinta + marginaali + energiavero) × (1 + ALV). Jätä nämä nollaan, jos lähde antaa jo kokonaishinnat, kuten myyjien integraatiot ja Enever. Syöttöhinta on lähteen hinta plus syöttöhinnan korjaus, ellet valitse syöttöhinnan anturia.",
+        "data": {
+          "em_tariff_markup": "Myyjän marginaali",
+          "em_tariff_energy_tax": "Energiavero",
+          "em_tariff_vat_pct": "ALV",
+          "em_tariff_feed_in_adjust": "Syöttöhinnan korjaus",
+          "em_tariff_feed_in_entity": "Syöttöhinnan anturi (valinnainen)",
+          "em_tariff_efficiency_pct": "Akun kokonaishyötysuhde",
+          "em_tariff_wear_cost": "Akun kulumiskustannus",
+          "em_tariff_grid_charge": "Salli lataus verkosta halvoilla tunneilla",
+          "em_tariff_export": "Salli akun energian myynti verkkoon"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Oletuksena pois. Kun päällä, hintasuositus voi ladata akkua verkosta halvimpina tunteina, jos niitä seuraa kalliimpia tunteja, jotka maksavat häviöt ja kulumisen takaisin.",
+          "em_tariff_export": "Oletuksena pois. Kun päällä, hintasuositus voi myydä akun energiaa, kun syöttöhinta ylittää energian takaisinlatauksen kustannuksen."
         }
       }
     },
     "error": {
-      "no_public_url": "Push vaatii julkisen HTTPS-osoitteen, johon HYXI:n pilvi pääsee. Ota käyttöön Home Assistant Cloud tai ulkoinen HTTPS-osoite (Asetukset → Järjestelmä → Verkko), tai anna mukautettu osoite, joka alkaa https://."
+      "no_public_url": "Push vaatii julkisen HTTPS-osoitteen, johon HYXI:n pilvi pääsee. Ota käyttöön Home Assistant Cloud tai ulkoinen HTTPS-osoite (Asetukset → Järjestelmä → Verkko), tai anna mukautettu osoite, joka alkaa https://.",
+      "price_entity_missing": "Tätä anturia ei ole. Asenna ja määritä hintaintegraatio ensin ja valitse sitten sen anturi.",
+      "api_key_required": "Anna tunniste."
     }
   },
   "entity": {
@@ -762,6 +817,21 @@
       },
       "em_usable_surplus": {
         "name": "Käytettävä ylijäämä"
+      },
+      "em_electricity_price": {
+        "name": "Sähkön hinta"
+      },
+      "em_feed_in_price": {
+        "name": "Syöttöhinta"
+      },
+      "em_price_advice": {
+        "name": "Hintasuositus",
+        "state": {
+          "grid_charge": "Lataa verkosta",
+          "hold": "Säästä akku",
+          "self_consume": "Käytä akkua",
+          "export": "Myy verkkoon"
+        }
       }
     },
     "number": {

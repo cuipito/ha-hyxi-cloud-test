@@ -140,16 +140,71 @@
           "em_battery_capacity_override": "Akkumulátor kapacitás felülbírálása",
           "em_battery_capacity_wh": "Akkumulátor kapacitás (Wh)",
           "em_loop_interval": "Döntési ciklus időköze (másodperc)",
-          "em_dry_run": "Próbafuttatás mód (API-hívások nélkül)"
+          "em_dry_run": "Próbafuttatás mód (API-hívások nélkül)",
+          "em_tariff_supplier": "Energiaszolgáltató (dinamikus árak)"
         },
         "data_description": {
           "em_extra_pv_entities": "Olyan napelemes inverterek teljesítményérzékelői, amelyeket ez az eszköz nem mér, például egy SolarEdge. Kimenetük hozzáadódik ennek az eszköznek a saját PV-termeléséhez, amikor az Energiakezelő eldönti, hogy napenergiából töltse-e az akkumulátort. Néhány másodpercenként frissülő érzékelőket használjon.",
-          "em_big_load_entities": "Nagy fogyasztók, például elektromosautó-töltő vagy hőszivattyú teljesítményérzékelői. Az energiakezelő nem süti ki beléjük az akkumulátort: amíg valamelyik működik és a napenergia nem fedezi, az akkumulátor csak a ház többi részét fedezi, és a nagy terhelésű akkumulátortámogatás nem veszi őket figyelembe. Használjon néhány másodpercenként frissülő érzékelőket."
+          "em_big_load_entities": "Nagy fogyasztók, például elektromosautó-töltő vagy hőszivattyú teljesítményérzékelői. Az energiakezelő nem süti ki beléjük az akkumulátort: amíg valamelyik működik és a napenergia nem fedezi, az akkumulátor csak a ház többi részét fedezi, és a nagy terhelésű akkumulátortámogatás nem veszi őket figyelembe. Használjon néhány másodpercenként frissülő érzékelőket.",
+          "em_tariff_supplier": "Válaszd ki a szolgáltatódat, hogy az Energy Manager olvashassa a dinamikus áramáraidat. Fix áras szerződésnél hagyd a \"No dynamic prices\" értéket."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Árforrás: {supplier}",
+        "description": "Honnan olvassa az Energy Manager a(z) {supplier} árait? Ezek az integrációk közzéteszik őket:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Telepített integráció árszenzora (ajánlott)",
+          "em_tariff_enever": "Enever árfolyam (ingyenes Enever-token)",
+          "em_tariff_day_ahead": "Másnapi piaci ár az EnergyZerótól (kulcs nélkül) plusz a költségeid",
+          "em_tariff_entsoe": "Másnapi piaci ár az ENTSO-E-től (biztonsági token) plusz a költségeid"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Árszenzor",
+        "description": "⚠️ Előbb telepítsd és állítsd be az integrációt, majd itt válaszd ki az aktuális áramár szenzorát. A(z) {supplier} esetén:\n{integrations}\n\nAz Energy Manager a szenzor attribútumaiból olvassa az árlistát, vagy elkéri az integrációtól, ha az kínál árlekérő műveletet.",
+        "data": {
+          "em_tariff_price_entity": "Áramár-szenzor"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever árfolyam",
+        "description": "Az Enever közzéteszi a(z) {supplier} és a legtöbb más holland szolgáltató végső árait. Kérj ingyenes tokent az enever.nl oldalon (Prijzenfeeds). Az ingyenes token havi 250 kérést enged; az Energy Manager naponta kb. hármat használ.",
+        "data": {
+          "em_tariff_api_key": "API-token"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E másnapi árak",
+        "description": "Másnapi árak bármely európai ajánlattételi övezethez. Regisztrálj a transparency.entsoe.eu oldalon, és kérj API-hozzáférést a biztonsági tokenhez. A szolgáltató költségeit a következő oldalon add meg.",
+        "data": {
+          "em_tariff_api_key": "Biztonsági token",
+          "em_tariff_area": "Ajánlattételi övezet (EIC-kód)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Árak és akkumulátor-kereskedés",
+        "description": "Az árad (forrásár + felár + energiaadó) × (1 + ÁFA). Hagyd 0-n, ha a forrás már végső árakat ad, mint a szolgáltatói integrációk és az Enever. A betáplálási ár a forrásár plusz a betáplálási korrekció, hacsak nem választasz betáplálási árszenzort.",
+        "data": {
+          "em_tariff_markup": "Szolgáltatói felár",
+          "em_tariff_energy_tax": "Energiaadó",
+          "em_tariff_vat_pct": "ÁFA",
+          "em_tariff_feed_in_adjust": "Betáplálási korrekció",
+          "em_tariff_feed_in_entity": "Betáplálási árszenzor (opcionális)",
+          "em_tariff_efficiency_pct": "Akkumulátor oda-vissza hatásfoka",
+          "em_tariff_wear_cost": "Akkumulátor kopási költsége",
+          "em_tariff_grid_charge": "Hálózati töltés engedélyezése olcsó órákban",
+          "em_tariff_export": "Akkumulátor-energia hálózatba eladásának engedélyezése"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Alapból ki. Bekapcsolva az árjavaslat a legolcsóbb órákban a hálózatról töltheti az akkumulátort, ha utána drágább órák jönnek, amelyek visszahozzák a veszteséget és a kopást.",
+          "em_tariff_export": "Alapból ki. Bekapcsolva az árjavaslat eladhatja az akkumulátor energiáját, ha a betáplálási ár meghaladja a visszatöltés költségét."
         }
       }
     },
     "error": {
-      "no_public_url": "A pushhoz a HYXI felhője által elérhető nyilvános HTTPS URL szükséges. Állítsd be a Home Assistant Cloudot vagy egy külső HTTPS URL-t (Beállítások → Rendszer → Hálózat), vagy adj meg https:// kezdetű egyéni URL-t."
+      "no_public_url": "A pushhoz a HYXI felhője által elérhető nyilvános HTTPS URL szükséges. Állítsd be a Home Assistant Cloudot vagy egy külső HTTPS URL-t (Beállítások → Rendszer → Hálózat), vagy adj meg https:// kezdetű egyéni URL-t.",
+      "price_entity_missing": "Ez a szenzor nem létezik. Előbb telepítsd és állítsd be az árintegrációt, majd válaszd ki a szenzorát.",
+      "api_key_required": "Add meg a tokent."
     }
   },
   "entity": {
@@ -762,6 +817,21 @@
       },
       "em_usable_surplus": {
         "name": "Felhasználható többlet"
+      },
+      "em_electricity_price": {
+        "name": "Áramár"
+      },
+      "em_feed_in_price": {
+        "name": "Betáplálási ár"
+      },
+      "em_price_advice": {
+        "name": "Árjavaslat",
+        "state": {
+          "grid_charge": "Töltés a hálózatról",
+          "hold": "Akku megtartása",
+          "self_consume": "Akku használata",
+          "export": "Eladás a hálózatba"
+        }
       }
     },
     "number": {

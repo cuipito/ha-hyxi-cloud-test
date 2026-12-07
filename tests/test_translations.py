@@ -66,6 +66,16 @@ def get_translation_keys():
                 keys["sensor"].add(k)
 
     # 2. Binary Sensors from binary_sensor.py
+    # The Energy Manager's price sensors pass their key to TariffSensor.
+    tariff_path = (
+        Path(__file__).parent / "../custom_components/hyxi_cloud_dev/tariff_entities.py"
+    )
+    tariff_content = tariff_path.read_text(encoding="utf-8")
+    for k in re.findall(
+        r'super\(\).__init__\(coordinator, sn, "([a-z_]+)"', tariff_content
+    ):
+        keys["sensor"].add(f"em_{k}")
+
     binary_path = (
         Path(__file__).parent / "../custom_components/hyxi_cloud_dev/binary_sensor.py"
     )

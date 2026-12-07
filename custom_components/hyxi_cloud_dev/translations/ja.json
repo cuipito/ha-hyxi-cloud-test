@@ -140,16 +140,71 @@
           "em_battery_capacity_override": "バッテリー容量を上書き",
           "em_battery_capacity_wh": "バッテリー容量 (Wh)",
           "em_loop_interval": "判定ループ間隔 (秒)",
-          "em_dry_run": "ドライラン モード (API呼び出しなし)"
+          "em_dry_run": "ドライラン モード (API呼び出しなし)",
+          "em_tariff_supplier": "電力会社（変動料金）"
         },
         "data_description": {
           "em_extra_pv_entities": "このデバイスが計測していないソーラーインバーター（SolarEdge など）の電力センサー。エネルギーマネージャーが太陽光でバッテリーを充電するかどうかを判断する際、その出力がこのデバイス自身の PV に加算されます。数秒ごとに更新されるセンサーを使用してください。",
-          "em_big_load_entities": "EV充電器やヒートポンプなど大型負荷の電力センサー。エネルギーマネージャーはこれらにバッテリーを放電しません。いずれかが稼働中で太陽光で賄えない間、バッテリーは家のその他の負荷だけを賄い、高負荷バッテリーアシストもこれらを除外します。数秒ごとに更新されるセンサーを使用してください。"
+          "em_big_load_entities": "EV充電器やヒートポンプなど大型負荷の電力センサー。エネルギーマネージャーはこれらにバッテリーを放電しません。いずれかが稼働中で太陽光で賄えない間、バッテリーは家のその他の負荷だけを賄い、高負荷バッテリーアシストもこれらを除外します。数秒ごとに更新されるセンサーを使用してください。",
+          "em_tariff_supplier": "Energy Manager が変動電気料金を読み取れるように電力会社を選択してください。固定料金の契約では \"No dynamic prices\" のままにします。"
+        }
+      },
+      "em_tariff_source": {
+        "title": "{supplier} の料金ソース",
+        "description": "Energy Manager は {supplier} の料金をどこから読み取りますか？次の統合が料金を公開しています:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "インストール済み統合の料金センサー（推奨）",
+          "em_tariff_enever": "Enever 料金フィード（無料の Enever トークン）",
+          "em_tariff_day_ahead": "EnergyZero の前日市場価格（キー不要）＋自分のコスト",
+          "em_tariff_entsoe": "ENTSO-E の前日市場価格（セキュリティトークン）＋自分のコスト"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "料金センサー",
+        "description": "⚠️ まず統合をインストールして設定し、その後ここで現在の電気料金センサーを選択してください。{supplier} の場合:\n{integrations}\n\nEnergy Manager はセンサーの属性から料金一覧を読み取るか、統合に料金アクションがあればそこから取得します。",
+        "data": {
+          "em_tariff_price_entity": "電気料金センサー"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever 料金フィード",
+        "description": "Enever は {supplier} と他の多くのオランダの電力会社の総額料金を公開しています。enever.nl（Prijzenfeeds）で無料トークンを申請してください。無料トークンは月 250 リクエストまでで、Energy Manager は 1 日に約 3 回使います。",
+        "data": {
+          "em_tariff_api_key": "API トークン"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E 前日価格",
+        "description": "欧州の任意の入札ゾーンの前日価格です。transparency.entsoe.eu に登録し、API アクセスを申請してセキュリティトークンを取得してください。電力会社のコストは次のページで入力します。",
+        "data": {
+          "em_tariff_api_key": "セキュリティトークン",
+          "em_tariff_area": "入札ゾーン（EIC コード）"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "料金とバッテリー取引",
+        "description": "料金 = (ソース価格 + 上乗せ + エネルギー税) × (1 + 付加価値税) です。電力会社の統合や Enever のようにソースが総額料金を提供する場合は 0 のままにします。売電価格は、売電価格センサーを選ばない限り、ソース価格に売電調整を加えた値です。",
+        "data": {
+          "em_tariff_markup": "電力会社の上乗せ",
+          "em_tariff_energy_tax": "エネルギー税",
+          "em_tariff_vat_pct": "付加価値税",
+          "em_tariff_feed_in_adjust": "売電調整",
+          "em_tariff_feed_in_entity": "売電価格センサー（任意）",
+          "em_tariff_efficiency_pct": "バッテリーの往復効率",
+          "em_tariff_wear_cost": "バッテリー劣化コスト",
+          "em_tariff_grid_charge": "安い時間帯の系統からの充電を許可",
+          "em_tariff_export": "バッテリー電力の系統への売電を許可"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "既定ではオフ。オンにすると、損失と劣化を取り戻せる高い時間帯が後に続く場合、料金アドバイスは最も安い時間帯に系統からバッテリーを充電できます。",
+          "em_tariff_export": "既定ではオフ。オンにすると、売電価格がその電力を充電し直すコストを上回るとき、料金アドバイスはバッテリー電力を売電できます。"
         }
       }
     },
     "error": {
-      "no_public_url": "プッシュには、HYXI のクラウドから到達できる公開 HTTPS URL が必要です。Home Assistant Cloud または外部 HTTPS URL を設定するか（設定 → システム → ネットワーク）、https:// で始まるカスタム URL を入力してください。"
+      "no_public_url": "プッシュには、HYXI のクラウドから到達できる公開 HTTPS URL が必要です。Home Assistant Cloud または外部 HTTPS URL を設定するか（設定 → システム → ネットワーク）、https:// で始まるカスタム URL を入力してください。",
+      "price_entity_missing": "そのセンサーは存在しません。まず料金統合をインストールして設定し、そのセンサーを選択してください。",
+      "api_key_required": "トークンを入力してください。"
     }
   },
   "entity": {
@@ -762,6 +817,21 @@
       },
       "em_usable_surplus": {
         "name": "利用可能な余剰電力"
+      },
+      "em_electricity_price": {
+        "name": "電気料金"
+      },
+      "em_feed_in_price": {
+        "name": "売電価格"
+      },
+      "em_price_advice": {
+        "name": "料金アドバイス",
+        "state": {
+          "grid_charge": "系統から充電",
+          "hold": "バッテリーを温存",
+          "self_consume": "バッテリーを使用",
+          "export": "系統へ売電"
+        }
       }
     },
     "number": {

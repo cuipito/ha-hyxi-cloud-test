@@ -140,16 +140,71 @@
           "em_battery_capacity_override": "Oorskryf Batterykapasiteit",
           "em_battery_capacity_wh": "Batterykapasiteit (Wh)",
           "em_loop_interval": "Besluitlus-interval (sekondes)",
-          "em_dry_run": "Toetsmodus (geen API-oproepe)"
+          "em_dry_run": "Toetsmodus (geen API-oproepe)",
+          "em_tariff_supplier": "Energieverskaffer (dinamiese pryse)"
         },
         "data_description": {
           "em_extra_pv_entities": "Drywingsensors van sonomsetters wat hierdie toestel nie meet nie, soos 'n SolarEdge. Hul uitset word by hierdie toestel se eie PV getel wanneer die Energiebestuurder besluit of die battery uit son gelaai moet word. Gebruik sensors wat elke paar sekondes opdateer.",
-          "em_big_load_entities": "Kragsensors van groot verbruikers soos 'n EV-laaier of 'n hittepomp. Die Energiebestuurder ontlaai nie die battery in hulle in nie: terwyl een loop en son dit nie dek nie, dek die battery net die res van die huis, en battery-ondersteuning by hoë las laat hulle uit. Gebruik sensors wat elke paar sekondes opdateer."
+          "em_big_load_entities": "Kragsensors van groot verbruikers soos 'n EV-laaier of 'n hittepomp. Die Energiebestuurder ontlaai nie die battery in hulle in nie: terwyl een loop en son dit nie dek nie, dek die battery net die res van die huis, en battery-ondersteuning by hoë las laat hulle uit. Gebruik sensors wat elke paar sekondes opdateer.",
+          "em_tariff_supplier": "Kies jou verskaffer sodat die Energy Manager jou dinamiese elektrisiteitspryse kan lees. Hou \"No dynamic prices\" vir 'n vaste kontrak."
+        }
+      },
+      "em_tariff_source": {
+        "title": "Prysbron vir {supplier}",
+        "description": "Waar moet die Energy Manager die pryse van {supplier} lees? Hierdie integrasies publiseer dit:\n{integrations}",
+        "menu_options": {
+          "em_tariff_integration": "Pryssensor van 'n geïnstalleerde integrasie (aanbeveel)",
+          "em_tariff_enever": "Enever-prysvoer (gratis Enever-token)",
+          "em_tariff_day_ahead": "Dag-vooruit-markprys van EnergyZero (geen sleutel) plus jou koste",
+          "em_tariff_entsoe": "Dag-vooruit-markprys van ENTSO-E (sekuriteitstoken) plus jou koste"
+        }
+      },
+      "em_tariff_integration": {
+        "title": "Pryssensor",
+        "description": "⚠️ Installeer en stel eers die integrasie op, en kies dan hier sy sensor vir die huidige elektrisiteitsprys. Vir {supplier}:\n{integrations}\n\nDie Energy Manager lees die pryslys uit die sensor se eienskappe, of vra dit by die integrasie as dit 'n prysaksie bied.",
+        "data": {
+          "em_tariff_price_entity": "Elektrisiteitsprys-sensor"
+        }
+      },
+      "em_tariff_enever": {
+        "title": "Enever-prysvoer",
+        "description": "Enever publiseer die alles-in pryse van {supplier} en die meeste ander Nederlandse verskaffers. Vra 'n gratis token aan op enever.nl (Prijzenfeeds). Die gratis token laat 250 versoeke per maand toe; die Energy Manager gebruik omtrent drie per dag.",
+        "data": {
+          "em_tariff_api_key": "API-token"
+        }
+      },
+      "em_tariff_entsoe": {
+        "title": "ENTSO-E dag-vooruit-pryse",
+        "description": "Dag-vooruit-pryse vir enige Europese biedsone. Registreer op transparency.entsoe.eu en vra API-toegang aan vir 'n sekuriteitstoken. Voeg jou verskaffer se koste op die volgende bladsy by.",
+        "data": {
+          "em_tariff_api_key": "Sekuriteitstoken",
+          "em_tariff_area": "Biedsone (EIC-kode)"
+        }
+      },
+      "em_tariff_costs": {
+        "title": "Pryse en batteryhandel",
+        "description": "Jou prys is (bronprys + opslag + energiebelasting) × (1 + BTW). Los hierdie op 0 as die bron reeds alles-in pryse gee, soos verskaffer-integrasies en Enever. Die terugleweringsprys is die bronprys plus die terugleweringsaanpassing, tensy jy 'n terugleweringsprys-sensor kies.",
+        "data": {
+          "em_tariff_markup": "Verskaffer-opslag",
+          "em_tariff_energy_tax": "Energiebelasting",
+          "em_tariff_vat_pct": "BTW",
+          "em_tariff_feed_in_adjust": "Terugleweringsaanpassing",
+          "em_tariff_feed_in_entity": "Terugleweringsprys-sensor (opsioneel)",
+          "em_tariff_efficiency_pct": "Battery se heen-en-terug-doeltreffendheid",
+          "em_tariff_wear_cost": "Battery-slytasiekoste",
+          "em_tariff_grid_charge": "Laai vanaf die netwerk in goedkoop ure toelaat",
+          "em_tariff_export": "Verkoop van batterykrag aan die netwerk toelaat"
+        },
+        "data_description": {
+          "em_tariff_grid_charge": "Verstek af. As dit aan is, kan die prysadvies die battery in die goedkoopste ure vanaf die netwerk laai as duurder ure volg wat die verliese en slytasie terugbetaal.",
+          "em_tariff_export": "Verstek af. As dit aan is, kan die prysadvies batterykrag verkoop wanneer die terugleweringsprys meer is as wat dit kos om daardie energie terug te sit."
         }
       }
     },
     "error": {
-      "no_public_url": "Stoot vereis 'n openbare HTTPS-URL wat HYXI se wolk kan bereik. Stel Home Assistant Cloud of 'n eksterne HTTPS-URL op (Instellings → Stelsel → Netwerk), of voer 'n pasgemaakte URL in wat met https:// begin."
+      "no_public_url": "Stoot vereis 'n openbare HTTPS-URL wat HYXI se wolk kan bereik. Stel Home Assistant Cloud of 'n eksterne HTTPS-URL op (Instellings → Stelsel → Netwerk), of voer 'n pasgemaakte URL in wat met https:// begin.",
+      "price_entity_missing": "Daardie sensor bestaan nie. Installeer en stel eers die prysintegrasie op, en kies dan sy sensor.",
+      "api_key_required": "Voer die token in."
     }
   },
   "entity": {
@@ -762,6 +817,21 @@
       },
       "em_usable_surplus": {
         "name": "Bruikbare surplus"
+      },
+      "em_electricity_price": {
+        "name": "Elektrisiteitsprys"
+      },
+      "em_feed_in_price": {
+        "name": "Terugleweringsprys"
+      },
+      "em_price_advice": {
+        "name": "Prysadvies",
+        "state": {
+          "grid_charge": "Laai vanaf netwerk",
+          "hold": "Hou battery",
+          "self_consume": "Gebruik battery",
+          "export": "Verkoop aan netwerk"
+        }
       }
     },
     "number": {
