@@ -65,6 +65,16 @@
           "modbus_unit": "Dirección esclava"
         }
       },
+      "modbus_simulated": {
+        "title": "Inversor y batería simulados",
+        "description": "Para desarrollo sin hardware: elige un dispositivo HYXI para simular, un inversor híbrido HYX-H o un HALO, con batería, paneles solares y una casa, todo en memoria. Responde a los comandos de batería como un dispositivo real. No se envía nada a ningún dispositivo.",
+        "data": {
+          "sim_model": "Dispositivo a simular",
+          "sim_pv_peak": "Potencia solar pico (W)",
+          "sim_battery_kwh": "Capacidad de la batería (kWh)",
+          "sim_base_load": "Consumo base de la casa (W)"
+        }
+      },
       "reconfigure": {
         "title": "¿Cómo está conectado el bus RS485?",
         "description": "Cambie el tipo de conexión si ha pasado de una pasarela de red a un adaptador USB (o viceversa), o mantenga el actual para continuar.",
@@ -88,6 +98,16 @@
           "modbus_device": "Dispositivo serie",
           "modbus_baudrate": "Velocidad en baudios",
           "modbus_unit": "Dirección esclava"
+        }
+      },
+      "reconfigure_simulated": {
+        "title": "Inversor y batería simulados",
+        "description": "Para desarrollo sin hardware: elige un dispositivo HYXI para simular, un inversor híbrido HYX-H o un HALO, con batería, paneles solares y una casa, todo en memoria. Responde a los comandos de batería como un dispositivo real. No se envía nada a ningún dispositivo.",
+        "data": {
+          "sim_model": "Dispositivo a simular",
+          "sim_pv_peak": "Potencia solar pico (W)",
+          "sim_battery_kwh": "Capacidad de la batería (kWh)",
+          "sim_base_load": "Consumo base de la casa (W)"
         }
       }
     },
@@ -360,7 +380,8 @@
         "state": {
           "tcp_rtu": "Pasarela TCP (RTU en modo transparente)",
           "tcp_socket": "Pasarela TCP (Modbus-TCP nativo)",
-          "serial": "Serie USB"
+          "serial": "Serie USB",
+          "simulated": "Simulado"
         }
       },
       "batcap": {

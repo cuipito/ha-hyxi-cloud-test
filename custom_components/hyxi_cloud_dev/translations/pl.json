@@ -65,6 +65,16 @@
           "modbus_unit": "Adres podrzędny"
         }
       },
+      "modbus_simulated": {
+        "title": "Symulowany falownik i bateria",
+        "description": "Do programowania bez sprzętu: wybierz urządzenie HYXI do symulacji, falownik hybrydowy HYX-H lub HALO, z baterią, panelami słonecznymi i domem, w całości w pamięci. Reaguje na polecenia baterii jak prawdziwe urządzenie. Nic nie jest wysyłane do żadnego urządzenia.",
+        "data": {
+          "sim_model": "Urządzenie do symulacji",
+          "sim_pv_peak": "Szczytowa moc paneli (W)",
+          "sim_battery_kwh": "Pojemność baterii (kWh)",
+          "sim_base_load": "Bazowe zużycie domu (W)"
+        }
+      },
       "reconfigure": {
         "title": "Jak podłączona jest magistrala RS485?",
         "description": "Zmień typ połączenia, jeśli zmieniono bramę sieciową na adapter USB (lub odwrotnie), albo zachowaj obecny, aby kontynuować.",
@@ -88,6 +98,16 @@
           "modbus_device": "Urządzenie szeregowe",
           "modbus_baudrate": "Prędkość transmisji",
           "modbus_unit": "Adres podrzędny"
+        }
+      },
+      "reconfigure_simulated": {
+        "title": "Symulowany falownik i bateria",
+        "description": "Do programowania bez sprzętu: wybierz urządzenie HYXI do symulacji, falownik hybrydowy HYX-H lub HALO, z baterią, panelami słonecznymi i domem, w całości w pamięci. Reaguje na polecenia baterii jak prawdziwe urządzenie. Nic nie jest wysyłane do żadnego urządzenia.",
+        "data": {
+          "sim_model": "Urządzenie do symulacji",
+          "sim_pv_peak": "Szczytowa moc paneli (W)",
+          "sim_battery_kwh": "Pojemność baterii (kWh)",
+          "sim_base_load": "Bazowe zużycie domu (W)"
         }
       }
     },
@@ -360,7 +380,8 @@
         "state": {
           "tcp_rtu": "Brama TCP (przezroczyste RTU)",
           "tcp_socket": "Brama TCP (natywny Modbus-TCP)",
-          "serial": "Szeregowe USB"
+          "serial": "Szeregowe USB",
+          "simulated": "Symulowane"
         }
       },
       "batcap": {

@@ -65,6 +65,16 @@
           "modbus_unit": "从站地址"
         }
       },
+      "modbus_simulated": {
+        "title": "模拟逆变器和电池",
+        "description": "用于无硬件开发：选择要模拟的 HYXI 设备（HYX-H 混合逆变器或 HALO），连同电池、太阳能板和住宅，全部在内存中运行。它会像真实设备一样响应电池指令。不会向任何设备发送内容。",
+        "data": {
+          "sim_model": "要模拟的设备",
+          "sim_pv_peak": "光伏峰值功率 (W)",
+          "sim_battery_kwh": "电池容量 (kWh)",
+          "sim_base_load": "住宅基础负载 (W)"
+        }
+      },
       "reconfigure": {
         "title": "RS485 总线是如何连接的？",
         "description": "如果您在网络网关和 USB 适配器之间进行了切换，请更改连接类型；否则保留当前设置以继续。",
@@ -88,6 +98,16 @@
           "modbus_device": "串行设备",
           "modbus_baudrate": "波特率",
           "modbus_unit": "从站地址"
+        }
+      },
+      "reconfigure_simulated": {
+        "title": "模拟逆变器和电池",
+        "description": "用于无硬件开发：选择要模拟的 HYXI 设备（HYX-H 混合逆变器或 HALO），连同电池、太阳能板和住宅，全部在内存中运行。它会像真实设备一样响应电池指令。不会向任何设备发送内容。",
+        "data": {
+          "sim_model": "要模拟的设备",
+          "sim_pv_peak": "光伏峰值功率 (W)",
+          "sim_battery_kwh": "电池容量 (kWh)",
+          "sim_base_load": "住宅基础负载 (W)"
         }
       }
     },
@@ -360,7 +380,8 @@
         "state": {
           "tcp_rtu": "TCP 网关（RTU 透传）",
           "tcp_socket": "TCP 网关（原生 Modbus-TCP）",
-          "serial": "USB 串行"
+          "serial": "USB 串行",
+          "simulated": "模拟"
         }
       },
       "batcap": {

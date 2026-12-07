@@ -65,6 +65,16 @@
           "modbus_unit": "Adresse esclave"
         }
       },
+      "modbus_simulated": {
+        "title": "Onduleur et batterie simulés",
+        "description": "Pour le développement sans matériel : choisissez un appareil HYXI à simuler, un onduleur hybride HYX-H ou un HALO, avec batterie, panneaux solaires et maison, entièrement en mémoire. Il répond aux commandes de batterie comme un vrai appareil. Rien n'est envoyé à un appareil.",
+        "data": {
+          "sim_model": "Appareil à simuler",
+          "sim_pv_peak": "Puissance solaire de crête (W)",
+          "sim_battery_kwh": "Capacité de la batterie (kWh)",
+          "sim_base_load": "Consommation de base de la maison (W)"
+        }
+      },
       "reconfigure": {
         "title": "Comment le bus RS485 est-il connecté ?",
         "description": "Modifiez le type de connexion si vous êtes passé d'une passerelle réseau à un adaptateur USB (ou l'inverse), ou conservez le type actuel pour continuer.",
@@ -88,6 +98,16 @@
           "modbus_device": "Périphérique série",
           "modbus_baudrate": "Débit en bauds",
           "modbus_unit": "Adresse esclave"
+        }
+      },
+      "reconfigure_simulated": {
+        "title": "Onduleur et batterie simulés",
+        "description": "Pour le développement sans matériel : choisissez un appareil HYXI à simuler, un onduleur hybride HYX-H ou un HALO, avec batterie, panneaux solaires et maison, entièrement en mémoire. Il répond aux commandes de batterie comme un vrai appareil. Rien n'est envoyé à un appareil.",
+        "data": {
+          "sim_model": "Appareil à simuler",
+          "sim_pv_peak": "Puissance solaire de crête (W)",
+          "sim_battery_kwh": "Capacité de la batterie (kWh)",
+          "sim_base_load": "Consommation de base de la maison (W)"
         }
       }
     },
@@ -360,7 +380,8 @@
         "state": {
           "tcp_rtu": "Passerelle TCP (RTU en mode transparent)",
           "tcp_socket": "Passerelle TCP (Modbus-TCP natif)",
-          "serial": "Port série USB"
+          "serial": "Port série USB",
+          "simulated": "Simulé"
         }
       },
       "batcap": {

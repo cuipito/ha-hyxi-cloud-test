@@ -36,6 +36,7 @@ from .const import (
     DOMAIN,
     MANUFACTURER,
     MODBUS_TYPE_SERIAL,
+    MODBUS_TYPE_SIMULATED,
     NULL_VALUES,
     ONLY_WHEN_REPORTED_BY_TYPE,
     cloud_service_device_info,
@@ -2213,10 +2214,12 @@ class HyxiModbusConnectionTypeSensor(
         # Display text lives in the "state" translation for this key, not
         # here -- these are stable machine values an automation can key
         # off, independent of however the shown text is later reworded.
-        self._attr_options = ["tcp_rtu", "tcp_socket", "serial"]
+        self._attr_options = ["tcp_rtu", "tcp_socket", "serial", "simulated"]
         self._attr_unique_id = f"{entry.entry_id}_modbus_connection_type"
         self._attr_device_info = modbus_service_device_info(entry.entry_id)
-        if entry.data.get(CONF_MODBUS_TYPE) == MODBUS_TYPE_SERIAL:
+        if entry.data.get(CONF_MODBUS_TYPE) == MODBUS_TYPE_SIMULATED:
+            self._attr_native_value = "simulated"
+        elif entry.data.get(CONF_MODBUS_TYPE) == MODBUS_TYPE_SERIAL:
             self._attr_native_value = "serial"
         elif entry.data.get(CONF_MODBUS_FRAMER, DEFAULT_MODBUS_FRAMER) == "socket":
             self._attr_native_value = "tcp_socket"

@@ -65,6 +65,16 @@
           "modbus_unit": "Slave adresi"
         }
       },
+      "modbus_simulated": {
+        "title": "Simüle edilmiş invertör ve batarya",
+        "description": "Donanımsız geliştirme için: simüle edilecek bir HYXI cihazı seçin, bir HYX-H hibrit invertör veya bir HALO; batarya, güneş panelleri ve bir ev ile birlikte tamamen bellekte çalışır. Batarya komutlarına gerçek bir cihaz gibi yanıt verir. Hiçbir cihaza bir şey gönderilmez.",
+        "data": {
+          "sim_model": "Simüle edilecek cihaz",
+          "sim_pv_peak": "Güneş tepe gücü (W)",
+          "sim_battery_kwh": "Batarya kapasitesi (kWh)",
+          "sim_base_load": "Evin temel yükü (W)"
+        }
+      },
       "reconfigure": {
         "title": "RS485 hattı nasıl bağlı?",
         "description": "Ağ geçidi ile USB adaptörü arasında geçiş yaptıysanız bağlantı türünü değiştirin, ya da devam etmek için mevcut olanı koruyun.",
@@ -88,6 +98,16 @@
           "modbus_device": "Seri aygıt",
           "modbus_baudrate": "Baud hızı",
           "modbus_unit": "Slave adresi"
+        }
+      },
+      "reconfigure_simulated": {
+        "title": "Simüle edilmiş invertör ve batarya",
+        "description": "Donanımsız geliştirme için: simüle edilecek bir HYXI cihazı seçin, bir HYX-H hibrit invertör veya bir HALO; batarya, güneş panelleri ve bir ev ile birlikte tamamen bellekte çalışır. Batarya komutlarına gerçek bir cihaz gibi yanıt verir. Hiçbir cihaza bir şey gönderilmez.",
+        "data": {
+          "sim_model": "Simüle edilecek cihaz",
+          "sim_pv_peak": "Güneş tepe gücü (W)",
+          "sim_battery_kwh": "Batarya kapasitesi (kWh)",
+          "sim_base_load": "Evin temel yükü (W)"
         }
       }
     },
@@ -360,7 +380,8 @@
         "state": {
           "tcp_rtu": "TCP ağ geçidi (RTU geçişi)",
           "tcp_socket": "TCP ağ geçidi (yerel Modbus-TCP)",
-          "serial": "USB seri"
+          "serial": "USB seri",
+          "simulated": "Simüle"
         }
       },
       "batcap": {

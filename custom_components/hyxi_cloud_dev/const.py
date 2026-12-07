@@ -93,11 +93,24 @@ DEFAULT_TRANSPORT = TRANSPORT_CLOUD
 CONF_MODBUS_TYPE = "modbus_type"
 MODBUS_TYPE_TCP = "tcp"
 MODBUS_TYPE_SERIAL = "serial"
+# A simulated hybrid inverter and battery in memory, for development without
+# hardware: no bus, no probe, and the real hybrid client decoding its
+# registers. Only in the hyxi_cloud_dev copy.
+MODBUS_TYPE_SIMULATED = "simulated"
 CONF_MODBUS_HOST = "modbus_host"
 CONF_MODBUS_PORT = "modbus_port"
 CONF_MODBUS_DEVICE = "modbus_device"
 CONF_MODBUS_BAUDRATE = "modbus_baudrate"
 CONF_MODBUS_UNIT = "modbus_unit"
+
+# The simulated plant's size, stored in entry.data of a simulated entry
+CONF_SIM_MODEL = "sim_model"
+CONF_SIM_PV_PEAK = "sim_pv_peak"
+CONF_SIM_BATTERY_KWH = "sim_battery_kwh"
+CONF_SIM_BASE_LOAD = "sim_base_load"
+DEFAULT_SIM_PV_PEAK = 6000
+DEFAULT_SIM_BATTERY_KWH = 10
+DEFAULT_SIM_BASE_LOAD = 400
 
 DEFAULT_MODBUS_PORT = 502
 DEFAULT_MODBUS_BAUDRATE = 115200
@@ -259,6 +272,12 @@ def entry_transport(entry: Any) -> str:
     missing value means cloud rather than an error.
     """
     return (getattr(entry, "data", None) or {}).get(CONF_TRANSPORT, DEFAULT_TRANSPORT)
+
+
+def is_simulated_entry(entry: Any) -> bool:
+    """Return True when an entry talks to the in-memory simulated device."""
+    data = getattr(entry, "data", None) or {}
+    return data.get(CONF_MODBUS_TYPE) == MODBUS_TYPE_SIMULATED
 
 
 def is_modbus_entry(entry: Any) -> bool:

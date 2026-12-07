@@ -65,6 +65,16 @@
           "modbus_unit": "Slaaf-adres"
         }
       },
+      "modbus_simulated": {
+        "title": "Gesimuleerde omsetter en battery",
+        "description": "Vir ontwikkeling sonder hardeware: kies 'n HYXI-toestel om te simuleer, 'n HYX-H hibriede omsetter of 'n HALO, met 'n battery, sonpanele en 'n huis, alles in die geheue. Dit reageer op batterybevele soos 'n regte toestel. Niks word na enige toestel gestuur nie.",
+        "data": {
+          "sim_model": "Toestel om te simuleer",
+          "sim_pv_peak": "Son-piekdrywing (W)",
+          "sim_battery_kwh": "Batterykapasiteit (kWh)",
+          "sim_base_load": "Huis se basislading (W)"
+        }
+      },
       "reconfigure": {
         "title": "Hoe is die RS485-bus gekoppel?",
         "description": "Verander die verbindingstipe as u tussen 'n netwerk-gateway en 'n USB-adapter gewissel het, of behou die huidige een om voort te gaan.",
@@ -88,6 +98,16 @@
           "modbus_device": "Seriële toestel",
           "modbus_baudrate": "Baudtempo",
           "modbus_unit": "Slaaf-adres"
+        }
+      },
+      "reconfigure_simulated": {
+        "title": "Gesimuleerde omsetter en battery",
+        "description": "Vir ontwikkeling sonder hardeware: kies 'n HYXI-toestel om te simuleer, 'n HYX-H hibriede omsetter of 'n HALO, met 'n battery, sonpanele en 'n huis, alles in die geheue. Dit reageer op batterybevele soos 'n regte toestel. Niks word na enige toestel gestuur nie.",
+        "data": {
+          "sim_model": "Toestel om te simuleer",
+          "sim_pv_peak": "Son-piekdrywing (W)",
+          "sim_battery_kwh": "Batterykapasiteit (kWh)",
+          "sim_base_load": "Huis se basislading (W)"
         }
       }
     },
@@ -360,7 +380,8 @@
         "state": {
           "tcp_rtu": "TCP-gateway (RTU-deurlaat)",
           "tcp_socket": "TCP-gateway (inheemse Modbus-TCP)",
-          "serial": "USB-serieel"
+          "serial": "USB-serieel",
+          "simulated": "Gesimuleer"
         }
       },
       "batcap": {
