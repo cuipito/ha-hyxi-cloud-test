@@ -10,7 +10,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.hyxi_cloud_dev.const import DOMAIN
+from custom_components.hyxi_cloud_dev.const import DOMAIN, device_unique_id
 
 FLOW = "custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow"
 SIZE = {"sim_pv_peak": 5000, "sim_battery_kwh": 8, "sim_base_load": 300}
@@ -67,6 +67,15 @@ async def test_set_up_a_simulated_device_and_its_entities(hass):
         hass, "binary_sensor", f"{entry.entry_id}_connectivity"
     )
     assert connectivity.attributes["connection_target"] == "simulator"
+
+    (device_sn,) = entry.runtime_data.data
+    p1 = _state_by_unique_id(
+        hass, "sensor", device_unique_id(entry, device_sn, "sim_p1_power")
+    )
+    assert p1.attributes["unit_of_measurement"] == "W"
+    assert (
+        float(p1.state) == entry.runtime_data.data[device_sn]["metrics"]["sim_p1_power"]
+    )
 
     coordinator = entry.runtime_data
     (device,) = coordinator.data.values()

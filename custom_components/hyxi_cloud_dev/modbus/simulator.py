@@ -570,6 +570,16 @@ class HaloSimulator(_Simulator):
         }
 
 
+def _simulated_device(device: dict, simulator: _Simulator) -> dict:
+    """Name the simulated model, and add the grid power the way a P1 meter
+    shows it (W, import positive) for the Energy Manager to read."""
+    device["model"] = simulator.model.name
+    grid_kw = device["metrics"].get("gridP")
+    if grid_kw is not None:
+        device["metrics"]["sim_p1_power"] = round(-grid_kw * 1000)
+    return device
+
+
 class _SimulatedHybridClient(HyxiHybridModbusClient):
     """The real HYX-H client, reporting the simulated model's name."""
 
@@ -578,9 +588,7 @@ class _SimulatedHybridClient(HyxiHybridModbusClient):
         self.simulator = simulator
 
     def _build_device(self) -> dict:
-        device = super()._build_device()
-        device["model"] = self.simulator.model.name
-        return device
+        return _simulated_device(super()._build_device(), self.simulator)
 
 
 class _SimulatedHaloClient(HyxiModbusClient):
@@ -591,9 +599,7 @@ class _SimulatedHaloClient(HyxiModbusClient):
         self.simulator = simulator
 
     def _build_device(self) -> dict:
-        device = super()._build_device()
-        device["model"] = self.simulator.model.name
-        return device
+        return _simulated_device(super()._build_device(), self.simulator)
 
 
 def build_simulator(

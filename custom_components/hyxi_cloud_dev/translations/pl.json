@@ -333,6 +333,9 @@
       "home_load": {
         "name": "Obciążenie domu"
       },
+      "sim_p1_power": {
+        "name": "Symulowany licznik P1"
+      },
       "grid_import": {
         "name": "Pobór z sieci"
       },

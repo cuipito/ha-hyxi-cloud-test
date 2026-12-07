@@ -333,6 +333,9 @@
       "home_load": {
         "name": "家庭负载"
       },
+      "sim_p1_power": {
+        "name": "模拟 P1 电表"
+      },
       "grid_import": {
         "name": "电网购电"
       },

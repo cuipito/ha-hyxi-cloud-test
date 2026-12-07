@@ -334,6 +334,9 @@
       "home_load": {
         "name": "Home Load"
       },
+      "sim_p1_power": {
+        "name": "Simulated P1 Meter"
+      },
       "grid_import": {
         "name": "Grid Import"
       },

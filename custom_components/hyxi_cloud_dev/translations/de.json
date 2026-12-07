@@ -333,6 +333,9 @@
       "home_load": {
         "name": "Hausverbrauch"
       },
+      "sim_p1_power": {
+        "name": "Simulierter P1-Zähler"
+      },
       "grid_import": {
         "name": "Netzbezug"
       },

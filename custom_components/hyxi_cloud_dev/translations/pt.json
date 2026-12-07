@@ -333,6 +333,9 @@
       "home_load": {
         "name": "Consumo Residencial"
       },
+      "sim_p1_power": {
+        "name": "Contador P1 simulado"
+      },
       "grid_import": {
         "name": "Importação da Rede"
       },

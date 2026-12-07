@@ -333,6 +333,9 @@
       "home_load": {
         "name": "Domácí zátěž"
       },
+      "sim_p1_power": {
+        "name": "Simulovaný elektroměr P1"
+      },
       "grid_import": {
         "name": "Odběr ze sítě"
       },

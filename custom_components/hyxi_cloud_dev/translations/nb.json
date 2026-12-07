@@ -333,6 +333,9 @@
       "home_load": {
         "name": "Huslast"
       },
+      "sim_p1_power": {
+        "name": "Simulert P1-måler"
+      },
       "grid_import": {
         "name": "Nett-import"
       },

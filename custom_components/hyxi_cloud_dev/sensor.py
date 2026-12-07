@@ -526,6 +526,17 @@ SENSOR_TYPES = [
         icon=_ICON_HOME_LIGHTNING_BOLT,
         suggested_display_precision=0,
     ),
+    # Only the simulated development device reports this: its grid power the
+    # way a P1 meter shows it, import positive, for the Energy Manager's P1
+    # field.
+    SensorEntityDescription(
+        key="sim_p1_power",
+        native_unit_of_measurement="W",
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon=_ICON_TRANSMISSION_TOWER,
+        suggested_display_precision=0,
+    ),
     SensorEntityDescription(
         key="grid_import",
         native_unit_of_measurement="W",

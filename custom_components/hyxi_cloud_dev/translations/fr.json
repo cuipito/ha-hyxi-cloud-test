@@ -333,6 +333,9 @@
       "home_load": {
         "name": "Consommation du foyer"
       },
+      "sim_p1_power": {
+        "name": "Compteur P1 simulé"
+      },
       "grid_import": {
         "name": "Importation réseau"
       },

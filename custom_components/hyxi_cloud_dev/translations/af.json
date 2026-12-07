@@ -333,6 +333,9 @@
       "home_load": {
         "name": "Huisverbruik"
       },
+      "sim_p1_power": {
+        "name": "Gesimuleerde P1-meter"
+      },
       "grid_import": {
         "name": "Net-invoer"
       },

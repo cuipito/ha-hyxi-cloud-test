@@ -333,6 +333,9 @@
       "home_load": {
         "name": "Ev Yükü"
       },
+      "sim_p1_power": {
+        "name": "Simüle P1 sayacı"
+      },
       "grid_import": {
         "name": "Şebekeden Alınan"
       },

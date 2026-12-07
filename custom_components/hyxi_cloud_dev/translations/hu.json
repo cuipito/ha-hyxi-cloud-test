@@ -333,6 +333,9 @@
       "home_load": {
         "name": "Ház terhelése"
       },
+      "sim_p1_power": {
+        "name": "Szimulált P1 mérő"
+      },
       "grid_import": {
         "name": "Hálózati import"
       },

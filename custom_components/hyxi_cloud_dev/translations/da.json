@@ -333,6 +333,9 @@
       "home_load": {
         "name": "Husbelastning"
       },
+      "sim_p1_power": {
+        "name": "Simuleret P1-måler"
+      },
       "grid_import": {
         "name": "Netimport"
       },

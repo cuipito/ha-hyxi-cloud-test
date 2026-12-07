@@ -137,6 +137,8 @@ async def test_hybrid_follows_scheduling_commands():
     metrics = await _metrics(client)
     assert metrics["batP"] == 1500
     assert metrics["currentOperatingMode"] == HybridSimulator.MODE_DISCHARGING
+    # Exporting: the P1 view reads negative.
+    assert metrics["sim_p1_power"] == round(-metrics["gridP"] * 1000) < 0
     # Discharging into a sunny noon exports it all.
     assert metrics["grid_export"] > 0
 
@@ -229,6 +231,8 @@ async def test_halo_reads_like_a_device_and_follows_vpp_dispatch():
     metrics = await _metrics(client)
     assert metrics["batP"] == -1000
     assert metrics["workMode"] == HaloSimulator.WORK_MODE_VPP
+    # The P1 view of the same grid power: import positive, in W.
+    assert metrics["sim_p1_power"] == round(-metrics["gridP"] * 1000)
 
     await client.set_mode_discharge(SERIAL, 800)
     clock.move(minutes=1)

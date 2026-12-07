@@ -333,6 +333,9 @@
       "home_load": {
         "name": "Kodin kuorma"
       },
+      "sim_p1_power": {
+        "name": "Simuloitu P1-mittari"
+      },
       "grid_import": {
         "name": "Verkon osto"
       },

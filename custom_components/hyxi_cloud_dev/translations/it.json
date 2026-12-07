@@ -333,6 +333,9 @@
       "home_load": {
         "name": "Carico domestico"
       },
+      "sim_p1_power": {
+        "name": "Contatore P1 simulato"
+      },
       "grid_import": {
         "name": "Importazione rete"
       },
