@@ -141,12 +141,14 @@
           "em_battery_capacity_wh": "Batterykapasiteit (Wh)",
           "em_loop_interval": "Besluitlus-interval (sekondes)",
           "em_dry_run": "Toetsmodus (geen API-oproepe)",
-          "em_tariff_supplier": "Energieverskaffer (dinamiese pryse)"
+          "em_tariff_supplier": "Energieverskaffer (dinamiese pryse)",
+          "em_ai_enabled": "KI-energiebeplanner (opsioneel)"
         },
         "data_description": {
           "em_extra_pv_entities": "Drywingsensors van sonomsetters wat hierdie toestel nie meet nie, soos 'n SolarEdge. Hul uitset word by hierdie toestel se eie PV getel wanneer die Energiebestuurder besluit of die battery uit son gelaai moet word. Gebruik sensors wat elke paar sekondes opdateer.",
           "em_big_load_entities": "Kragsensors van groot verbruikers soos 'n EV-laaier of 'n hittepomp. Die Energiebestuurder ontlaai nie die battery in hulle in nie: terwyl een loop en son dit nie dek nie, dek die battery net die res van die huis, en battery-ondersteuning by hoë las laat hulle uit. Gebruik sensors wat elke paar sekondes opdateer.",
-          "em_tariff_supplier": "Kies jou verskaffer sodat die Energy Manager jou dinamiese elektrisiteitspryse kan lees. Hou \"No dynamic prices\" vir 'n vaste kontrak."
+          "em_tariff_supplier": "Kies jou verskaffer sodat die Energy Manager jou dinamiese elektrisiteitspryse kan lees. Hou \"No dynamic prices\" vir 'n vaste kontrak.",
+          "em_ai_enabled": "Laat 'n KI-model die battery, hittepomp en groot verbruikers beplan volgens pryse, sonvoorspelling en temperature. Die data gaan na die model wat jy hierna kies."
         }
       },
       "em_tariff_source": {
@@ -199,12 +201,74 @@
           "em_tariff_grid_charge": "Verstek af. As dit aan is, kan die prysadvies die battery in die goedkoopste ure vanaf die netwerk laai as duurder ure volg wat die verliese en slytasie terugbetaal.",
           "em_tariff_export": "Verstek af. As dit aan is, kan die prysadvies batterykrag verkoop wanneer die terugleweringsprys meer is as wat dit kos om daardie energie terug te sit."
         }
+      },
+      "em_ai_backend": {
+        "title": "KI-model",
+        "description": "Hoe bereik die Energy Manager die model? KI-take gebruik die KI-integrasies wat in Home Assistant opgestel is (OpenAI, Google Gemini, Anthropic Claude, Ollama en ander). Gebruik 'n OpenAI-versoenbare eindpunt vir 'n plaaslike llama.cpp-, LM Studio- of vLLM-bediener.",
+        "menu_options": {
+          "em_ai_ai_task": "KI-taak van 'n Home Assistant KI-integrasie (aanbeveel)",
+          "em_ai_openai": "OpenAI-versoenbare eindpunt (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "KI-taak",
+        "description": "Kies die KI-taakentiteit, of laat leeg vir die verstek in Instellings > Stelsel > KI.",
+        "data": {
+          "em_ai_task_entity": "KI-taakentiteit (opsioneel)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI-versoenbare eindpunt",
+        "description": "Die bediener se basis-URL, byvoorbeeld http://192.168.1.10:8080/v1 vir llama.cpp of http://192.168.1.10:11434/v1 vir Ollama.",
+        "data": {
+          "em_ai_url": "Basis-URL",
+          "em_ai_model": "Model",
+          "em_ai_api_key": "API-sleutel (opsioneel)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Beplannerdata",
+        "description": "Hoe gereeld en hoe ver vooruit beplan word, en waarmee die plan rekening hou. Pryse kom van die dinamiese pryse wat vroeër opgestel is.",
+        "data": {
+          "em_ai_interval_min": "Beplan elke",
+          "em_ai_horizon_h": "Beplan vooruit",
+          "em_ai_solar_forecast_entity": "Sonvoorspellingsensor (opsioneel)",
+          "em_ai_weather_entity": "Weervoorspelling (opsioneel)",
+          "em_ai_outdoor_temp_entity": "Buitetemperatuursensor (opsioneel)",
+          "em_ai_load_entities": "Groot verbruikers (opsioneel)",
+          "em_ai_import_limit_w": "Netinvoerlimiet tydens laai (opsioneel)",
+          "em_ai_notes": "Notas vir die KI (opsioneel)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "'n Sensor met 'n uurlikse voorspelling in sy eienskappe, soos Solcast se voorspelling vir vandag.",
+          "em_ai_load_entities": "Sensors of skakelaars van verbruikers soos 'n EV-laaier, droër of oond. Die plan stel voor wanneer hulle moet loop.",
+          "em_ai_import_limit_w": "Netlaai bly onder hierdie invoer, byvoorbeeld jou hoofsekering. Leeg: net die laaikrag beperk dit.",
+          "em_ai_notes": "Enigiets wat die model moet weet, soos: die motor moet teen 07:00 gelaai wees."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Hittepomp",
+        "description": "Slegs as 'n hittepomp die huis verhit; laat die termostaat anders leeg.",
+        "data": {
+          "em_ai_climate_entity": "Hittepomp-termostaat (opsioneel)",
+          "em_ai_indoor_temp_entity": "Binnetemperatuursensor (opsioneel)",
+          "em_ai_heat_pump_power_entity": "Hittepomp-kragsensor (opsioneel)",
+          "em_ai_heat_pump_cop_entity": "Hittepomp-COP-sensor (opsioneel)",
+          "em_ai_heat_pump_rated_w": "Hittepomp se nominale krag (opsioneel)",
+          "em_ai_preheat_offset": "Voorverhittingsmarge",
+          "em_ai_min_temp": "Minimum binnetemperatuur"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "Hoe ver bo die teiken die plan mag voorverhit, en daaronder in eco-ure.",
+          "em_ai_min_temp": "Die huis koel nooit onder dit af nie. Met gemak 10 bly dit by die teiken."
+        }
       }
     },
     "error": {
       "no_public_url": "Stoot vereis 'n openbare HTTPS-URL wat HYXI se wolk kan bereik. Stel Home Assistant Cloud of 'n eksterne HTTPS-URL op (Instellings → Stelsel → Netwerk), of voer 'n pasgemaakte URL in wat met https:// begin.",
       "price_entity_missing": "Daardie sensor bestaan nie. Installeer en stel eers die prysintegrasie op, en kies dan sy sensor.",
-      "api_key_required": "Voer die token in."
+      "api_key_required": "Voer die token in.",
+      "invalid_url": "Voer 'n URL in wat met http:// of https:// begin."
     }
   },
   "entity": {
@@ -832,6 +896,34 @@
           "self_consume": "Gebruik battery",
           "export": "Verkoop aan netwerk"
         }
+      },
+      "em_ai_plan": {
+        "name": "KI-plan",
+        "state": {
+          "waiting": "Wag",
+          "running": "Beplan",
+          "ok": "Plan gereed",
+          "failed": "Misluk",
+          "invalid": "Geweier"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "KI-battery-aksie",
+        "state": {
+          "charge": "Laai",
+          "discharge": "Ontlaai",
+          "hold": "Hou",
+          "self_consume": "Eie verbruik"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "KI-verhittingsaksie",
+        "state": {
+          "off": "Af",
+          "eco": "Eko",
+          "normal": "Normaal",
+          "preheat": "Voorverhit"
+        }
       }
     },
     "number": {
@@ -957,6 +1049,12 @@
       },
       "em_surplus_battery_reserve": {
         "name": "Surplus batteryreserwe"
+      },
+      "em_ai_comfort": {
+        "name": "Gemak teenoor koste"
+      },
+      "em_ai_target_temperature": {
+        "name": "Teiken-binnetemperatuur"
       }
     },
     "switch": {
@@ -989,6 +1087,12 @@
       },
       "dispatch": {
         "name": "Batterybeheer"
+      },
+      "em_ai_follow_plan": {
+        "name": "Volg KI-plan"
+      },
+      "em_ai_steer_heating": {
+        "name": "KI stuur verhitting"
       }
     },
     "button": {
@@ -1048,6 +1152,9 @@
       },
       "refresh_settings": {
         "name": "Verfris Instellings"
+      },
+      "em_ai_replan": {
+        "name": "Beplan nou weer"
       }
     }
   },

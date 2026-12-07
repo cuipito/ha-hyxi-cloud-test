@@ -564,7 +564,14 @@ _SENSITIVE_KEYS = frozenset(
 )
 # Secrets, never shown even masked.
 _CREDENTIAL_KEYS = frozenset(
-    {"token", "access_token", "refresh_token", "password", "em_tariff_api_key"}
+    {
+        "token",
+        "access_token",
+        "refresh_token",
+        "password",
+        "em_tariff_api_key",
+        "em_ai_api_key",
+    }
 )
 # What a credential is shown as.
 CREDENTIAL_MASK = "**REDACTED**"
@@ -857,6 +864,55 @@ EM_TARIFF_OPTION_KEYS = (
     CONF_EM_TARIFF_GRID_CHARGE,
     CONF_EM_TARIFF_EXPORT,
 )
+# AI energy planner (ai_plan.py, ai_planner.py)
+CONF_EM_AI_ENABLED = "em_ai_enabled"
+CONF_EM_AI_BACKEND = "em_ai_backend"
+CONF_EM_AI_TASK_ENTITY = "em_ai_task_entity"
+CONF_EM_AI_URL = "em_ai_url"
+CONF_EM_AI_MODEL = "em_ai_model"
+CONF_EM_AI_API_KEY = "em_ai_api_key"
+CONF_EM_AI_INTERVAL = "em_ai_interval_min"
+CONF_EM_AI_HORIZON = "em_ai_horizon_h"
+CONF_EM_AI_SOLAR_ENTITY = "em_ai_solar_forecast_entity"
+CONF_EM_AI_WEATHER_ENTITY = "em_ai_weather_entity"
+CONF_EM_AI_OUTDOOR_ENTITY = "em_ai_outdoor_temp_entity"
+CONF_EM_AI_CLIMATE_ENTITY = "em_ai_climate_entity"
+CONF_EM_AI_INDOOR_ENTITY = "em_ai_indoor_temp_entity"
+CONF_EM_AI_HP_POWER_ENTITY = "em_ai_heat_pump_power_entity"
+CONF_EM_AI_HP_COP_ENTITY = "em_ai_heat_pump_cop_entity"
+CONF_EM_AI_HP_RATED_W = "em_ai_heat_pump_rated_w"
+CONF_EM_AI_PREHEAT_OFFSET = "em_ai_preheat_offset"
+CONF_EM_AI_MIN_TEMP = "em_ai_min_temp"
+CONF_EM_AI_LOAD_ENTITIES = "em_ai_load_entities"
+CONF_EM_AI_IMPORT_LIMIT = "em_ai_import_limit_w"
+CONF_EM_AI_NOTES = "em_ai_notes"
+EM_AI_DEFAULT_INTERVAL = 60
+EM_AI_DEFAULT_HORIZON = 24
+EM_AI_DEFAULT_PREHEAT_OFFSET = 1.5
+EM_AI_DEFAULT_MIN_TEMP = 16.0
+EM_AI_OPTION_KEYS = (
+    CONF_EM_AI_ENABLED,
+    CONF_EM_AI_BACKEND,
+    CONF_EM_AI_TASK_ENTITY,
+    CONF_EM_AI_URL,
+    CONF_EM_AI_MODEL,
+    CONF_EM_AI_API_KEY,
+    CONF_EM_AI_INTERVAL,
+    CONF_EM_AI_HORIZON,
+    CONF_EM_AI_SOLAR_ENTITY,
+    CONF_EM_AI_WEATHER_ENTITY,
+    CONF_EM_AI_OUTDOOR_ENTITY,
+    CONF_EM_AI_CLIMATE_ENTITY,
+    CONF_EM_AI_INDOOR_ENTITY,
+    CONF_EM_AI_HP_POWER_ENTITY,
+    CONF_EM_AI_HP_COP_ENTITY,
+    CONF_EM_AI_HP_RATED_W,
+    CONF_EM_AI_PREHEAT_OFFSET,
+    CONF_EM_AI_MIN_TEMP,
+    CONF_EM_AI_LOAD_ENTITIES,
+    CONF_EM_AI_IMPORT_LIMIT,
+    CONF_EM_AI_NOTES,
+)
 # Read only by the 2.2 migration, which removes it from entries' options.
 CONF_EM_FORECAST_POWER_ENTITY = "em_forecast_power_entity"
 # Every Energy Manager option, dropped together when it's turned off.
@@ -872,6 +928,7 @@ EM_OPTION_KEYS = (
     CONF_EM_LOOP_INTERVAL,
     CONF_EM_DRY_RUN,
     *EM_TARIFF_OPTION_KEYS,
+    *EM_AI_OPTION_KEYS,
 )
 
 # EM parameter defaults (match pyscript values)
@@ -896,6 +953,8 @@ EM_DEFAULTS: dict[str, int | float] = {
     "surplus_on_delay": 300,
     "surplus_off_delay": 300,
     "surplus_battery_reserve": 0,
+    "ai_comfort": 5,
+    "ai_target_temperature": 20.5,
 }
 EM_LOOP_INTERVAL = 15  # seconds
 

@@ -75,6 +75,17 @@ def get_translation_keys():
         r'super\(\).__init__\(coordinator, sn, "([a-z_]+)"', tariff_content
     ):
         keys["sensor"].add(f"em_{k}")
+    # The AI planner's sensors pass theirs to AIPlannerEntity.
+    ai_content = (
+        Path(__file__).parent / "../custom_components/hyxi_cloud_dev/ai_entities.py"
+    ).read_text(encoding="utf-8")
+    for block in re.findall(
+        r"class \w+\(AIPlannerEntity, SensorEntity\):.*?(?=\nclass |\Z)",
+        ai_content,
+        re.DOTALL,
+    ):
+        for k in re.findall(r'super\(\).__init__\(coordinator, sn, "([a-z_]+)"', block):
+            keys["sensor"].add(f"em_{k}")
 
     binary_path = (
         Path(__file__).parent / "../custom_components/hyxi_cloud_dev/binary_sensor.py"

@@ -141,12 +141,14 @@
           "em_battery_capacity_wh": "Akun kapasiteetti (Wh)",
           "em_loop_interval": "Päätössilmukan aikaväli (sekuntia)",
           "em_dry_run": "Testitila (ei API-kutsuja)",
-          "em_tariff_supplier": "Sähkönmyyjä (dynaamiset hinnat)"
+          "em_tariff_supplier": "Sähkönmyyjä (dynaamiset hinnat)",
+          "em_ai_enabled": "Tekoälyenergiasuunnittelija (valinnainen)"
         },
         "data_description": {
           "em_extra_pv_entities": "Niiden aurinkoinvertterien tehoanturit, joita tämä laite ei mittaa, kuten SolarEdge. Niiden tuotto lisätään tämän laitteen omaan aurinkotuotantoon, kun Energianhallinta päättää, ladataanko akkua aurinkosähköllä. Käytä antureita, jotka päivittyvät muutaman sekunnin välein.",
           "em_big_load_entities": "Suurten kuormien, kuten sähköauton laturin tai lämpöpumpun, tehoanturit. Energianhallinta ei pura akkua niihin: kun jokin niistä on käynnissä eikä aurinko kata sitä, akku kattaa vain muun talon kulutuksen, ja suuren kuorman akkutuki jättää ne huomiotta. Käytä antureita, jotka päivittyvät muutaman sekunnin välein.",
-          "em_tariff_supplier": "Valitse sähkönmyyjäsi, jotta Energy Manager voi lukea dynaamiset sähkönhintasi. Pidä \"No dynamic prices\" kiinteähintaisessa sopimuksessa."
+          "em_tariff_supplier": "Valitse sähkönmyyjäsi, jotta Energy Manager voi lukea dynaamiset sähkönhintasi. Pidä \"No dynamic prices\" kiinteähintaisessa sopimuksessa.",
+          "em_ai_enabled": "Tekoälymalli suunnittelee akun, lämpöpumpun ja suuret kuormat hintojen, aurinkoennusteen ja lämpötilojen perusteella. Tiedot lähetetään seuraavaksi valitsemallesi mallille."
         }
       },
       "em_tariff_source": {
@@ -199,12 +201,74 @@
           "em_tariff_grid_charge": "Oletuksena pois. Kun päällä, hintasuositus voi ladata akkua verkosta halvimpina tunteina, jos niitä seuraa kalliimpia tunteja, jotka maksavat häviöt ja kulumisen takaisin.",
           "em_tariff_export": "Oletuksena pois. Kun päällä, hintasuositus voi myydä akun energiaa, kun syöttöhinta ylittää energian takaisinlatauksen kustannuksen."
         }
+      },
+      "em_ai_backend": {
+        "title": "Tekoälymalli",
+        "description": "Miten Energy Manager tavoittaa mallin? Tekoälytehtävät käyttävät Home Assistantiin määritettyjä tekoälyintegraatioita (OpenAI, Google Gemini, Anthropic Claude, Ollama ym.). Käytä OpenAI-yhteensopivaa päätepistettä paikalliselle llama.cpp-, LM Studio- tai vLLM-palvelimelle.",
+        "menu_options": {
+          "em_ai_ai_task": "Home Assistantin tekoälyintegraation tekoälytehtävä (suositeltu)",
+          "em_ai_openai": "OpenAI-yhteensopiva päätepiste (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "Tekoälytehtävä",
+        "description": "Valitse tekoälytehtäväentiteetti tai jätä tyhjäksi käyttääksesi oletusta kohdasta Asetukset > Järjestelmä > Tekoäly.",
+        "data": {
+          "em_ai_task_entity": "Tekoälytehtäväentiteetti (valinnainen)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI-yhteensopiva päätepiste",
+        "description": "Palvelimen perus-URL, esimerkiksi http://192.168.1.10:8080/v1 llama.cpp:lle tai http://192.168.1.10:11434/v1 Ollamalle.",
+        "data": {
+          "em_ai_url": "Perus-URL",
+          "em_ai_model": "Malli",
+          "em_ai_api_key": "API-avain (valinnainen)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Suunnittelijan tiedot",
+        "description": "Kuinka usein ja kuinka pitkälle eteenpäin suunnitellaan, ja mitä suunnitelma huomioi. Hinnat tulevat aiemmin määritetyistä dynaamisista hinnoista.",
+        "data": {
+          "em_ai_interval_min": "Suunnittele joka",
+          "em_ai_horizon_h": "Suunnittele eteenpäin",
+          "em_ai_solar_forecast_entity": "Aurinkoennusteanturi (valinnainen)",
+          "em_ai_weather_entity": "Sääennuste (valinnainen)",
+          "em_ai_outdoor_temp_entity": "Ulkolämpötila-anturi (valinnainen)",
+          "em_ai_load_entities": "Suuret kuormat (valinnainen)",
+          "em_ai_import_limit_w": "Verkosta oton raja latauksen aikana (valinnainen)",
+          "em_ai_notes": "Huomiot tekoälylle (valinnainen)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "Anturi, jonka attribuuteissa on tuntiennuste, kuten Solcastin tämän päivän ennuste.",
+          "em_ai_load_entities": "Kuormien anturit tai kytkimet, kuten sähköauton laturi, kuivausrumpu tai uuni. Suunnitelma ehdottaa, milloin niitä käytetään.",
+          "em_ai_import_limit_w": "Verkkolataus pysyy tämän oton alla, esimerkiksi pääsulakkeen. Tyhjä: vain latausteho rajoittaa.",
+          "em_ai_notes": "Kaikki, mitä mallin pitää tietää, esimerkiksi: auton on oltava ladattu klo 07:00."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Lämpöpumppu",
+        "description": "Vain jos lämpöpumppu lämmittää talon; muuten jätä termostaatti tyhjäksi.",
+        "data": {
+          "em_ai_climate_entity": "Lämpöpumpun termostaatti (valinnainen)",
+          "em_ai_indoor_temp_entity": "Sisälämpötila-anturi (valinnainen)",
+          "em_ai_heat_pump_power_entity": "Lämpöpumpun tehoanturi (valinnainen)",
+          "em_ai_heat_pump_cop_entity": "Lämpöpumpun COP-anturi (valinnainen)",
+          "em_ai_heat_pump_rated_w": "Lämpöpumpun nimellisteho (valinnainen)",
+          "em_ai_preheat_offset": "Esilämmitysmarginaali",
+          "em_ai_min_temp": "Sisälämpötilan minimi"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "Kuinka paljon tavoitteen yli suunnitelma saa esilämmittää ja alittaa sen eco-tunteina.",
+          "em_ai_min_temp": "Talo ei koskaan jäähdy tämän alle. Mukavuudella 10 se pysyy tavoitteessa."
+        }
       }
     },
     "error": {
       "no_public_url": "Push vaatii julkisen HTTPS-osoitteen, johon HYXI:n pilvi pääsee. Ota käyttöön Home Assistant Cloud tai ulkoinen HTTPS-osoite (Asetukset → Järjestelmä → Verkko), tai anna mukautettu osoite, joka alkaa https://.",
       "price_entity_missing": "Tätä anturia ei ole. Asenna ja määritä hintaintegraatio ensin ja valitse sitten sen anturi.",
-      "api_key_required": "Anna tunniste."
+      "api_key_required": "Anna tunniste.",
+      "invalid_url": "Anna URL, joka alkaa http:// tai https://."
     }
   },
   "entity": {
@@ -832,6 +896,34 @@
           "self_consume": "Käytä akkua",
           "export": "Myy verkkoon"
         }
+      },
+      "em_ai_plan": {
+        "name": "Tekoälysuunnitelma",
+        "state": {
+          "waiting": "Odottaa",
+          "running": "Suunnittelee",
+          "ok": "Suunnitelma valmis",
+          "failed": "Epäonnistui",
+          "invalid": "Hylätty"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "Tekoälyn akkutoiminto",
+        "state": {
+          "charge": "Lataa",
+          "discharge": "Pura",
+          "hold": "Pidä",
+          "self_consume": "Omakäyttö"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "Tekoälyn lämmitystoiminto",
+        "state": {
+          "off": "Pois",
+          "eco": "Eco",
+          "normal": "Normaali",
+          "preheat": "Esilämmitys"
+        }
       }
     },
     "number": {
@@ -957,6 +1049,12 @@
       },
       "em_surplus_battery_reserve": {
         "name": "Ylijäämän akkuvaraus"
+      },
+      "em_ai_comfort": {
+        "name": "Mukavuus vs. kustannus"
+      },
+      "em_ai_target_temperature": {
+        "name": "Tavoitesisälämpötila"
       }
     },
     "switch": {
@@ -989,6 +1087,12 @@
       },
       "dispatch": {
         "name": "Akun ohjaus"
+      },
+      "em_ai_follow_plan": {
+        "name": "Seuraa tekoälysuunnitelmaa"
+      },
+      "em_ai_steer_heating": {
+        "name": "Tekoäly ohjaa lämmitystä"
       }
     },
     "button": {
@@ -1048,6 +1152,9 @@
       },
       "refresh_settings": {
         "name": "Päivitä asetukset"
+      },
+      "em_ai_replan": {
+        "name": "Suunnittele uudelleen nyt"
       }
     }
   },

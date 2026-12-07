@@ -141,12 +141,14 @@
           "em_battery_capacity_wh": "Batarya Kapasitesi (Wh)",
           "em_loop_interval": "Karar Döngüsü Aralığı (saniye)",
           "em_dry_run": "Deneme Modu (API çağrısı yok)",
-          "em_tariff_supplier": "Enerji tedarikçisi (dinamik fiyatlar)"
+          "em_tariff_supplier": "Enerji tedarikçisi (dinamik fiyatlar)",
+          "em_ai_enabled": "Yapay zekâ enerji planlayıcı (isteğe bağlı)"
         },
         "data_description": {
           "em_extra_pv_entities": "Bu cihazın ölçmediği güneş invertörlerinin (ör. SolarEdge) güç sensörleri. Enerji Yöneticisi bataryanın güneşten şarj edilip edilmeyeceğine karar verirken bunların üretimi bu cihazın kendi PV'sine eklenir. Birkaç saniyede bir güncellenen sensörler kullanın.",
           "em_big_load_entities": "EV şarj cihazı veya ısı pompası gibi büyük yüklerin güç sensörleri. Enerji Yöneticisi aküyü bunlara boşaltmaz: biri çalışırken ve güneş onu karşılamadığında akü yalnızca evin geri kalanını karşılar ve yüksek yük akü desteği bunları hesaba katmaz. Birkaç saniyede bir güncellenen sensörler kullanın.",
-          "em_tariff_supplier": "Energy Manager'ın dinamik elektrik fiyatlarınızı okuyabilmesi için tedarikçinizi seçin. Sabit fiyatlı sözleşmede \"No dynamic prices\" seçeneğini koruyun."
+          "em_tariff_supplier": "Energy Manager'ın dinamik elektrik fiyatlarınızı okuyabilmesi için tedarikçinizi seçin. Sabit fiyatlı sözleşmede \"No dynamic prices\" seçeneğini koruyun.",
+          "em_ai_enabled": "Bir yapay zekâ modeli bataryayı, ısı pompasını ve büyük yükleri fiyatlara, güneş tahminine ve sıcaklıklara göre planlar. Veriler bir sonraki adımda seçtiğiniz modele gönderilir."
         }
       },
       "em_tariff_source": {
@@ -199,12 +201,74 @@
           "em_tariff_grid_charge": "Varsayılan olarak kapalı. Açıkken fiyat önerisi, kayıpları ve aşınmayı geri kazandıracak daha pahalı saatler takip ediyorsa bataryayı en ucuz saatlerde şebekeden şarj edebilir.",
           "em_tariff_export": "Varsayılan olarak kapalı. Açıkken fiyat önerisi, şebekeye verme fiyatı o enerjiyi geri yüklemenin maliyetini aştığında batarya enerjisini satabilir."
         }
+      },
+      "em_ai_backend": {
+        "title": "Yapay zekâ modeli",
+        "description": "Energy Manager modele nasıl ulaşsın? Yapay zekâ görevleri Home Assistant'ta kurulu yapay zekâ entegrasyonlarını (OpenAI, Google Gemini, Anthropic Claude, Ollama ve diğerleri) kullanır. Yerel bir llama.cpp, LM Studio veya vLLM sunucusu için OpenAI uyumlu bir uç nokta kullanın.",
+        "menu_options": {
+          "em_ai_ai_task": "Home Assistant yapay zekâ entegrasyonunun yapay zekâ görevi (önerilen)",
+          "em_ai_openai": "OpenAI uyumlu uç nokta (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "Yapay zekâ görevi",
+        "description": "Yapay zekâ görevi varlığını seçin veya Ayarlar > Sistem > Yapay Zekâ altındaki varsayılan için boş bırakın.",
+        "data": {
+          "em_ai_task_entity": "Yapay zekâ görevi varlığı (isteğe bağlı)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI uyumlu uç nokta",
+        "description": "Sunucunun temel URL'si, örneğin llama.cpp için http://192.168.1.10:8080/v1 veya Ollama için http://192.168.1.10:11434/v1.",
+        "data": {
+          "em_ai_url": "Temel URL",
+          "em_ai_model": "Model",
+          "em_ai_api_key": "API anahtarı (isteğe bağlı)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Planlayıcı verileri",
+        "description": "Ne sıklıkla ve ne kadar ileriye plan yapılacağı ve planın neyi dikkate aldığı. Fiyatlar daha önce kurulan dinamik fiyatlardan gelir.",
+        "data": {
+          "em_ai_interval_min": "Planlama aralığı",
+          "em_ai_horizon_h": "İleriye planlama",
+          "em_ai_solar_forecast_entity": "Güneş tahmini sensörü (isteğe bağlı)",
+          "em_ai_weather_entity": "Hava tahmini (isteğe bağlı)",
+          "em_ai_outdoor_temp_entity": "Dış sıcaklık sensörü (isteğe bağlı)",
+          "em_ai_load_entities": "Büyük yükler (isteğe bağlı)",
+          "em_ai_import_limit_w": "Şarj sırasında şebeke çekiş sınırı (isteğe bağlı)",
+          "em_ai_notes": "Yapay zekâ için notlar (isteğe bağlı)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "Öznitelikleri arasında saatlik tahmin bulunan bir sensör, örneğin Solcast'in bugünkü tahmini.",
+          "em_ai_load_entities": "Elektrikli araç şarj cihazı, kurutma makinesi veya fırın gibi yüklerin sensörleri ya da anahtarları. Plan ne zaman çalışacaklarını önerir.",
+          "em_ai_import_limit_w": "Şebekeden şarj bu çekişin altında kalır, örneğin ana sigortanız. Boş: yalnızca şarj gücü sınırlar.",
+          "em_ai_notes": "Modelin bilmesi gereken her şey, örneğin: araç 07:00'ye kadar şarj olmalı."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Isı pompası",
+        "description": "Yalnızca evi bir ısı pompası ısıtıyorsa; aksi halde termostatı boş bırakın.",
+        "data": {
+          "em_ai_climate_entity": "Isı pompası termostatı (isteğe bağlı)",
+          "em_ai_indoor_temp_entity": "İç sıcaklık sensörü (isteğe bağlı)",
+          "em_ai_heat_pump_power_entity": "Isı pompası güç sensörü (isteğe bağlı)",
+          "em_ai_heat_pump_cop_entity": "Isı pompası COP sensörü (isteğe bağlı)",
+          "em_ai_heat_pump_rated_w": "Isı pompası nominal gücü (isteğe bağlı)",
+          "em_ai_preheat_offset": "Ön ısıtma payı",
+          "em_ai_min_temp": "En düşük iç sıcaklık"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "Planın hedefin ne kadar üstüne ön ısıtma yapabileceği ve eko saatlerde ne kadar altına inebileceği.",
+          "em_ai_min_temp": "Ev asla bunun altına soğumaz. Konfor 10'da hedefte kalır."
+        }
       }
     },
     "error": {
       "no_public_url": "Push için HYXI bulutunun erişebileceği herkese açık bir HTTPS URL'si gerekir. Home Assistant Cloud'u veya harici bir HTTPS URL'sini ayarlayın (Ayarlar → Sistem → Ağ) ya da https:// ile başlayan özel bir URL girin.",
       "price_entity_missing": "Bu sensör yok. Önce fiyat entegrasyonunu kurup yapılandırın, ardından sensörünü seçin.",
-      "api_key_required": "Jetonu girin."
+      "api_key_required": "Jetonu girin.",
+      "invalid_url": "http:// veya https:// ile başlayan bir URL girin."
     }
   },
   "entity": {
@@ -832,6 +896,34 @@
           "self_consume": "Bataryayı kullan",
           "export": "Şebekeye sat"
         }
+      },
+      "em_ai_plan": {
+        "name": "Yapay zekâ planı",
+        "state": {
+          "waiting": "Bekliyor",
+          "running": "Planlıyor",
+          "ok": "Plan hazır",
+          "failed": "Başarısız",
+          "invalid": "Reddedildi"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "Yapay zekâ batarya eylemi",
+        "state": {
+          "charge": "Şarj et",
+          "discharge": "Deşarj et",
+          "hold": "Tut",
+          "self_consume": "Öz tüketim"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "Yapay zekâ ısıtma eylemi",
+        "state": {
+          "off": "Kapalı",
+          "eco": "Eko",
+          "normal": "Normal",
+          "preheat": "Ön ısıtma"
+        }
       }
     },
     "number": {
@@ -957,6 +1049,12 @@
       },
       "em_surplus_battery_reserve": {
         "name": "Fazla güç batarya rezervi"
+      },
+      "em_ai_comfort": {
+        "name": "Konfor ve maliyet"
+      },
+      "em_ai_target_temperature": {
+        "name": "Hedef iç sıcaklık"
       }
     },
     "switch": {
@@ -989,6 +1087,12 @@
       },
       "dispatch": {
         "name": "Batarya sevk kontrolü"
+      },
+      "em_ai_follow_plan": {
+        "name": "Yapay zekâ planını izle"
+      },
+      "em_ai_steer_heating": {
+        "name": "Isıtmayı yapay zekâ yönetir"
       }
     },
     "button": {
@@ -1048,6 +1152,9 @@
       },
       "refresh_settings": {
         "name": "Ayarları Yenile"
+      },
+      "em_ai_replan": {
+        "name": "Şimdi yeniden planla"
       }
     }
   },

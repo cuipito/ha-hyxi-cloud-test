@@ -141,12 +141,14 @@
           "em_battery_capacity_wh": "Capacité de la batterie (Wh)",
           "em_loop_interval": "Intervalle de la boucle de décision (secondes)",
           "em_dry_run": "Mode simulation (aucun appel API)",
-          "em_tariff_supplier": "Fournisseur d'énergie (prix dynamiques)"
+          "em_tariff_supplier": "Fournisseur d'énergie (prix dynamiques)",
+          "em_ai_enabled": "Planificateur d'énergie IA (facultatif)"
         },
         "data_description": {
           "em_extra_pv_entities": "Capteurs de puissance d'onduleurs solaires que cet appareil ne mesure pas, comme un SolarEdge. Leur production s'ajoute au PV propre de cet appareil lorsque le Gestionnaire d'énergie décide de charger la batterie avec le solaire. Utilisez des capteurs mis à jour toutes les quelques secondes.",
           "em_big_load_entities": "Capteurs de puissance des grosses charges comme une borne de recharge ou une pompe à chaleur. Le gestionnaire d'énergie ne décharge pas la batterie dans ces charges : tant que l'une fonctionne et que le solaire ne la couvre pas, la batterie ne couvre que le reste de la maison, et l'assistance batterie en charge élevée les exclut. Utilisez des capteurs mis à jour toutes les quelques secondes.",
-          "em_tariff_supplier": "Choisissez votre fournisseur pour que l'Energy Manager lise vos prix d'électricité dynamiques. Gardez \"No dynamic prices\" pour un contrat à prix fixe."
+          "em_tariff_supplier": "Choisissez votre fournisseur pour que l'Energy Manager lise vos prix d'électricité dynamiques. Gardez \"No dynamic prices\" pour un contrat à prix fixe.",
+          "em_ai_enabled": "Un modèle d'IA planifie la batterie, la pompe à chaleur et les gros consommateurs selon les prix, la prévision solaire et les températures. Les données vont au modèle choisi ensuite."
         }
       },
       "em_tariff_source": {
@@ -199,12 +201,74 @@
           "em_tariff_grid_charge": "Désactivé par défaut. Activé, le conseil de prix peut charger la batterie depuis le réseau aux heures les moins chères si des heures plus chères suivent et compensent les pertes et l'usure.",
           "em_tariff_export": "Désactivé par défaut. Activé, le conseil de prix peut vendre l'énergie de la batterie quand le prix d'injection dépasse le coût de sa recharge."
         }
+      },
+      "em_ai_backend": {
+        "title": "Modèle d'IA",
+        "description": "Comment l'Energy Manager joint-il le modèle ? Les tâches IA utilisent les intégrations IA configurées dans Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama et autres). Utilisez un point d'accès compatible OpenAI pour un serveur local llama.cpp, LM Studio ou vLLM.",
+        "menu_options": {
+          "em_ai_ai_task": "Tâche IA d'une intégration IA de Home Assistant (recommandé)",
+          "em_ai_openai": "Point d'accès compatible OpenAI (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "Tâche IA",
+        "description": "Choisissez l'entité de tâche IA, ou laissez vide pour celle par défaut dans Paramètres > Système > IA.",
+        "data": {
+          "em_ai_task_entity": "Entité de tâche IA (facultatif)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "Point d'accès compatible OpenAI",
+        "description": "L'URL de base du serveur, par exemple http://192.168.1.10:8080/v1 pour llama.cpp ou http://192.168.1.10:11434/v1 pour Ollama.",
+        "data": {
+          "em_ai_url": "URL de base",
+          "em_ai_model": "Modèle",
+          "em_ai_api_key": "Clé API (facultatif)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Données du planificateur",
+        "description": "La fréquence et l'horizon du plan, et ce qu'il prend en compte. Les prix viennent des prix dynamiques configurés auparavant.",
+        "data": {
+          "em_ai_interval_min": "Planifier toutes les",
+          "em_ai_horizon_h": "Planifier sur",
+          "em_ai_solar_forecast_entity": "Capteur de prévision solaire (facultatif)",
+          "em_ai_weather_entity": "Prévision météo (facultatif)",
+          "em_ai_outdoor_temp_entity": "Capteur de température extérieure (facultatif)",
+          "em_ai_load_entities": "Gros consommateurs (facultatif)",
+          "em_ai_import_limit_w": "Limite de soutirage pendant la charge (facultatif)",
+          "em_ai_notes": "Notes pour l'IA (facultatif)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "Un capteur avec une prévision horaire dans ses attributs, comme la prévision du jour de Solcast.",
+          "em_ai_load_entities": "Capteurs ou interrupteurs de consommateurs comme une borne de recharge, un sèche-linge ou un four. Le plan propose quand les lancer.",
+          "em_ai_import_limit_w": "La charge depuis le réseau reste sous ce soutirage, par exemple votre disjoncteur principal. Vide : seule la puissance de charge limite.",
+          "em_ai_notes": "Tout ce que le modèle doit savoir, par exemple : la voiture doit être chargée à 07:00."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Pompe à chaleur",
+        "description": "Seulement si une pompe à chaleur chauffe la maison ; sinon laissez le thermostat vide.",
+        "data": {
+          "em_ai_climate_entity": "Thermostat de la pompe à chaleur (facultatif)",
+          "em_ai_indoor_temp_entity": "Capteur de température intérieure (facultatif)",
+          "em_ai_heat_pump_power_entity": "Capteur de puissance de la pompe à chaleur (facultatif)",
+          "em_ai_heat_pump_cop_entity": "Capteur de COP de la pompe à chaleur (facultatif)",
+          "em_ai_heat_pump_rated_w": "Puissance nominale de la pompe à chaleur (facultatif)",
+          "em_ai_preheat_offset": "Marge de préchauffage",
+          "em_ai_min_temp": "Température intérieure minimale"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "De combien le plan peut préchauffer au-dessus de la consigne, et rester en dessous en heures éco.",
+          "em_ai_min_temp": "La maison ne descend jamais sous cette valeur. Avec un confort de 10 elle reste à la consigne."
+        }
       }
     },
     "error": {
       "no_public_url": "Le push nécessite une URL HTTPS publique accessible par le cloud HYXI. Configurez Home Assistant Cloud ou une URL HTTPS externe (Paramètres → Système → Réseau), ou saisissez une URL personnalisée commençant par https://.",
       "price_entity_missing": "Ce capteur n'existe pas. Installez et configurez d'abord l'intégration de prix, puis choisissez son capteur.",
-      "api_key_required": "Saisissez le jeton."
+      "api_key_required": "Saisissez le jeton.",
+      "invalid_url": "Saisissez une URL commençant par http:// ou https://."
     }
   },
   "entity": {
@@ -832,6 +896,34 @@
           "self_consume": "Utiliser la batterie",
           "export": "Vendre au réseau"
         }
+      },
+      "em_ai_plan": {
+        "name": "Plan IA",
+        "state": {
+          "waiting": "En attente",
+          "running": "Planification",
+          "ok": "Plan prêt",
+          "failed": "Échec",
+          "invalid": "Refusé"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "Action batterie IA",
+        "state": {
+          "charge": "Charger",
+          "discharge": "Décharger",
+          "hold": "Conserver",
+          "self_consume": "Autoconsommation"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "Action chauffage IA",
+        "state": {
+          "off": "Arrêt",
+          "eco": "Éco",
+          "normal": "Normal",
+          "preheat": "Préchauffage"
+        }
       }
     },
     "number": {
@@ -957,6 +1049,12 @@
       },
       "em_surplus_battery_reserve": {
         "name": "Réserve batterie du surplus"
+      },
+      "em_ai_comfort": {
+        "name": "Confort ou coût"
+      },
+      "em_ai_target_temperature": {
+        "name": "Température intérieure cible"
       }
     },
     "switch": {
@@ -989,6 +1087,12 @@
       },
       "dispatch": {
         "name": "Pilotage de la batterie"
+      },
+      "em_ai_follow_plan": {
+        "name": "Suivre le plan IA"
+      },
+      "em_ai_steer_heating": {
+        "name": "L'IA pilote le chauffage"
       }
     },
     "button": {
@@ -1048,6 +1152,9 @@
       },
       "refresh_settings": {
         "name": "Actualiser les paramètres"
+      },
+      "em_ai_replan": {
+        "name": "Replanifier maintenant"
       }
     }
   },

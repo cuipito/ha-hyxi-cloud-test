@@ -141,12 +141,14 @@
           "em_battery_capacity_wh": "Kapacita baterie (Wh)",
           "em_loop_interval": "Interval rozhodovací smyčky (sekundy)",
           "em_dry_run": "Zkušební režim (bez volání API)",
-          "em_tariff_supplier": "Dodavatel energie (dynamické ceny)"
+          "em_tariff_supplier": "Dodavatel energie (dynamické ceny)",
+          "em_ai_enabled": "AI plánovač energie (volitelné)"
         },
         "data_description": {
           "em_extra_pv_entities": "Senzory výkonu solárních střídačů, které toto zařízení neměří, například SolarEdge. Jejich výkon se přičte k vlastní FV výrobě tohoto zařízení, když Energetický manažer rozhoduje, zda nabíjet baterii ze slunce. Použijte senzory, které se aktualizují každých několik sekund.",
           "em_big_load_entities": "Senzory výkonu velkých spotřebičů, jako je nabíječka elektromobilu nebo tepelné čerpadlo. Správce energie do nich nevybíjí baterii: dokud některý běží a slunce ho nepokryje, baterie kryje jen zbytek domu a podpora baterie při vysoké zátěži je nezapočítává. Použijte senzory, které se aktualizují každých pár sekund.",
-          "em_tariff_supplier": "Vyberte svého dodavatele, aby Energy Manager mohl číst vaše dynamické ceny elektřiny. U smlouvy s pevnou cenou ponechte \"No dynamic prices\"."
+          "em_tariff_supplier": "Vyberte svého dodavatele, aby Energy Manager mohl číst vaše dynamické ceny elektřiny. U smlouvy s pevnou cenou ponechte \"No dynamic prices\".",
+          "em_ai_enabled": "AI model naplánuje baterii, tepelné čerpadlo a velké spotřebiče podle cen, solární předpovědi a teplot. Data jdou do modelu, který zvolíte dále."
         }
       },
       "em_tariff_source": {
@@ -199,12 +201,74 @@
           "em_tariff_grid_charge": "Ve výchozím stavu vypnuto. Po zapnutí může cenové doporučení nabíjet baterii ze sítě v nejlevnějších hodinách, pokud následují dražší hodiny, které vrátí ztráty a opotřebení.",
           "em_tariff_export": "Ve výchozím stavu vypnuto. Po zapnutí může cenové doporučení prodávat energii z baterie, když výkupní cena převýší náklady na její opětovné nabití."
         }
+      },
+      "em_ai_backend": {
+        "title": "AI model",
+        "description": "Jak se Energy Manager k modelu připojí? AI úlohy používají AI integrace nastavené v Home Assistantu (OpenAI, Google Gemini, Anthropic Claude, Ollama a další). Pro místní server llama.cpp, LM Studio nebo vLLM použijte endpoint kompatibilní s OpenAI.",
+        "menu_options": {
+          "em_ai_ai_task": "AI úloha integrace AI v Home Assistantu (doporučeno)",
+          "em_ai_openai": "Endpoint kompatibilní s OpenAI (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "AI úloha",
+        "description": "Vyberte entitu AI úlohy, nebo nechte prázdné pro výchozí z Nastavení > Systém > AI.",
+        "data": {
+          "em_ai_task_entity": "Entita AI úlohy (volitelné)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "Endpoint kompatibilní s OpenAI",
+        "description": "Základní URL serveru, například http://192.168.1.10:8080/v1 pro llama.cpp nebo http://192.168.1.10:11434/v1 pro Ollama.",
+        "data": {
+          "em_ai_url": "Základní URL",
+          "em_ai_model": "Model",
+          "em_ai_api_key": "API klíč (volitelné)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Data plánovače",
+        "description": "Jak často a jak daleko dopředu plánovat a co plán zohledňuje. Ceny pocházejí z dříve nastavených dynamických cen.",
+        "data": {
+          "em_ai_interval_min": "Plánovat každých",
+          "em_ai_horizon_h": "Plánovat dopředu",
+          "em_ai_solar_forecast_entity": "Senzor solární předpovědi (volitelné)",
+          "em_ai_weather_entity": "Předpověď počasí (volitelné)",
+          "em_ai_outdoor_temp_entity": "Senzor venkovní teploty (volitelné)",
+          "em_ai_load_entities": "Velké spotřebiče (volitelné)",
+          "em_ai_import_limit_w": "Limit odběru ze sítě při nabíjení (volitelné)",
+          "em_ai_notes": "Poznámky pro AI (volitelné)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "Senzor s hodinovou předpovědí v atributech, například dnešní předpověď ze Solcastu.",
+          "em_ai_load_entities": "Senzory nebo spínače spotřebičů jako nabíječka EV, sušička nebo trouba. Plán navrhne, kdy je spustit.",
+          "em_ai_import_limit_w": "Nabíjení ze sítě zůstane pod tímto odběrem, například hlavním jističem. Prázdné: omezuje jen nabíjecí výkon.",
+          "em_ai_notes": "Cokoli, co má model vědět, například: auto musí být nabité do 07:00."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Tepelné čerpadlo",
+        "description": "Jen pokud dům vytápí tepelné čerpadlo; jinak nechte termostat prázdný.",
+        "data": {
+          "em_ai_climate_entity": "Termostat tepelného čerpadla (volitelné)",
+          "em_ai_indoor_temp_entity": "Senzor vnitřní teploty (volitelné)",
+          "em_ai_heat_pump_power_entity": "Senzor výkonu tepelného čerpadla (volitelné)",
+          "em_ai_heat_pump_cop_entity": "Senzor COP tepelného čerpadla (volitelné)",
+          "em_ai_heat_pump_rated_w": "Jmenovitý výkon tepelného čerpadla (volitelné)",
+          "em_ai_preheat_offset": "Rozpětí předehřevu",
+          "em_ai_min_temp": "Minimální vnitřní teplota"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "O kolik nad cíl smí plán předehřát a o kolik pod něj jít v úsporných hodinách.",
+          "em_ai_min_temp": "Dům nikdy nevychladne pod tuto hodnotu. Při komfortu 10 zůstane na cíli."
+        }
       }
     },
     "error": {
       "no_public_url": "Push vyžaduje veřejnou HTTPS adresu dostupnou pro cloud HYXI. Nastavte Home Assistant Cloud nebo externí HTTPS URL (Nastavení → Systém → Síť), nebo zadejte vlastní URL začínající https://.",
       "price_entity_missing": "Tento senzor neexistuje. Nejprve nainstalujte a nastavte cenovou integraci a poté vyberte její senzor.",
-      "api_key_required": "Zadejte token."
+      "api_key_required": "Zadejte token.",
+      "invalid_url": "Zadejte URL začínající http:// nebo https://."
     }
   },
   "entity": {
@@ -832,6 +896,34 @@
           "self_consume": "Použít baterii",
           "export": "Prodat do sítě"
         }
+      },
+      "em_ai_plan": {
+        "name": "AI plán",
+        "state": {
+          "waiting": "Čeká",
+          "running": "Plánuje",
+          "ok": "Plán připraven",
+          "failed": "Selhalo",
+          "invalid": "Odmítnuto"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "AI akce baterie",
+        "state": {
+          "charge": "Nabíjet",
+          "discharge": "Vybíjet",
+          "hold": "Držet",
+          "self_consume": "Vlastní spotřeba"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "AI akce vytápění",
+        "state": {
+          "off": "Vypnuto",
+          "eco": "Eco",
+          "normal": "Normální",
+          "preheat": "Předehřev"
+        }
       }
     },
     "number": {
@@ -957,6 +1049,12 @@
       },
       "em_surplus_battery_reserve": {
         "name": "Rezerva baterie pro přebytek"
+      },
+      "em_ai_comfort": {
+        "name": "Komfort vs. náklady"
+      },
+      "em_ai_target_temperature": {
+        "name": "Cílová vnitřní teplota"
       }
     },
     "switch": {
@@ -989,6 +1087,12 @@
       },
       "dispatch": {
         "name": "Řízení dispečinku baterie"
+      },
+      "em_ai_follow_plan": {
+        "name": "Řídit se AI plánem"
+      },
+      "em_ai_steer_heating": {
+        "name": "AI řídí vytápění"
       }
     },
     "button": {
@@ -1048,6 +1152,9 @@
       },
       "refresh_settings": {
         "name": "Obnovit nastavení"
+      },
+      "em_ai_replan": {
+        "name": "Naplánovat znovu"
       }
     }
   },

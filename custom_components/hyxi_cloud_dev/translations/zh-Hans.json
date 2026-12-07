@@ -141,12 +141,14 @@
           "em_battery_capacity_wh": "电池容量 (Wh)",
           "em_loop_interval": "决策循环间隔（秒）",
           "em_dry_run": "演练模式（不调用 API）",
-          "em_tariff_supplier": "电力供应商（动态电价）"
+          "em_tariff_supplier": "电力供应商（动态电价）",
+          "em_ai_enabled": "AI 能源规划器（可选）"
         },
         "data_description": {
           "em_extra_pv_entities": "本设备未计量的光伏逆变器（如 SolarEdge）的功率传感器。能源管理器决定是否用太阳能为电池充电时，会将它们的输出与本设备自身的光伏发电相加。请使用每隔几秒更新一次的传感器。",
           "em_big_load_entities": "电动汽车充电桩或热泵等大功率负载的功率传感器。能源管理器不会让电池向它们放电：当其中之一运行且太阳能无法覆盖时，电池只供应房屋其余部分，高负载电池辅助也会将其排除。请使用每隔几秒更新一次的传感器。",
-          "em_tariff_supplier": "选择你的供应商，让 Energy Manager 能读取你的动态电价。固定电价合同请保留 \"No dynamic prices\"。"
+          "em_tariff_supplier": "选择你的供应商，让 Energy Manager 能读取你的动态电价。固定电价合同请保留 \"No dynamic prices\"。",
+          "em_ai_enabled": "让 AI 模型根据电价、光伏预测和温度规划电池、热泵和大功率负载。数据会发送到下一步选择的模型。"
         }
       },
       "em_tariff_source": {
@@ -199,12 +201,74 @@
           "em_tariff_grid_charge": "默认关闭。开启后，如果之后有能抵消损耗和磨损的高价时段，电价建议可在最便宜的时段从电网为电池充电。",
           "em_tariff_export": "默认关闭。开启后，当上网电价高于重新充入该电量的成本时，电价建议可出售电池电量。"
         }
+      },
+      "em_ai_backend": {
+        "title": "AI 模型",
+        "description": "Energy Manager 如何访问模型？AI 任务使用 Home Assistant 中已设置的 AI 集成（OpenAI、Google Gemini、Anthropic Claude、Ollama 等）。本地 llama.cpp、LM Studio 或 vLLM 服务器请使用 OpenAI 兼容端点。",
+        "menu_options": {
+          "em_ai_ai_task": "Home Assistant AI 集成的 AI 任务（推荐）",
+          "em_ai_openai": "OpenAI 兼容端点（llama.cpp、LM Studio、vLLM 等）"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "AI 任务",
+        "description": "选择 AI 任务实体，或留空以使用 设置 > 系统 > AI 中的默认实体。",
+        "data": {
+          "em_ai_task_entity": "AI 任务实体（可选）"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI 兼容端点",
+        "description": "服务器的基础 URL，例如 llama.cpp 为 http://192.168.1.10:8080/v1，Ollama 为 http://192.168.1.10:11434/v1。",
+        "data": {
+          "em_ai_url": "基础 URL",
+          "em_ai_model": "模型",
+          "em_ai_api_key": "API 密钥（可选）"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "规划器数据",
+        "description": "规划频率和时长，以及计划考虑的内容。电价来自之前设置的动态电价。",
+        "data": {
+          "em_ai_interval_min": "规划间隔",
+          "em_ai_horizon_h": "规划时长",
+          "em_ai_solar_forecast_entity": "光伏预测传感器（可选）",
+          "em_ai_weather_entity": "天气预报（可选）",
+          "em_ai_outdoor_temp_entity": "室外温度传感器（可选）",
+          "em_ai_load_entities": "大功率负载（可选）",
+          "em_ai_import_limit_w": "充电时的电网取电上限（可选）",
+          "em_ai_notes": "给 AI 的备注（可选）"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "属性中含逐小时预测的传感器，例如 Solcast 的今日预测。",
+          "em_ai_load_entities": "电动车充电桩、烘干机或烤箱等负载的传感器或开关。计划会建议运行时间。",
+          "em_ai_import_limit_w": "从电网充电时取电不超过此值，例如总开关额定值。留空：仅受充电功率限制。",
+          "em_ai_notes": "模型需要知道的任何事项，例如：车辆需在 07:00 前充满。"
+        }
+      },
+      "em_ai_heating": {
+        "title": "热泵",
+        "description": "仅当房屋由热泵供暖时填写；否则将恒温器留空。",
+        "data": {
+          "em_ai_climate_entity": "热泵恒温器（可选）",
+          "em_ai_indoor_temp_entity": "室内温度传感器（可选）",
+          "em_ai_heat_pump_power_entity": "热泵功率传感器（可选）",
+          "em_ai_heat_pump_cop_entity": "热泵 COP 传感器（可选）",
+          "em_ai_heat_pump_rated_w": "热泵额定功率（可选）",
+          "em_ai_preheat_offset": "预热幅度",
+          "em_ai_min_temp": "最低室内温度"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "计划可高于目标预热的幅度，以及在节能时段低于目标的幅度。",
+          "em_ai_min_temp": "房屋温度不会低于此值。舒适度为 10 时保持目标温度。"
+        }
       }
     },
     "error": {
       "no_public_url": "推送需要一个 HYXI 云可以访问的公网 HTTPS 地址。请设置 Home Assistant Cloud 或外部 HTTPS 地址（设置 → 系统 → 网络），或填写以 https:// 开头的自定义 URL。",
       "price_entity_missing": "该传感器不存在。请先安装并设置电价集成，然后选择其传感器。",
-      "api_key_required": "请输入令牌。"
+      "api_key_required": "请输入令牌。",
+      "invalid_url": "请输入以 http:// 或 https:// 开头的 URL。"
     }
   },
   "entity": {
@@ -832,6 +896,34 @@
           "self_consume": "使用电池",
           "export": "卖给电网"
         }
+      },
+      "em_ai_plan": {
+        "name": "AI 计划",
+        "state": {
+          "waiting": "等待中",
+          "running": "规划中",
+          "ok": "计划就绪",
+          "failed": "失败",
+          "invalid": "已拒绝"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "AI 电池动作",
+        "state": {
+          "charge": "充电",
+          "discharge": "放电",
+          "hold": "保持",
+          "self_consume": "自用"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "AI 供暖动作",
+        "state": {
+          "off": "关闭",
+          "eco": "节能",
+          "normal": "正常",
+          "preheat": "预热"
+        }
       }
     },
     "number": {
@@ -957,6 +1049,12 @@
       },
       "em_surplus_battery_reserve": {
         "name": "余电电池预留"
+      },
+      "em_ai_comfort": {
+        "name": "舒适与成本"
+      },
+      "em_ai_target_temperature": {
+        "name": "目标室内温度"
       }
     },
     "switch": {
@@ -989,6 +1087,12 @@
       },
       "dispatch": {
         "name": "电池调度控制"
+      },
+      "em_ai_follow_plan": {
+        "name": "执行 AI 计划"
+      },
+      "em_ai_steer_heating": {
+        "name": "AI 控制供暖"
       }
     },
     "button": {
@@ -1048,6 +1152,9 @@
       },
       "refresh_settings": {
         "name": "刷新设置"
+      },
+      "em_ai_replan": {
+        "name": "立即重新规划"
       }
     }
   },

@@ -141,12 +141,14 @@
           "em_battery_capacity_wh": "Battery Capacity (Wh)",
           "em_loop_interval": "Decision Loop Interval (seconds)",
           "em_dry_run": "Dry-Run Mode (no API calls)",
-          "em_tariff_supplier": "Energy Supplier (dynamic prices)"
+          "em_tariff_supplier": "Energy Supplier (dynamic prices)",
+          "em_ai_enabled": "AI energy planner (optional)"
         },
         "data_description": {
           "em_extra_pv_entities": "Power sensors of solar inverters this device doesn't measure, such as a SolarEdge. Their output is added to this device's own PV when the Energy Manager decides whether to charge the battery from solar. Use sensors that update every few seconds.",
           "em_big_load_entities": "Power sensors of large loads such as an EV charger or a heat pump. The Energy Manager doesn't discharge the battery into them: while one runs and solar doesn't cover it, the battery covers only the rest of the house, and high-load battery assist leaves them out. Use sensors that update every few seconds.",
-          "em_tariff_supplier": "Pick your supplier so the Energy Manager can read your dynamic electricity prices. Keep \"No dynamic prices\" for a fixed contract."
+          "em_tariff_supplier": "Pick your supplier so the Energy Manager can read your dynamic electricity prices. Keep \"No dynamic prices\" for a fixed contract.",
+          "em_ai_enabled": "Let an AI model plan the battery, heat pump and big loads from prices, solar forecast and temperatures. The data goes to the model you pick next."
         }
       },
       "em_tariff_source": {
@@ -199,12 +201,74 @@
           "em_tariff_grid_charge": "Off by default. When on, the price advice can charge the battery from the grid in the cheapest hours if dearer hours follow that pay back the losses and wear.",
           "em_tariff_export": "Off by default. When on, the price advice can sell battery energy when the feed-in price beats what it costs to put that energy back."
         }
+      },
+      "em_ai_backend": {
+        "title": "AI model",
+        "description": "How should the Energy Manager reach the model? AI tasks use the AI integrations set up in Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama and others). Use an OpenAI-compatible endpoint for a local llama.cpp, LM Studio or vLLM server.",
+        "menu_options": {
+          "em_ai_ai_task": "AI task of a Home Assistant AI integration (recommended)",
+          "em_ai_openai": "OpenAI-compatible endpoint (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "AI task",
+        "description": "Pick the AI task entity, or leave it empty to use the default one from Settings > System > AI.",
+        "data": {
+          "em_ai_task_entity": "AI task entity (optional)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI-compatible endpoint",
+        "description": "The server's base URL, for example http://192.168.1.10:8080/v1 for llama.cpp or http://192.168.1.10:11434/v1 for Ollama.",
+        "data": {
+          "em_ai_url": "Base URL",
+          "em_ai_model": "Model",
+          "em_ai_api_key": "API key (optional)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Planner data",
+        "description": "How often and how far ahead to plan, and what the plan takes into account. Prices come from the dynamic prices set up before.",
+        "data": {
+          "em_ai_interval_min": "Plan every",
+          "em_ai_horizon_h": "Plan ahead",
+          "em_ai_solar_forecast_entity": "Solar forecast sensor (optional)",
+          "em_ai_weather_entity": "Weather forecast (optional)",
+          "em_ai_outdoor_temp_entity": "Outdoor temperature sensor (optional)",
+          "em_ai_load_entities": "Big loads (optional)",
+          "em_ai_import_limit_w": "Grid import limit while charging (optional)",
+          "em_ai_notes": "Notes for the AI (optional)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "A sensor with an hourly forecast in its attributes, such as Solcast's forecast for today.",
+          "em_ai_load_entities": "Sensors or switches of loads such as an EV charger, dryer or oven. The plan suggests when to run them.",
+          "em_ai_import_limit_w": "Grid charging stays below this import, for example your main fuse. Empty: only the charge power limits it.",
+          "em_ai_notes": "Anything the model should know, such as: the car must be charged by 07:00."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Heat pump",
+        "description": "Only when a heat pump heats the house; leave the thermostat empty otherwise.",
+        "data": {
+          "em_ai_climate_entity": "Heat pump thermostat (optional)",
+          "em_ai_indoor_temp_entity": "Indoor temperature sensor (optional)",
+          "em_ai_heat_pump_power_entity": "Heat pump power sensor (optional)",
+          "em_ai_heat_pump_cop_entity": "Heat pump COP sensor (optional)",
+          "em_ai_heat_pump_rated_w": "Heat pump rated power (optional)",
+          "em_ai_preheat_offset": "Preheat offset",
+          "em_ai_min_temp": "Minimum indoor temperature"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "How far above the target the plan may preheat, and below it in eco hours.",
+          "em_ai_min_temp": "The house never cools below this. With comfort 10 it stays at the target."
+        }
       }
     },
     "error": {
       "no_public_url": "Push needs a public HTTPS URL that HYXI's cloud can reach. Set up Home Assistant Cloud or an external HTTPS URL (Settings → System → Network), or enter a custom URL that starts with https://.",
       "price_entity_missing": "That sensor doesn't exist. Install and set up the price integration first, then pick its sensor.",
-      "api_key_required": "Enter the token."
+      "api_key_required": "Enter the token.",
+      "invalid_url": "Enter a URL that starts with http:// or https://."
     }
   },
   "entity": {
@@ -832,6 +896,34 @@
           "self_consume": "Use battery",
           "export": "Sell to grid"
         }
+      },
+      "em_ai_plan": {
+        "name": "AI plan",
+        "state": {
+          "waiting": "Waiting",
+          "running": "Planning",
+          "ok": "Plan ready",
+          "failed": "Failed",
+          "invalid": "Refused"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "AI battery action",
+        "state": {
+          "charge": "Charge",
+          "discharge": "Discharge",
+          "hold": "Hold",
+          "self_consume": "Self-consume"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "AI heating action",
+        "state": {
+          "off": "Off",
+          "eco": "Eco",
+          "normal": "Normal",
+          "preheat": "Preheat"
+        }
       }
     },
     "number": {
@@ -957,6 +1049,12 @@
       },
       "em_surplus_battery_reserve": {
         "name": "Surplus Battery Reserve"
+      },
+      "em_ai_comfort": {
+        "name": "Comfort vs cost"
+      },
+      "em_ai_target_temperature": {
+        "name": "Target indoor temperature"
       }
     },
     "switch": {
@@ -989,6 +1087,12 @@
       },
       "em_export_limiting": {
         "name": "Export Limiting"
+      },
+      "em_ai_follow_plan": {
+        "name": "Follow AI plan"
+      },
+      "em_ai_steer_heating": {
+        "name": "AI steers heating"
       }
     },
     "button": {
@@ -1048,6 +1152,9 @@
       },
       "refresh_settings": {
         "name": "Refresh Settings"
+      },
+      "em_ai_replan": {
+        "name": "Replan now"
       }
     }
   },

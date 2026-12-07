@@ -16,6 +16,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from hyxi_cloud_api import HyxiApiClient
 
+from .ai_entities import planner_of
 from .const import (
     CONF_EM_ENABLED,
     CONF_EM_INVERTER_SN,
@@ -166,6 +167,18 @@ def _build_em_switches(entry: ConfigEntry, coordinator) -> list[SwitchEntity]:
             em_device=True,
         )
     )
+
+    planner = planner_of(coordinator)
+    if planner is not None:
+        entities.append(
+            EMToggleSwitch(coordinator, em_sn, EMToggleDef("ai_follow_plan"), True)
+        )
+        if planner.has_heat_pump:
+            entities.append(
+                EMToggleSwitch(
+                    coordinator, em_sn, EMToggleDef("ai_steer_heating"), True
+                )
+            )
 
     # Export limiting — single-phase only (uses peak shaving controlId 1021)
     em_dev_data = coordinator.data.get(em_sn, {})
@@ -501,6 +514,8 @@ class EMToggleSwitch(SwitchEntity, RestoreEntity):
         "night_mode": "mdi:weather-night",
         "high_load_battery_assist": "mdi:flash-alert-outline",
         "export_limiting": "mdi:transmission-tower-off",
+        "ai_follow_plan": "mdi:robot-happy-outline",
+        "ai_steer_heating": "mdi:thermostat-auto",
     }
 
     def __init__(

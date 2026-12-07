@@ -1,0 +1,57 @@
+# AI energy planner
+
+The Energy Manager can ask a language model for an energy plan. It is off by default: turn on **AI energy planner** on the Energy Manager's options page.
+
+## Which model
+
+Two ways to reach a model, chosen on the **AI model** page:
+
+| Choice | Use it for | Where the key lives |
+|---|---|---|
+| **AI task** (recommended) | Any AI integration set up in Home Assistant: OpenAI, Google Gemini, Anthropic (Claude), Ollama, OpenRouter, ... | In that integration. Leave the entity empty to use the default from Settings > System > AI. |
+| **OpenAI-compatible endpoint** | Local servers Home Assistant has no integration for: llama.cpp (`llama-server`), LM Studio, vLLM, LocalAI; also Ollama's `/v1` or a hosted service | In the Energy Manager's options (optional). It is never logged and is removed from diagnostics. |
+
+AI tasks keep the provider's setup in Home Assistant, where it is shared with other features and maintained by Home Assistant. The endpoint option exists because llama.cpp and similar servers have no Home Assistant integration.
+
+The site's data (prices, battery, temperatures, the loads you list) is sent to the model you pick. Pick a local model to keep it at home.
+
+## What the model gets
+
+- Import and feed-in prices per hour (from the Energy Manager's dynamic prices, when set up)
+- Battery state of charge, soc_min/soc_max, capacity, charge and discharge power, and whether grid charging and export are allowed
+- Live solar, house load and grid power; solar energy still expected today
+- Optional: an hourly solar forecast (a sensor with lists in its attributes, such as Solcast), outdoor temperature and an hourly weather forecast
+- With a heat pump thermostat: indoor, target and minimum temperature, heat pump power, rated power and COP, and the comfort setting
+- Optional: big loads (EV charger, dryer, oven, ...) and free-text notes
+
+## What it answers
+
+A JSON plan in one-hour slots: per slot a battery action (`charge`, `discharge`, `hold`, `self_consume`) with an optional power, a heating action (`off`, `eco`, `normal`, `preheat`) and a note; plus time windows for the big loads.
+
+The plan is checked before it is used. Unknown actions, unreadable times, two slots with the same start, or a plan that doesn't cover the current hour refuse the whole plan. Powers are capped at the battery limits; loads you didn't list are dropped. A refused or failed run keeps the last good plan until it ends.
+
+## Entities
+
+| Entity | |
+|---|---|
+| AI plan | `waiting`, `running`, `ok`, `failed` or `invalid` (refused), with the plan, summary and last error as attributes |
+| AI battery action | The plan's battery action for now |
+| AI heating action | The plan's heating action for now (with a thermostat) |
+| Follow AI plan | Off by default. On: the Energy Manager carries out the battery part |
+| AI steers heating | Off by default (with a thermostat). On: the thermostat gets the plan's setpoint |
+| Comfort vs cost | 0 to 10, default 5 |
+| Target indoor temperature | The target while the AI steers heating |
+| Replan now | Ask for a new plan now |
+
+## Safety
+
+The Energy Manager's own limits always win:
+
+- soc_min and soc_max are checked before the plan (the plan runs after the safety and export-limit rules).
+- Charging from the grid only with **Grid Charge Allowed** on, and within the optional grid import limit; otherwise only solar surplus charges.
+- Discharging to the grid only with battery export allowed in the price settings, and never at soc_min.
+- Without a plan for now, or with Follow AI plan off, the rule-based Energy Manager decides as before.
+
+## Comfort vs cost
+
+The setting sets the lowest setpoint the plan can ask for: at 10 never below the target, at 0 down to the minimum temperature, and in between proportionally (at 5, halfway). It is also passed to the model: 10 means reach the target whatever it costs, 0 means heat only with solar, stored solar or free energy.

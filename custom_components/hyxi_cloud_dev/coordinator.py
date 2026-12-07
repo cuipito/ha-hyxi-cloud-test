@@ -188,6 +188,7 @@ class HyxiDataUpdateCoordinator(DataUpdateCoordinator):
         self.protection_controllers: dict[str, Any] = {}
         self.engine: Any = None
         self.tariff: Any = None
+        self.ai_planner: Any = None
 
         # 🚀 Store metadata on the object, not in the data dictionary!
         self.hyxi_metadata: HyxiMetadata = {

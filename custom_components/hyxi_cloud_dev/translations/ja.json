@@ -141,12 +141,14 @@
           "em_battery_capacity_wh": "バッテリー容量 (Wh)",
           "em_loop_interval": "判定ループ間隔 (秒)",
           "em_dry_run": "ドライラン モード (API呼び出しなし)",
-          "em_tariff_supplier": "電力会社（変動料金）"
+          "em_tariff_supplier": "電力会社（変動料金）",
+          "em_ai_enabled": "AI エネルギープランナー（任意）"
         },
         "data_description": {
           "em_extra_pv_entities": "このデバイスが計測していないソーラーインバーター（SolarEdge など）の電力センサー。エネルギーマネージャーが太陽光でバッテリーを充電するかどうかを判断する際、その出力がこのデバイス自身の PV に加算されます。数秒ごとに更新されるセンサーを使用してください。",
           "em_big_load_entities": "EV充電器やヒートポンプなど大型負荷の電力センサー。エネルギーマネージャーはこれらにバッテリーを放電しません。いずれかが稼働中で太陽光で賄えない間、バッテリーは家のその他の負荷だけを賄い、高負荷バッテリーアシストもこれらを除外します。数秒ごとに更新されるセンサーを使用してください。",
-          "em_tariff_supplier": "Energy Manager が変動電気料金を読み取れるように電力会社を選択してください。固定料金の契約では \"No dynamic prices\" のままにします。"
+          "em_tariff_supplier": "Energy Manager が変動電気料金を読み取れるように電力会社を選択してください。固定料金の契約では \"No dynamic prices\" のままにします。",
+          "em_ai_enabled": "AI モデルが料金、太陽光予測、気温をもとにバッテリー、ヒートポンプ、大型負荷を計画します。データは次に選ぶモデルに送られます。"
         }
       },
       "em_tariff_source": {
@@ -199,12 +201,74 @@
           "em_tariff_grid_charge": "既定ではオフ。オンにすると、損失と劣化を取り戻せる高い時間帯が後に続く場合、料金アドバイスは最も安い時間帯に系統からバッテリーを充電できます。",
           "em_tariff_export": "既定ではオフ。オンにすると、売電価格がその電力を充電し直すコストを上回るとき、料金アドバイスはバッテリー電力を売電できます。"
         }
+      },
+      "em_ai_backend": {
+        "title": "AI モデル",
+        "description": "Energy Manager はどの方法でモデルに接続しますか？ AI タスクは Home Assistant に設定された AI 統合（OpenAI、Google Gemini、Anthropic Claude、Ollama など）を使います。ローカルの llama.cpp、LM Studio、vLLM サーバーには OpenAI 互換エンドポイントを使います。",
+        "menu_options": {
+          "em_ai_ai_task": "Home Assistant の AI 統合の AI タスク（推奨）",
+          "em_ai_openai": "OpenAI 互換エンドポイント（llama.cpp、LM Studio、vLLM など）"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "AI タスク",
+        "description": "AI タスクエンティティを選ぶか、空欄にして 設定 > システム > AI の既定を使います。",
+        "data": {
+          "em_ai_task_entity": "AI タスクエンティティ（任意）"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI 互換エンドポイント",
+        "description": "サーバーのベース URL。例: llama.cpp なら http://192.168.1.10:8080/v1、Ollama なら http://192.168.1.10:11434/v1。",
+        "data": {
+          "em_ai_url": "ベース URL",
+          "em_ai_model": "モデル",
+          "em_ai_api_key": "API キー（任意）"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "プランナーのデータ",
+        "description": "計画の頻度と期間、計画で考慮するもの。料金は先に設定した動的料金から取得します。",
+        "data": {
+          "em_ai_interval_min": "計画の間隔",
+          "em_ai_horizon_h": "計画期間",
+          "em_ai_solar_forecast_entity": "太陽光予測センサー（任意）",
+          "em_ai_weather_entity": "天気予報（任意）",
+          "em_ai_outdoor_temp_entity": "外気温センサー（任意）",
+          "em_ai_load_entities": "大型負荷（任意）",
+          "em_ai_import_limit_w": "充電中の系統受電上限（任意）",
+          "em_ai_notes": "AI へのメモ（任意）"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "Solcast の今日の予測のように、属性に時間ごとの予測を持つセンサー。",
+          "em_ai_load_entities": "EV 充電器、乾燥機、オーブンなどの負荷のセンサーまたはスイッチ。計画が運転時間を提案します。",
+          "em_ai_import_limit_w": "系統からの充電はこの受電量未満に抑えます（例: 主ブレーカー）。空欄: 充電電力のみで制限。",
+          "em_ai_notes": "モデルが知っておくべきこと。例: 車は 07:00 までに充電が必要。"
+        }
+      },
+      "em_ai_heating": {
+        "title": "ヒートポンプ",
+        "description": "ヒートポンプで家を暖房する場合のみ。それ以外はサーモスタットを空欄にします。",
+        "data": {
+          "em_ai_climate_entity": "ヒートポンプのサーモスタット（任意）",
+          "em_ai_indoor_temp_entity": "室温センサー（任意）",
+          "em_ai_heat_pump_power_entity": "ヒートポンプ電力センサー（任意）",
+          "em_ai_heat_pump_cop_entity": "ヒートポンプ COP センサー（任意）",
+          "em_ai_heat_pump_rated_w": "ヒートポンプ定格電力（任意）",
+          "em_ai_preheat_offset": "予熱幅",
+          "em_ai_min_temp": "最低室温"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "計画が目標より上に予熱できる幅、およびエコ時間に下げられる幅。",
+          "em_ai_min_temp": "家はこれより冷えません。快適度 10 では目標を維持します。"
+        }
       }
     },
     "error": {
       "no_public_url": "プッシュには、HYXI のクラウドから到達できる公開 HTTPS URL が必要です。Home Assistant Cloud または外部 HTTPS URL を設定するか（設定 → システム → ネットワーク）、https:// で始まるカスタム URL を入力してください。",
       "price_entity_missing": "そのセンサーは存在しません。まず料金統合をインストールして設定し、そのセンサーを選択してください。",
-      "api_key_required": "トークンを入力してください。"
+      "api_key_required": "トークンを入力してください。",
+      "invalid_url": "http:// または https:// で始まる URL を入力してください。"
     }
   },
   "entity": {
@@ -832,6 +896,34 @@
           "self_consume": "バッテリーを使用",
           "export": "系統へ売電"
         }
+      },
+      "em_ai_plan": {
+        "name": "AI プラン",
+        "state": {
+          "waiting": "待機中",
+          "running": "計画中",
+          "ok": "計画完了",
+          "failed": "失敗",
+          "invalid": "却下"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "AI バッテリー動作",
+        "state": {
+          "charge": "充電",
+          "discharge": "放電",
+          "hold": "保持",
+          "self_consume": "自家消費"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "AI 暖房動作",
+        "state": {
+          "off": "オフ",
+          "eco": "エコ",
+          "normal": "通常",
+          "preheat": "予熱"
+        }
       }
     },
     "number": {
@@ -957,6 +1049,12 @@
       },
       "em_surplus_battery_reserve": {
         "name": "余剰電力バッテリー予約"
+      },
+      "em_ai_comfort": {
+        "name": "快適さとコスト"
+      },
+      "em_ai_target_temperature": {
+        "name": "目標室温"
       }
     },
     "switch": {
@@ -989,6 +1087,12 @@
       },
       "dispatch": {
         "name": "バッテリー制御"
+      },
+      "em_ai_follow_plan": {
+        "name": "AI プランに従う"
+      },
+      "em_ai_steer_heating": {
+        "name": "AI が暖房を制御"
       }
     },
     "button": {
@@ -1048,6 +1152,9 @@
       },
       "refresh_settings": {
         "name": "設定を更新"
+      },
+      "em_ai_replan": {
+        "name": "今すぐ再計画"
       }
     }
   },

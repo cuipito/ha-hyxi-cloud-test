@@ -16,13 +16,17 @@ from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from hyxi_cloud_api import HyxiApiClient
 
+from .ai_entities import ai_buttons
 from .binary_sensor import ACTIVE_ALARM_STATES
 from .const import (
+    CONF_EM_INVERTER_SN,
     CONF_ENABLE_PUSH,
+    DOMAIN,
     cloud_service_device_info,
     detect_phase_type,
     device_unique_id,
@@ -140,6 +144,14 @@ async def async_setup_entry(
     # change.
     if is_modbus_entry(entry) and is_battery_control_enabled(entry):
         entities.append(HyxiRefreshSettingsButton(coordinator, entry))
+
+    em_sn = entry.options.get(CONF_EM_INVERTER_SN)
+    if em_sn:
+        entities += ai_buttons(
+            coordinator,
+            em_sn,
+            DeviceInfo(identifiers={(DOMAIN, f"{em_sn}_energy_manager")}),
+        )
 
     if entities:
         async_add_entities(entities)

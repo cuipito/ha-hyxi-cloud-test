@@ -141,12 +141,14 @@
           "em_battery_capacity_wh": "Batteriekapazität (Wh)",
           "em_loop_interval": "Entscheidungsintervall (Sekunden)",
           "em_dry_run": "Testmodus (keine API-Aufrufe)",
-          "em_tariff_supplier": "Energieversorger (dynamische Preise)"
+          "em_tariff_supplier": "Energieversorger (dynamische Preise)",
+          "em_ai_enabled": "KI-Energieplaner (optional)"
         },
         "data_description": {
           "em_extra_pv_entities": "Leistungssensoren von Solarwechselrichtern, die dieses Gerät nicht misst, z. B. eines SolarEdge. Ihre Leistung wird zur eigenen PV dieses Geräts addiert, wenn der Energie-Manager entscheidet, ob die Batterie mit Solarstrom geladen wird. Verwenden Sie Sensoren, die sich alle paar Sekunden aktualisieren.",
           "em_big_load_entities": "Leistungssensoren großer Verbraucher wie einer Wallbox oder einer Wärmepumpe. Der Energie-Manager entlädt die Batterie nicht in diese Verbraucher: Solange einer läuft und Solarstrom ihn nicht deckt, deckt die Batterie nur den Rest des Hauses, und die Batterieunterstützung bei hoher Last lässt sie außen vor. Verwenden Sie Sensoren, die sich alle paar Sekunden aktualisieren.",
-          "em_tariff_supplier": "Wähle deinen Versorger, damit der Energy Manager deine dynamischen Strompreise lesen kann. Behalte \"No dynamic prices\" bei einem Festpreisvertrag."
+          "em_tariff_supplier": "Wähle deinen Versorger, damit der Energy Manager deine dynamischen Strompreise lesen kann. Behalte \"No dynamic prices\" bei einem Festpreisvertrag.",
+          "em_ai_enabled": "Ein KI-Modell plant Batterie, Wärmepumpe und große Verbraucher anhand von Preisen, Solarprognose und Temperaturen. Die Daten gehen an das Modell, das Sie als Nächstes wählen."
         }
       },
       "em_tariff_source": {
@@ -199,12 +201,74 @@
           "em_tariff_grid_charge": "Standardmäßig aus. Wenn an, kann die Preisempfehlung die Batterie in den günstigsten Stunden aus dem Netz laden, wenn teurere Stunden folgen, die Verluste und Verschleiß ausgleichen.",
           "em_tariff_export": "Standardmäßig aus. Wenn an, kann die Preisempfehlung Batterieenergie verkaufen, wenn der Einspeisepreis höher ist als das Wiederaufladen dieser Energie kostet."
         }
+      },
+      "em_ai_backend": {
+        "title": "KI-Modell",
+        "description": "Wie erreicht der Energy Manager das Modell? KI-Aufgaben nutzen die in Home Assistant eingerichteten KI-Integrationen (OpenAI, Google Gemini, Anthropic Claude, Ollama und andere). Für einen lokalen llama.cpp-, LM-Studio- oder vLLM-Server einen OpenAI-kompatiblen Endpunkt verwenden.",
+        "menu_options": {
+          "em_ai_ai_task": "KI-Aufgabe einer Home-Assistant-KI-Integration (empfohlen)",
+          "em_ai_openai": "OpenAI-kompatibler Endpunkt (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "KI-Aufgabe",
+        "description": "Wählen Sie die KI-Aufgaben-Entität oder lassen Sie das Feld leer für die Standardvorgabe unter Einstellungen > System > KI.",
+        "data": {
+          "em_ai_task_entity": "KI-Aufgaben-Entität (optional)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI-kompatibler Endpunkt",
+        "description": "Die Basis-URL des Servers, z. B. http://192.168.1.10:8080/v1 für llama.cpp oder http://192.168.1.10:11434/v1 für Ollama.",
+        "data": {
+          "em_ai_url": "Basis-URL",
+          "em_ai_model": "Modell",
+          "em_ai_api_key": "API-Schlüssel (optional)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Daten für den Planer",
+        "description": "Wie oft und wie weit voraus geplant wird und was der Plan berücksichtigt. Die Preise stammen aus den zuvor eingerichteten dynamischen Preisen.",
+        "data": {
+          "em_ai_interval_min": "Planen alle",
+          "em_ai_horizon_h": "Vorausplanung",
+          "em_ai_solar_forecast_entity": "Solarprognose-Sensor (optional)",
+          "em_ai_weather_entity": "Wettervorhersage (optional)",
+          "em_ai_outdoor_temp_entity": "Außentemperatursensor (optional)",
+          "em_ai_load_entities": "Große Verbraucher (optional)",
+          "em_ai_import_limit_w": "Netzbezugsgrenze beim Laden (optional)",
+          "em_ai_notes": "Hinweise für die KI (optional)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "Ein Sensor mit einer stündlichen Prognose in seinen Attributen, z. B. die Tagesprognose von Solcast.",
+          "em_ai_load_entities": "Sensoren oder Schalter von Verbrauchern wie Wallbox, Trockner oder Backofen. Der Plan schlägt vor, wann sie laufen.",
+          "em_ai_import_limit_w": "Netzladen bleibt unter diesem Bezug, z. B. Ihrer Hauptsicherung. Leer: nur die Ladeleistung begrenzt.",
+          "em_ai_notes": "Alles, was das Modell wissen sollte, z. B.: Das Auto muss um 07:00 geladen sein."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Wärmepumpe",
+        "description": "Nur wenn eine Wärmepumpe das Haus heizt; sonst das Thermostat leer lassen.",
+        "data": {
+          "em_ai_climate_entity": "Thermostat der Wärmepumpe (optional)",
+          "em_ai_indoor_temp_entity": "Innentemperatursensor (optional)",
+          "em_ai_heat_pump_power_entity": "Leistungssensor der Wärmepumpe (optional)",
+          "em_ai_heat_pump_cop_entity": "COP-Sensor der Wärmepumpe (optional)",
+          "em_ai_heat_pump_rated_w": "Nennleistung der Wärmepumpe (optional)",
+          "em_ai_preheat_offset": "Vorheiz-Spanne",
+          "em_ai_min_temp": "Minimale Innentemperatur"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "Wie weit der Plan über das Ziel vorheizen darf und in Eco-Stunden darunter bleiben darf.",
+          "em_ai_min_temp": "Das Haus kühlt nie unter diesen Wert ab. Bei Komfort 10 bleibt es beim Ziel."
+        }
       }
     },
     "error": {
       "no_public_url": "Push benötigt eine öffentliche HTTPS-URL, die die HYXI-Cloud erreichen kann. Richte Home Assistant Cloud oder eine externe HTTPS-URL ein (Einstellungen → System → Netzwerk) oder gib eine eigene URL ein, die mit https:// beginnt.",
       "price_entity_missing": "Diesen Sensor gibt es nicht. Installiere und richte zuerst die Preisintegration ein und wähle dann ihren Sensor.",
-      "api_key_required": "Gib das Token ein."
+      "api_key_required": "Gib das Token ein.",
+      "invalid_url": "Geben Sie eine URL ein, die mit http:// oder https:// beginnt."
     }
   },
   "entity": {
@@ -832,6 +896,34 @@
           "self_consume": "Batterie nutzen",
           "export": "Ins Netz verkaufen"
         }
+      },
+      "em_ai_plan": {
+        "name": "KI-Plan",
+        "state": {
+          "waiting": "Wartet",
+          "running": "Plant",
+          "ok": "Plan bereit",
+          "failed": "Fehlgeschlagen",
+          "invalid": "Abgelehnt"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "KI-Batterieaktion",
+        "state": {
+          "charge": "Laden",
+          "discharge": "Entladen",
+          "hold": "Halten",
+          "self_consume": "Eigenverbrauch"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "KI-Heizaktion",
+        "state": {
+          "off": "Aus",
+          "eco": "Eco",
+          "normal": "Normal",
+          "preheat": "Vorheizen"
+        }
       }
     },
     "number": {
@@ -957,6 +1049,12 @@
       },
       "em_surplus_battery_reserve": {
         "name": "Überschuss-Batteriereserve"
+      },
+      "em_ai_comfort": {
+        "name": "Komfort vs. Kosten"
+      },
+      "em_ai_target_temperature": {
+        "name": "Ziel-Innentemperatur"
       }
     },
     "switch": {
@@ -989,6 +1087,12 @@
       },
       "dispatch": {
         "name": "Batterie-Dispatch-Steuerung"
+      },
+      "em_ai_follow_plan": {
+        "name": "KI-Plan folgen"
+      },
+      "em_ai_steer_heating": {
+        "name": "KI steuert Heizung"
       }
     },
     "button": {
@@ -1048,6 +1152,9 @@
       },
       "refresh_settings": {
         "name": "Einstellungen aktualisieren"
+      },
+      "em_ai_replan": {
+        "name": "Jetzt neu planen"
       }
     }
   },

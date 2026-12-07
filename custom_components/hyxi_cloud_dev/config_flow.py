@@ -13,10 +13,32 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from hyxi_cloud_api import HyxiApiClient, HyxiAuthError
 
+from .ai_plan import Backend
 from .const import (
     BASE_URL_DEFAULT,
     CONF_ACCESS_KEY,
     CONF_BACK_DISCOVERY,
+    CONF_EM_AI_API_KEY,
+    CONF_EM_AI_BACKEND,
+    CONF_EM_AI_CLIMATE_ENTITY,
+    CONF_EM_AI_ENABLED,
+    CONF_EM_AI_HORIZON,
+    CONF_EM_AI_HP_COP_ENTITY,
+    CONF_EM_AI_HP_POWER_ENTITY,
+    CONF_EM_AI_HP_RATED_W,
+    CONF_EM_AI_IMPORT_LIMIT,
+    CONF_EM_AI_INDOOR_ENTITY,
+    CONF_EM_AI_INTERVAL,
+    CONF_EM_AI_LOAD_ENTITIES,
+    CONF_EM_AI_MIN_TEMP,
+    CONF_EM_AI_MODEL,
+    CONF_EM_AI_NOTES,
+    CONF_EM_AI_OUTDOOR_ENTITY,
+    CONF_EM_AI_PREHEAT_OFFSET,
+    CONF_EM_AI_SOLAR_ENTITY,
+    CONF_EM_AI_TASK_ENTITY,
+    CONF_EM_AI_URL,
+    CONF_EM_AI_WEATHER_ENTITY,
     CONF_EM_BATTERY_CAPACITY,
     CONF_EM_BATTERY_OVERRIDE,
     CONF_EM_BIG_LOAD_ENTITIES,
@@ -71,6 +93,11 @@ from .const import (
     DETECTION_MESSAGE_SPACING,
     DETECTION_TIMEOUT,
     DOMAIN,
+    EM_AI_DEFAULT_HORIZON,
+    EM_AI_DEFAULT_INTERVAL,
+    EM_AI_DEFAULT_MIN_TEMP,
+    EM_AI_DEFAULT_PREHEAT_OFFSET,
+    EM_AI_OPTION_KEYS,
     EM_OPTION_KEYS,
     EM_TARIFF_OPTION_KEYS,
     ENTSOE_AREA_NL,
@@ -361,6 +388,10 @@ def _build_em_schema(
                     mode=selector.SelectSelectorMode.DROPDOWN,
                 )
             ),
+            vol.Optional(
+                CONF_EM_AI_ENABLED,
+                default=options.get(CONF_EM_AI_ENABLED, False),
+            ): selector.BooleanSelector(),
         }
     )
 
@@ -376,6 +407,80 @@ def _price_number(
             unit_of_measurement=unit,
             mode=selector.NumberSelectorMode.BOX,
         )
+    )
+
+
+def _optional_entity(key: str, domain: str | list[str], multiple: bool = False):
+    return {
+        vol.Optional(key): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=domain, multiple=multiple)
+        )
+    }
+
+
+# The AI planner's optional entity fields, by page.
+AI_INPUT_ENTITY_KEYS = (
+    CONF_EM_AI_SOLAR_ENTITY,
+    CONF_EM_AI_WEATHER_ENTITY,
+    CONF_EM_AI_OUTDOOR_ENTITY,
+    CONF_EM_AI_LOAD_ENTITIES,
+)
+AI_HEATING_ENTITY_KEYS = (
+    CONF_EM_AI_CLIMATE_ENTITY,
+    CONF_EM_AI_INDOOR_ENTITY,
+    CONF_EM_AI_HP_POWER_ENTITY,
+    CONF_EM_AI_HP_COP_ENTITY,
+)
+
+
+def _build_ai_inputs_schema(options: Mapping[str, Any]) -> vol.Schema:
+    """How often and how far ahead to plan, and the planner's data."""
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_EM_AI_INTERVAL,
+                default=options.get(CONF_EM_AI_INTERVAL, EM_AI_DEFAULT_INTERVAL),
+            ): _price_number(15, 720, 5, "min"),
+            vol.Required(
+                CONF_EM_AI_HORIZON,
+                default=options.get(CONF_EM_AI_HORIZON, EM_AI_DEFAULT_HORIZON),
+            ): _price_number(6, 48, 1, "h"),
+            **_optional_entity(CONF_EM_AI_SOLAR_ENTITY, "sensor"),
+            **_optional_entity(CONF_EM_AI_WEATHER_ENTITY, "weather"),
+            **_optional_entity(CONF_EM_AI_OUTDOOR_ENTITY, "sensor"),
+            **_optional_entity(
+                CONF_EM_AI_LOAD_ENTITIES,
+                ["sensor", "switch", "number", "select"],
+                multiple=True,
+            ),
+            vol.Optional(CONF_EM_AI_IMPORT_LIMIT): _price_number(0, 50000, 100, "W"),
+            vol.Optional(CONF_EM_AI_NOTES): selector.TextSelector(
+                selector.TextSelectorConfig(multiline=True)
+            ),
+        }
+    )
+
+
+def _build_ai_heating_schema(options: Mapping[str, Any]) -> vol.Schema:
+    """The heat pump's thermostat, its metrics and the temperature limits."""
+    return vol.Schema(
+        {
+            **_optional_entity(CONF_EM_AI_CLIMATE_ENTITY, "climate"),
+            **_optional_entity(CONF_EM_AI_INDOOR_ENTITY, "sensor"),
+            **_optional_entity(CONF_EM_AI_HP_POWER_ENTITY, "sensor"),
+            **_optional_entity(CONF_EM_AI_HP_COP_ENTITY, "sensor"),
+            vol.Optional(CONF_EM_AI_HP_RATED_W): _price_number(0, 30000, 100, "W"),
+            vol.Required(
+                CONF_EM_AI_PREHEAT_OFFSET,
+                default=options.get(
+                    CONF_EM_AI_PREHEAT_OFFSET, EM_AI_DEFAULT_PREHEAT_OFFSET
+                ),
+            ): _price_number(0, 5, 0.5, "°C"),
+            vol.Required(
+                CONF_EM_AI_MIN_TEMP,
+                default=options.get(CONF_EM_AI_MIN_TEMP, EM_AI_DEFAULT_MIN_TEMP),
+            ): _price_number(5, 25, 0.5, "°C"),
+        }
     )
 
 
@@ -1439,6 +1544,7 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         self._options[CONF_EM_TARIFF_SUPPLIER] = user_input.get(
             CONF_EM_TARIFF_SUPPLIER, SUPPLIER_NONE
         )
+        self._options[CONF_EM_AI_ENABLED] = user_input.get(CONF_EM_AI_ENABLED, False)
 
     async def async_step_energy_manager(self, user_input=None):
         """Configure the Energy Manager -- P1 entity, forecast, inverter SN."""
@@ -1452,7 +1558,7 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 return await self.async_step_em_tariff_source()
             for key in EM_TARIFF_OPTION_KEYS:
                 self._options.pop(key, None)
-            return self.async_create_entry(title="", data=self._options)
+            return await self._async_after_tariffs()
 
         # Build inverter SN options from coordinator data. EM drives the
         # battery through the same set_mode_* surface the manual mode buttons
@@ -1596,13 +1702,125 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
             else:
                 self._options.pop(CONF_EM_TARIFF_FEED_IN_ENTITY, None)
             self._drop_other_source_keys()
-            return self.async_create_entry(title="", data=self._options)
+            return await self._async_after_tariffs()
         return self.async_show_form(
             step_id="em_tariff_costs",
             data_schema=self.add_suggested_values_to_schema(
                 _build_tariff_costs_schema(self._options), self._options
             ),
             description_placeholders=self._tariff_placeholders(),
+        )
+
+    async def _async_after_tariffs(self):
+        """The AI planner's pages when it's on; otherwise save."""
+        if self._options.get(CONF_EM_AI_ENABLED):
+            return await self.async_step_em_ai_backend()
+        for key in EM_AI_OPTION_KEYS:
+            self._options.pop(key, None)
+        return self.async_create_entry(title="", data=self._options)
+
+    async def async_step_em_ai_backend(self, user_input=None):
+        """Choose how the planner reaches a model."""
+        return self.async_show_menu(
+            step_id="em_ai_backend",
+            menu_options=[f"em_ai_{backend.value}" for backend in Backend],
+        )
+
+    async def async_step_em_ai_ai_task(self, user_input=None):
+        """Use one of Home Assistant's AI Task entities."""
+        if user_input is not None:
+            self._options[CONF_EM_AI_BACKEND] = Backend.AI_TASK.value
+            for key in (CONF_EM_AI_URL, CONF_EM_AI_MODEL, CONF_EM_AI_API_KEY):
+                self._options.pop(key, None)
+            self._set_or_drop(CONF_EM_AI_TASK_ENTITY, user_input)
+            return await self.async_step_em_ai_inputs()
+        schema = vol.Schema(_optional_entity(CONF_EM_AI_TASK_ENTITY, "ai_task"))
+        return self.async_show_form(
+            step_id="em_ai_ai_task",
+            data_schema=self.add_suggested_values_to_schema(schema, self._options),
+        )
+
+    async def async_step_em_ai_openai(self, user_input=None):
+        """Use an OpenAI-compatible endpoint, such as a local llama.cpp."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            url = (user_input.get(CONF_EM_AI_URL) or "").strip()
+            if not url.startswith(("http://", "https://")):
+                errors[CONF_EM_AI_URL] = "invalid_url"
+            else:
+                self._options[CONF_EM_AI_BACKEND] = Backend.OPENAI.value
+                self._options.pop(CONF_EM_AI_TASK_ENTITY, None)
+                self._options[CONF_EM_AI_URL] = url
+                self._options[CONF_EM_AI_MODEL] = user_input[CONF_EM_AI_MODEL].strip()
+                key = (user_input.get(CONF_EM_AI_API_KEY) or "").strip()
+                if key:
+                    self._options[CONF_EM_AI_API_KEY] = key
+                else:
+                    self._options.pop(CONF_EM_AI_API_KEY, None)
+                return await self.async_step_em_ai_inputs()
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_EM_AI_URL): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.URL)
+                ),
+                vol.Required(CONF_EM_AI_MODEL): selector.TextSelector(),
+                vol.Optional(CONF_EM_AI_API_KEY): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+                ),
+            }
+        )
+        suggested = {
+            key: self._options[key]
+            for key in (CONF_EM_AI_URL, CONF_EM_AI_MODEL)
+            if key in self._options
+        }
+        return self.async_show_form(
+            step_id="em_ai_openai",
+            data_schema=self.add_suggested_values_to_schema(schema, suggested),
+            errors=errors,
+        )
+
+    def _set_or_drop(self, key: str, user_input: Mapping[str, Any]) -> None:
+        """Keep a field's value, or drop the option when it was left empty."""
+        if user_input.get(key) not in (None, "", []):
+            self._options[key] = user_input[key]
+        else:
+            self._options.pop(key, None)
+
+    async def async_step_em_ai_inputs(self, user_input=None):
+        """How often and how far ahead to plan, and what the plan uses."""
+        if user_input is not None:
+            self._options[CONF_EM_AI_INTERVAL] = int(user_input[CONF_EM_AI_INTERVAL])
+            self._options[CONF_EM_AI_HORIZON] = int(user_input[CONF_EM_AI_HORIZON])
+            for key in (
+                *AI_INPUT_ENTITY_KEYS,
+                CONF_EM_AI_IMPORT_LIMIT,
+                CONF_EM_AI_NOTES,
+            ):
+                self._set_or_drop(key, user_input)
+            return await self.async_step_em_ai_heating()
+        return self.async_show_form(
+            step_id="em_ai_inputs",
+            data_schema=self.add_suggested_values_to_schema(
+                _build_ai_inputs_schema(self._options), self._options
+            ),
+        )
+
+    async def async_step_em_ai_heating(self, user_input=None):
+        """The heat pump, when there is one."""
+        if user_input is not None:
+            for key in (*AI_HEATING_ENTITY_KEYS, CONF_EM_AI_HP_RATED_W):
+                self._set_or_drop(key, user_input)
+            self._options[CONF_EM_AI_PREHEAT_OFFSET] = user_input[
+                CONF_EM_AI_PREHEAT_OFFSET
+            ]
+            self._options[CONF_EM_AI_MIN_TEMP] = user_input[CONF_EM_AI_MIN_TEMP]
+            return self.async_create_entry(title="", data=self._options)
+        return self.async_show_form(
+            step_id="em_ai_heating",
+            data_schema=self.add_suggested_values_to_schema(
+                _build_ai_heating_schema(self._options), self._options
+            ),
         )
 
     def _drop_other_source_keys(self) -> None:

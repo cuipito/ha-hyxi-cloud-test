@@ -141,12 +141,14 @@
           "em_battery_capacity_wh": "Batterikapacitet (Wh)",
           "em_loop_interval": "Beslutsloop-intervall (sekunder)",
           "em_dry_run": "Testläge (inga API-anrop)",
-          "em_tariff_supplier": "Elleverantör (dynamiska priser)"
+          "em_tariff_supplier": "Elleverantör (dynamiska priser)",
+          "em_ai_enabled": "AI-energiplanerare (valfritt)"
         },
         "data_description": {
           "em_extra_pv_entities": "Effektsensorer från solcellsväxelriktare som den här enheten inte mäter, till exempel en SolarEdge. Deras produktion läggs till den här enhetens egen solel när Energihanteringen avgör om batteriet ska laddas med sol. Använd sensorer som uppdateras med några sekunders mellanrum.",
           "em_big_load_entities": "Effektsensorer för stora förbrukare som en elbilsladdare eller en värmepump. Energihanteraren laddar inte ur batteriet i dem: medan en är igång och solen inte täcker den, täcker batteriet bara resten av huset, och batteristöd vid hög last bortser från dem. Använd sensorer som uppdateras med några sekunders mellanrum.",
-          "em_tariff_supplier": "Välj din leverantör så att Energy Manager kan läsa dina dynamiska elpriser. Behåll \"No dynamic prices\" vid fast pris."
+          "em_tariff_supplier": "Välj din leverantör så att Energy Manager kan läsa dina dynamiska elpriser. Behåll \"No dynamic prices\" vid fast pris.",
+          "em_ai_enabled": "Låt en AI-modell planera batteri, värmepump och stora förbrukare utifrån priser, solprognos och temperaturer. Data skickas till modellen du väljer härnäst."
         }
       },
       "em_tariff_source": {
@@ -199,12 +201,74 @@
           "em_tariff_grid_charge": "Av som standard. När den är på kan prisrådet ladda batteriet från nätet under de billigaste timmarna om dyrare timmar följer som betalar tillbaka förluster och slitage.",
           "em_tariff_export": "Av som standard. När den är på kan prisrådet sälja batterienergi när inmatningspriset överstiger vad det kostar att ladda tillbaka energin."
         }
+      },
+      "em_ai_backend": {
+        "title": "AI-modell",
+        "description": "Hur når Energy Manager modellen? AI-uppgifter använder AI-integrationerna som är konfigurerade i Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama med flera). Använd en OpenAI-kompatibel slutpunkt för en lokal llama.cpp-, LM Studio- eller vLLM-server.",
+        "menu_options": {
+          "em_ai_ai_task": "AI-uppgift från en Home Assistant AI-integration (rekommenderas)",
+          "em_ai_openai": "OpenAI-kompatibel slutpunkt (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "AI-uppgift",
+        "description": "Välj AI-uppgiftsentiteten, eller lämna tomt för standardvalet under Inställningar > System > AI.",
+        "data": {
+          "em_ai_task_entity": "AI-uppgiftsentitet (valfritt)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI-kompatibel slutpunkt",
+        "description": "Serverns bas-URL, till exempel http://192.168.1.10:8080/v1 för llama.cpp eller http://192.168.1.10:11434/v1 för Ollama.",
+        "data": {
+          "em_ai_url": "Bas-URL",
+          "em_ai_model": "Modell",
+          "em_ai_api_key": "API-nyckel (valfritt)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Data för planeraren",
+        "description": "Hur ofta och hur långt fram det planeras, och vad planen tar hänsyn till. Priserna kommer från de dynamiska priser som ställdes in tidigare.",
+        "data": {
+          "em_ai_interval_min": "Planera var",
+          "em_ai_horizon_h": "Planera framåt",
+          "em_ai_solar_forecast_entity": "Solprognossensor (valfritt)",
+          "em_ai_weather_entity": "Väderprognos (valfritt)",
+          "em_ai_outdoor_temp_entity": "Utetemperatursensor (valfritt)",
+          "em_ai_load_entities": "Stora förbrukare (valfritt)",
+          "em_ai_import_limit_w": "Gräns för nätimport vid laddning (valfritt)",
+          "em_ai_notes": "Anteckningar till AI:n (valfritt)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "En sensor med timprognos i sina attribut, till exempel Solcasts prognos för idag.",
+          "em_ai_load_entities": "Sensorer eller brytare för förbrukare som elbilsladdare, torktumlare eller ugn. Planen föreslår när de ska köras.",
+          "em_ai_import_limit_w": "Nätladdning håller sig under denna import, till exempel huvudsäkringen. Tomt: bara laddeffekten begränsar.",
+          "em_ai_notes": "Allt modellen bör veta, till exempel: bilen måste vara laddad kl. 07:00."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Värmepump",
+        "description": "Bara om en värmepump värmer huset; lämna annars termostaten tom.",
+        "data": {
+          "em_ai_climate_entity": "Värmepumpens termostat (valfritt)",
+          "em_ai_indoor_temp_entity": "Innetemperatursensor (valfritt)",
+          "em_ai_heat_pump_power_entity": "Värmepumpens effektsensor (valfritt)",
+          "em_ai_heat_pump_cop_entity": "Värmepumpens COP-sensor (valfritt)",
+          "em_ai_heat_pump_rated_w": "Värmepumpens märkeffekt (valfritt)",
+          "em_ai_preheat_offset": "Förvärmningsmarginal",
+          "em_ai_min_temp": "Lägsta innetemperatur"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "Hur mycket över målet planen får förvärma, och under det under eco-timmar.",
+          "em_ai_min_temp": "Huset svalnar aldrig under detta. Med komfort 10 stannar det på målet."
+        }
       }
     },
     "error": {
       "no_public_url": "Push kräver en offentlig HTTPS-URL som HYXIs moln kan nå. Konfigurera Home Assistant Cloud eller en extern HTTPS-URL (Inställningar → System → Nätverk), eller ange en egen URL som börjar med https://.",
       "price_entity_missing": "Den sensorn finns inte. Installera och konfigurera prisintegrationen först och välj sedan dess sensor.",
-      "api_key_required": "Ange token."
+      "api_key_required": "Ange token.",
+      "invalid_url": "Ange en URL som börjar med http:// eller https://."
     }
   },
   "entity": {
@@ -832,6 +896,34 @@
           "self_consume": "Använd batteri",
           "export": "Sälj till nätet"
         }
+      },
+      "em_ai_plan": {
+        "name": "AI-plan",
+        "state": {
+          "waiting": "Väntar",
+          "running": "Planerar",
+          "ok": "Plan klar",
+          "failed": "Misslyckades",
+          "invalid": "Avvisad"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "AI-batteriåtgärd",
+        "state": {
+          "charge": "Ladda",
+          "discharge": "Urladda",
+          "hold": "Behåll",
+          "self_consume": "Egenförbrukning"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "AI-värmeåtgärd",
+        "state": {
+          "off": "Av",
+          "eco": "Eco",
+          "normal": "Normal",
+          "preheat": "Förvärm"
+        }
       }
     },
     "number": {
@@ -957,6 +1049,12 @@
       },
       "em_surplus_battery_reserve": {
         "name": "Överskott batterireserv"
+      },
+      "em_ai_comfort": {
+        "name": "Komfort mot kostnad"
+      },
+      "em_ai_target_temperature": {
+        "name": "Önskad innetemperatur"
       }
     },
     "switch": {
@@ -989,6 +1087,12 @@
       },
       "dispatch": {
         "name": "Batteristyrning"
+      },
+      "em_ai_follow_plan": {
+        "name": "Följ AI-planen"
+      },
+      "em_ai_steer_heating": {
+        "name": "AI styr värmen"
       }
     },
     "button": {
@@ -1048,6 +1152,9 @@
       },
       "refresh_settings": {
         "name": "Uppdatera Inställningarna"
+      },
+      "em_ai_replan": {
+        "name": "Planera om nu"
       }
     }
   },

@@ -41,11 +41,14 @@ from homeassistant.util.unit_conversion import PowerConverter
 from hyxi_cloud_api import HyxiApiClient
 
 from . import control_verify
+from .ai_plan import SiteNow, battery_command
 from .const import (
     AVG_NIGHT_CONSUMPTION_MAX,
     AVG_NIGHT_CONSUMPTION_MIN,
     AVG_NIGHT_CONSUMPTION_STEP,
+    CONF_EM_AI_IMPORT_LIMIT,
     CONF_EM_LOOP_INTERVAL,
+    CONF_EM_TARIFF_EXPORT,
     DOMAIN,
     EM_DEFAULTS,
     EM_LOOP_INTERVAL,
@@ -1187,6 +1190,18 @@ class EnergyManagerEngine:
             solar_remaining_wh=self._get_forecast_remaining_wh(),
         )
 
+    def em_param(self, key: str) -> float:
+        """One of the Energy Manager's number or switch parameters."""
+        return self._get_param(key)
+
+    def live_power(self) -> dict[str, float]:
+        """Solar production, house load and grid power (import positive), W."""
+        return {
+            "solar_w": round(self._get_solar()),
+            "home_load_w": round(self._get_home_load()),
+            "grid_w": round(self._get_p1()),
+        }
+
     # ── Main decision engine ────────────────────────────────────────────
 
     async def _make_decision(self) -> None:
@@ -1197,7 +1212,8 @@ class EnergyManagerEngine:
           1. Safety: SOC below minimum -> emergency charge
           2. Safety: SOC above maximum -> forced discharge
           2b. Export limiting
-          2c. Large load running -> battery covers only the rest of the house
+          2c. AI plan, while followed -> the plan's battery action, checked
+          2d. Large load running -> battery covers only the rest of the house
           3. Sustained high load (without the large loads) -> battery assist or idle
           4. Night -> self_consume until soc_min, then idle
           4b. Night preservation -> idle if SOC <= night target
@@ -1240,7 +1256,11 @@ class EnergyManagerEngine:
         if await self._check_export_limit(s):
             return
 
-        # PRIORITY 2c: Large loads
+        # PRIORITY 2c: The AI plan, when the user follows it
+        if await self._check_ai_plan(s):
+            return
+
+        # PRIORITY 2d: Large loads
         if await self._check_big_load(s):
             return
 
@@ -1387,8 +1407,44 @@ class EnergyManagerEngine:
 
         return False
 
+    async def _check_ai_plan(self, s: DecisionState) -> bool:
+        """PRIORITY 2c: carry out the AI plan's battery action for now, within
+        the safety limits, while Follow AI plan is on and the plan covers
+        now. Returns True if handled; otherwise the rules below decide."""
+        planner = getattr(self._coordinator, "ai_planner", None)
+        if planner is None or not self._get_param("ai_follow_plan"):
+            return False
+        slot = planner.current_slot()
+        if slot is None:
+            return False
+        options = self._coordinator.entry.options
+        limit = options.get(CONF_EM_AI_IMPORT_LIMIT)
+        command = battery_command(
+            slot,
+            SiteNow(
+                soc=s.soc,
+                soc_min=s.soc_min,
+                soc_max=s.soc_max,
+                max_charge_w=s.max_charge,
+                max_discharge_w=s.max_discharge,
+                solar_w=s.solar,
+                home_load_w=s.home_load,
+                grid_charge_allowed=self._get_ha_state_bool(
+                    self._find_entity_id("switch", "em_grid_charge_allowed")
+                ),
+                export_allowed=bool(options.get(CONF_EM_TARIFF_EXPORT, False)),
+                import_limit_w=float(limit) if limit else None,
+            ),
+        )
+        self._set_decision(command.decision)
+        if self._current_mode != command.mode:
+            await self._set_mode(command.mode, command.power_w)
+        elif command.power_w is not None:
+            await self._adjust_power(command.mode, command.power_w)
+        return True
+
     async def _check_big_load(self, s: DecisionState) -> bool:
-        """PRIORITY 2c: A large load (EV charger, heat pump) is running and
+        """PRIORITY 2d: A large load (EV charger, heat pump) is running and
         solar doesn't cover the house. Returns True if handled.
 
         Self-consume would discharge the battery into the large load, so the

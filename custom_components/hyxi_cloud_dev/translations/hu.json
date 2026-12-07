@@ -141,12 +141,14 @@
           "em_battery_capacity_wh": "Akkumulátor kapacitás (Wh)",
           "em_loop_interval": "Döntési ciklus időköze (másodperc)",
           "em_dry_run": "Próbafuttatás mód (API-hívások nélkül)",
-          "em_tariff_supplier": "Energiaszolgáltató (dinamikus árak)"
+          "em_tariff_supplier": "Energiaszolgáltató (dinamikus árak)",
+          "em_ai_enabled": "MI energiatervező (opcionális)"
         },
         "data_description": {
           "em_extra_pv_entities": "Olyan napelemes inverterek teljesítményérzékelői, amelyeket ez az eszköz nem mér, például egy SolarEdge. Kimenetük hozzáadódik ennek az eszköznek a saját PV-termeléséhez, amikor az Energiakezelő eldönti, hogy napenergiából töltse-e az akkumulátort. Néhány másodpercenként frissülő érzékelőket használjon.",
           "em_big_load_entities": "Nagy fogyasztók, például elektromosautó-töltő vagy hőszivattyú teljesítményérzékelői. Az energiakezelő nem süti ki beléjük az akkumulátort: amíg valamelyik működik és a napenergia nem fedezi, az akkumulátor csak a ház többi részét fedezi, és a nagy terhelésű akkumulátortámogatás nem veszi őket figyelembe. Használjon néhány másodpercenként frissülő érzékelőket.",
-          "em_tariff_supplier": "Válaszd ki a szolgáltatódat, hogy az Energy Manager olvashassa a dinamikus áramáraidat. Fix áras szerződésnél hagyd a \"No dynamic prices\" értéket."
+          "em_tariff_supplier": "Válaszd ki a szolgáltatódat, hogy az Energy Manager olvashassa a dinamikus áramáraidat. Fix áras szerződésnél hagyd a \"No dynamic prices\" értéket.",
+          "em_ai_enabled": "Egy MI-modell tervezi az akkumulátort, a hőszivattyút és a nagy fogyasztókat az árak, a napelem-előrejelzés és a hőmérsékletek alapján. Az adatok a következőként választott modellhez kerülnek."
         }
       },
       "em_tariff_source": {
@@ -199,12 +201,74 @@
           "em_tariff_grid_charge": "Alapból ki. Bekapcsolva az árjavaslat a legolcsóbb órákban a hálózatról töltheti az akkumulátort, ha utána drágább órák jönnek, amelyek visszahozzák a veszteséget és a kopást.",
           "em_tariff_export": "Alapból ki. Bekapcsolva az árjavaslat eladhatja az akkumulátor energiáját, ha a betáplálási ár meghaladja a visszatöltés költségét."
         }
+      },
+      "em_ai_backend": {
+        "title": "MI-modell",
+        "description": "Hogyan éri el az Energy Manager a modellt? Az MI-feladatok a Home Assistantben beállított MI-integrációkat használják (OpenAI, Google Gemini, Anthropic Claude, Ollama és mások). Helyi llama.cpp-, LM Studio- vagy vLLM-szerverhez használjon OpenAI-kompatibilis végpontot.",
+        "menu_options": {
+          "em_ai_ai_task": "Home Assistant MI-integráció MI-feladata (ajánlott)",
+          "em_ai_openai": "OpenAI-kompatibilis végpont (llama.cpp, LM Studio, vLLM, ...)"
+        }
+      },
+      "em_ai_ai_task": {
+        "title": "MI-feladat",
+        "description": "Válassza ki az MI-feladat entitást, vagy hagyja üresen a Beállítások > Rendszer > MI alapértelmezettjéhez.",
+        "data": {
+          "em_ai_task_entity": "MI-feladat entitás (opcionális)"
+        }
+      },
+      "em_ai_openai": {
+        "title": "OpenAI-kompatibilis végpont",
+        "description": "A szerver alap-URL-je, például http://192.168.1.10:8080/v1 a llama.cpp-hez vagy http://192.168.1.10:11434/v1 az Ollamához.",
+        "data": {
+          "em_ai_url": "Alap-URL",
+          "em_ai_model": "Modell",
+          "em_ai_api_key": "API-kulcs (opcionális)"
+        }
+      },
+      "em_ai_inputs": {
+        "title": "Tervezési adatok",
+        "description": "Milyen gyakran és mennyire előre tervezzen, és mit vegyen figyelembe a terv. Az árak a korábban beállított dinamikus árakból jönnek.",
+        "data": {
+          "em_ai_interval_min": "Tervezés gyakorisága",
+          "em_ai_horizon_h": "Tervezési időtáv",
+          "em_ai_solar_forecast_entity": "Napelem-előrejelzés szenzor (opcionális)",
+          "em_ai_weather_entity": "Időjárás-előrejelzés (opcionális)",
+          "em_ai_outdoor_temp_entity": "Külső hőmérséklet szenzor (opcionális)",
+          "em_ai_load_entities": "Nagy fogyasztók (opcionális)",
+          "em_ai_import_limit_w": "Hálózati vételi korlát töltéskor (opcionális)",
+          "em_ai_notes": "Megjegyzések az MI-nek (opcionális)"
+        },
+        "data_description": {
+          "em_ai_solar_forecast_entity": "Olyan szenzor, amelynek attribútumaiban óránkénti előrejelzés van, például a Solcast mai előrejelzése.",
+          "em_ai_load_entities": "Fogyasztók szenzorai vagy kapcsolói, például elektromosautó-töltő, szárító vagy sütő. A terv javasolja, mikor fussanak.",
+          "em_ai_import_limit_w": "A hálózati töltés e vétel alatt marad, például a főbiztosíték alatt. Üres: csak a töltőteljesítmény korlátoz.",
+          "em_ai_notes": "Bármi, amit a modellnek tudnia kell, például: az autónak 07:00-ra fel kell töltődnie."
+        }
+      },
+      "em_ai_heating": {
+        "title": "Hőszivattyú",
+        "description": "Csak ha hőszivattyú fűti a házat; különben hagyja üresen a termosztátot.",
+        "data": {
+          "em_ai_climate_entity": "Hőszivattyú termosztátja (opcionális)",
+          "em_ai_indoor_temp_entity": "Belső hőmérséklet szenzor (opcionális)",
+          "em_ai_heat_pump_power_entity": "Hőszivattyú teljesítményszenzora (opcionális)",
+          "em_ai_heat_pump_cop_entity": "Hőszivattyú COP-szenzora (opcionális)",
+          "em_ai_heat_pump_rated_w": "Hőszivattyú névleges teljesítménye (opcionális)",
+          "em_ai_preheat_offset": "Előfűtési tartomány",
+          "em_ai_min_temp": "Minimális belső hőmérséklet"
+        },
+        "data_description": {
+          "em_ai_preheat_offset": "Mennyivel a cél fölé fűthet elő a terv, és mennyivel mehet alá eco órákban.",
+          "em_ai_min_temp": "A ház soha nem hűl ez alá. 10-es komfortnál a célon marad."
+        }
       }
     },
     "error": {
       "no_public_url": "A pushhoz a HYXI felhője által elérhető nyilvános HTTPS URL szükséges. Állítsd be a Home Assistant Cloudot vagy egy külső HTTPS URL-t (Beállítások → Rendszer → Hálózat), vagy adj meg https:// kezdetű egyéni URL-t.",
       "price_entity_missing": "Ez a szenzor nem létezik. Előbb telepítsd és állítsd be az árintegrációt, majd válaszd ki a szenzorát.",
-      "api_key_required": "Add meg a tokent."
+      "api_key_required": "Add meg a tokent.",
+      "invalid_url": "Adjon meg http:// vagy https:// kezdetű URL-t."
     }
   },
   "entity": {
@@ -832,6 +896,34 @@
           "self_consume": "Akku használata",
           "export": "Eladás a hálózatba"
         }
+      },
+      "em_ai_plan": {
+        "name": "MI-terv",
+        "state": {
+          "waiting": "Várakozik",
+          "running": "Tervez",
+          "ok": "Terv kész",
+          "failed": "Sikertelen",
+          "invalid": "Elutasítva"
+        }
+      },
+      "em_ai_battery_action": {
+        "name": "MI akkumulátor-művelet",
+        "state": {
+          "charge": "Töltés",
+          "discharge": "Kisütés",
+          "hold": "Megtartás",
+          "self_consume": "Saját fogyasztás"
+        }
+      },
+      "em_ai_heating_action": {
+        "name": "MI fűtési művelet",
+        "state": {
+          "off": "Ki",
+          "eco": "Eco",
+          "normal": "Normál",
+          "preheat": "Előfűtés"
+        }
       }
     },
     "number": {
@@ -957,6 +1049,12 @@
       },
       "em_surplus_battery_reserve": {
         "name": "Többlet akkumulátor-tartalék"
+      },
+      "em_ai_comfort": {
+        "name": "Komfort vagy költség"
+      },
+      "em_ai_target_temperature": {
+        "name": "Cél belső hőmérséklet"
       }
     },
     "switch": {
@@ -989,6 +1087,12 @@
       },
       "dispatch": {
         "name": "Akkumulátor-vezérlés"
+      },
+      "em_ai_follow_plan": {
+        "name": "MI-terv követése"
+      },
+      "em_ai_steer_heating": {
+        "name": "Az MI vezérli a fűtést"
       }
     },
     "button": {
@@ -1048,6 +1152,9 @@
       },
       "refresh_settings": {
         "name": "Beállítások frissítése"
+      },
+      "em_ai_replan": {
+        "name": "Újratervezés most"
       }
     }
   },

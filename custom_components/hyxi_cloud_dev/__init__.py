@@ -27,6 +27,7 @@ from .const import (
     BASE_URL_DEFAULT,
     CONF_ACCESS_KEY,
     CONF_EM_BIG_LOAD_ENTITIES,
+    CONF_EM_AI_ENABLED,
     CONF_EM_ENABLED,
     CONF_EM_EXTRA_PV_ENTITIES,
     CONF_EM_FORECAST_ENTITY,
@@ -318,6 +319,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: HyxiConfigEntry) -> bool
         coordinator.engine.start()
     if coordinator.tariff is not None:
         coordinator.tariff.start()
+    if coordinator.ai_planner is not None:
+        coordinator.ai_planner.start()
 
     if discovery is not None:
         # After the platforms, so each is listening for new devices.
@@ -456,6 +459,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: HyxiConfigEntry) -> boo
         coordinator.engine.stop()
     if coordinator.tariff is not None:
         coordinator.tariff.stop()
+    if coordinator.ai_planner is not None:
+        coordinator.ai_planner.stop()
     for controller in coordinator.protection_controllers.values():
         controller.stop()
     if is_modbus_entry(entry):
@@ -611,6 +616,12 @@ def _async_setup_energy_manager(
         from .tariff_manager import TariffManager
 
         coordinator.tariff = TariffManager(hass, entry.options, engine.battery_view)
+    if entry.options.get(CONF_EM_AI_ENABLED):
+        from .ai_planner import AIPlanner
+
+        coordinator.ai_planner = AIPlanner(
+            hass, entry.options, engine, coordinator.tariff
+        )
 
     # Register EM virtual device under its inverter. The link is left out
     # (not set to None) when the inverter isn't found, so a lookup miss
