@@ -1,6 +1,6 @@
 {
-  "domain": "hyxi_cloud",
-  "name": "HYXI",
+  "domain": "hyxi_cloud_dev",
+  "name": "HYXI (Dev)",
   "after_dependencies": ["cloud", "modbus"],
   "codeowners": [
     "@Veldkornet"
@@ -11,7 +11,7 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Veldkornet/ha-hyxi-cloud/issues",
   "loggers": [
-    "custom_components.hyxi_cloud",
+    "custom_components.hyxi_cloud_dev",
     "hyxi_cloud_api"
   ],
   "requirements": [

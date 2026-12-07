@@ -7,9 +7,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from custom_components.hyxi_cloud import control_verify
-from custom_components.hyxi_cloud.const import DOMAIN
-from custom_components.hyxi_cloud.protection import HyxiBatteryProtectionController
+from custom_components.hyxi_cloud_dev import control_verify
+from custom_components.hyxi_cloud_dev.const import DOMAIN
+from custom_components.hyxi_cloud_dev.protection import HyxiBatteryProtectionController
 from tests import conftest
 
 
@@ -460,7 +460,7 @@ async def test_proactive_state_restore_on_start():
     registry.async_get_entity_id.return_value = "sensor.inverter_last_sent_mode"
 
     with patch(
-        "custom_components.hyxi_cloud.protection.er.async_get", return_value=registry
+        "custom_components.hyxi_cloud_dev.protection.er.async_get", return_value=registry
     ):
         await controller.async_start()
 
@@ -775,7 +775,7 @@ async def test_ensure_mode_swallows_a_rejected_control_write(caplog):
     """
     import logging
 
-    from custom_components.hyxi_cloud import protection as protection_mod
+    from custom_components.hyxi_cloud_dev import protection as protection_mod
 
     class _ControlError(Exception):
         pass
@@ -788,7 +788,7 @@ async def test_ensure_mode_swallows_a_rejected_control_write(caplog):
 
     with _patch_control_errors(protection_mod, _ControlError):
         caplog.set_level(
-            logging.DEBUG, logger="custom_components.hyxi_cloud.protection"
+            logging.DEBUG, logger="custom_components.hyxi_cloud_dev.protection"
         )
 
         await controller._ensure_mode("idle")  # must not raise
@@ -819,7 +819,7 @@ async def test_ensure_mode_permission_denied_gets_distinct_guidance(caplog):
     """
     import logging
 
-    from custom_components.hyxi_cloud import protection as protection_mod
+    from custom_components.hyxi_cloud_dev import protection as protection_mod
 
     class _ControlError(Exception):
         pass
@@ -836,7 +836,7 @@ async def test_ensure_mode_permission_denied_gets_distinct_guidance(caplog):
 
     with _patch_control_errors(protection_mod, _ControlError):
         caplog.set_level(
-            logging.DEBUG, logger="custom_components.hyxi_cloud.protection"
+            logging.DEBUG, logger="custom_components.hyxi_cloud_dev.protection"
         )
 
         controller._send_control = AsyncMock(side_effect=permission_denied)
@@ -878,7 +878,7 @@ async def test_ensure_mode_not_forwarded_gets_its_own_guidance(caplog):
     cooldown."""
     import logging
 
-    from custom_components.hyxi_cloud import protection as protection_mod
+    from custom_components.hyxi_cloud_dev import protection as protection_mod
 
     class _ControlError(Exception):
         pass
@@ -893,7 +893,7 @@ async def test_ensure_mode_not_forwarded_gets_its_own_guidance(caplog):
         )
         controller._send_control = AsyncMock(side_effect=not_forwarded)
         caplog.set_level(
-            logging.DEBUG, logger="custom_components.hyxi_cloud.protection"
+            logging.DEBUG, logger="custom_components.hyxi_cloud_dev.protection"
         )
 
         await controller._ensure_mode("idle")  # must not raise
@@ -918,7 +918,7 @@ async def test_ensure_mode_permission_denied_requires_exact_code_boundary(caplog
     """
     import logging
 
-    from custom_components.hyxi_cloud import protection as protection_mod
+    from custom_components.hyxi_cloud_dev import protection as protection_mod
 
     class _ControlError(Exception):
         pass
@@ -933,7 +933,7 @@ async def test_ensure_mode_permission_denied_requires_exact_code_boundary(caplog
 
     with _patch_control_errors(protection_mod, _ControlError):
         caplog.set_level(
-            logging.DEBUG, logger="custom_components.hyxi_cloud.protection"
+            logging.DEBUG, logger="custom_components.hyxi_cloud_dev.protection"
         )
 
         controller._send_control = AsyncMock(side_effect=lookalike_code)
@@ -952,7 +952,7 @@ async def test_ensure_mode_control_error_on_modbus_never_gets_cloud_guidance(cap
     """
     import logging
 
-    from custom_components.hyxi_cloud import protection as protection_mod
+    from custom_components.hyxi_cloud_dev import protection as protection_mod
 
     class _ControlError(Exception):
         pass
@@ -967,7 +967,7 @@ async def test_ensure_mode_control_error_on_modbus_never_gets_cloud_guidance(cap
 
     with _patch_control_errors(protection_mod, _ControlError):
         caplog.set_level(
-            logging.DEBUG, logger="custom_components.hyxi_cloud.protection"
+            logging.DEBUG, logger="custom_components.hyxi_cloud_dev.protection"
         )
 
         await controller._ensure_mode("idle")  # must not raise
@@ -1017,7 +1017,7 @@ def test_get_param_registry_and_state_fallbacks():
     mock_registry.async_get_entity_id.return_value = None
 
     with patch(
-        "custom_components.hyxi_cloud.protection.er.async_get",
+        "custom_components.hyxi_cloud_dev.protection.er.async_get",
         return_value=mock_registry,
     ):
         # 1. Registry returns None
@@ -1049,7 +1049,7 @@ def test_get_power_value_fallbacks():
     mock_registry.async_get_entity_id.return_value = None
 
     with patch(
-        "custom_components.hyxi_cloud.protection.er.async_get",
+        "custom_components.hyxi_cloud_dev.protection.er.async_get",
         return_value=mock_registry,
     ):
         # 1. Registry returns None
@@ -1219,7 +1219,7 @@ def test_handle_device_rejected_first_time_warns_and_clears_mode(caplog):
     controller._last_sent_trace_id = "TRACE123"
 
     with caplog.at_level(
-        logging.DEBUG, logger="custom_components.hyxi_cloud.protection"
+        logging.DEBUG, logger="custom_components.hyxi_cloud_dev.protection"
     ):
         controller._handle_device_rejected("idle", "TRACE123")
 
@@ -1261,7 +1261,7 @@ def test_handle_device_rejected_leaves_superseded_send_alone(caplog):
     controller._last_sent_trace_id = "NEWER_TRACE"  # a newer command already sent
 
     with caplog.at_level(
-        logging.DEBUG, logger="custom_components.hyxi_cloud.protection"
+        logging.DEBUG, logger="custom_components.hyxi_cloud_dev.protection"
     ):
         controller._handle_device_rejected("idle", "OLD_TRACE")  # stale rejection
 
@@ -1383,7 +1383,7 @@ def test_note_manual_mode_ignores_a_send_older_than_one_already_applied():
 
 def protection_module_logger():
     """Return protection.py's module logger, for asserting on _LOGGER.log calls."""
-    from custom_components.hyxi_cloud import protection as protection_mod
+    from custom_components.hyxi_cloud_dev import protection as protection_mod
 
     return protection_mod._LOGGER
 

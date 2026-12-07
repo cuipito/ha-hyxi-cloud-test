@@ -40,7 +40,7 @@ _WEBHOOKS = {
 
 def _legacy_webhook_id(entry: ConfigEntry, key: str) -> str:
     """The webhook ID an entry without random IDs used for key."""
-    return f"hyxi_cloud_{entry.entry_id}{_WEBHOOKS[key][1]}"
+    return f"hyxi_cloud_dev_{entry.entry_id}{_WEBHOOKS[key][1]}"
 
 
 def _register_webhook(

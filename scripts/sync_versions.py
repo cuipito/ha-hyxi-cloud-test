@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-MANIFEST_PATH = ROOT / "custom_components" / "hyxi_cloud" / "manifest.json"
+MANIFEST_PATH = ROOT / "custom_components" / "hyxi_cloud_dev" / "manifest.json"
 PYPROJECT_PATH = ROOT / "pyproject.toml"
 
 

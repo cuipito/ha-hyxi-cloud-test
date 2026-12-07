@@ -15,12 +15,12 @@ def _record(name: str, level: int, message: str) -> logging.LogRecord:
 @pytest.mark.parametrize(
     "message",
     [
-        "Detected that custom integration 'hyxi_cloud' sets "
+        "Detected that custom integration 'hyxi_cloud_dev' sets "
         + "`DeviceInfo['via_device_id']`; set the attribute instead, which is "
         + "deprecated",
-        "The deprecated alias UNDEFINED was used from hyxi_cloud. It will be "
+        "The deprecated alias UNDEFINED was used from hyxi_cloud_dev. It will be "
         + "removed in HA Core 2027.12.",
-        "Detected that custom integration 'hyxi_cloud' calls x. This will stop "
+        "Detected that custom integration 'hyxi_cloud_dev' calls x. This will stop "
         + "working in Home Assistant 2027.1.0",
     ],
 )
@@ -36,17 +36,17 @@ def test_a_deprecation_warning_from_home_assistant_is_found(message):
         _record(
             "homeassistant.config_entries",
             logging.WARNING,
-            "Config entry 'x' for hyxi_cloud integration not ready yet",
+            "Config entry 'x' for hyxi_cloud_dev integration not ready yet",
         ),
         _record(
             "homeassistant.helpers.frame",
             logging.INFO,
-            "custom integration 'hyxi_cloud' is deprecated",
+            "custom integration 'hyxi_cloud_dev' is deprecated",
         ),
         _record(
-            "custom_components.hyxi_cloud",
+            "custom_components.hyxi_cloud_dev",
             logging.WARNING,
-            "hyxi_cloud: a deprecated field was seen",
+            "hyxi_cloud_dev: a deprecated field was seen",
         ),
         _record(
             "homeassistant.helpers.frame",

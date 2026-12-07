@@ -2,6 +2,6 @@
 * @Veldkornet
 
 # Energy Manager (the last matching rule wins, so both owners are listed)
-/custom_components/hyxi_cloud/engine.py   @Veldkornet @cuipito
+/custom_components/hyxi_cloud_dev/engine.py   @Veldkornet @cuipito
 /tests/**/test_*engine*.py                @Veldkornet @cuipito
 /tests/**/test_energy_manager*.py         @Veldkornet @cuipito

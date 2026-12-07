@@ -2279,7 +2279,7 @@ class HyxiSubscriptionStatusSensor(
                 "error": getattr(coord, "alarm_push_error", None),
             },
             # Everything HYXI holds for these credentials, including any
-            # left behind, for cancelling with hyxi_cloud.cancel_subscription.
+            # left behind, for cancelling with hyxi_cloud_dev.cancel_subscription.
             "subscriptions": [
                 {
                     "subscribe_code": sub.subscribe_code,

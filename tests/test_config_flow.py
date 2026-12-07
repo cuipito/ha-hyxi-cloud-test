@@ -91,7 +91,7 @@ def mock_ha_environment():
         if "hyxi" in m and m != "hyxi_cloud_api":
             del sys.modules[m]
 
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     importlib.reload(config_flow_mod)
 
@@ -126,8 +126,8 @@ def config_flow(mock_ha_environment):
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.HyxiApiClient")
-@patch("custom_components.hyxi_cloud.config_flow.async_get_clientsession")
+@patch("custom_components.hyxi_cloud_dev.config_flow.HyxiApiClient")
+@patch("custom_components.hyxi_cloud_dev.config_flow.async_get_clientsession")
 async def test_validate_input_success(
     mock_get_session, mock_api_client_class, config_flow, mock_hyxi_client
 ):
@@ -138,8 +138,8 @@ async def test_validate_input_success(
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.HyxiApiClient")
-@patch("custom_components.hyxi_cloud.config_flow.async_get_clientsession")
+@patch("custom_components.hyxi_cloud_dev.config_flow.HyxiApiClient")
+@patch("custom_components.hyxi_cloud_dev.config_flow.async_get_clientsession")
 async def test_validate_input_invalid_auth(
     mock_get_session, mock_api_client_class, config_flow, mock_hyxi_client
 ):
@@ -151,8 +151,8 @@ async def test_validate_input_invalid_auth(
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.HyxiApiClient")
-@patch("custom_components.hyxi_cloud.config_flow.async_get_clientsession")
+@patch("custom_components.hyxi_cloud_dev.config_flow.HyxiApiClient")
+@patch("custom_components.hyxi_cloud_dev.config_flow.async_get_clientsession")
 async def test_validate_input_invalid_auth_during_device_fetch(
     mock_get_session, mock_api_client_class, config_flow, mock_hyxi_client
 ):
@@ -165,8 +165,8 @@ async def test_validate_input_invalid_auth_during_device_fetch(
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.HyxiApiClient")
-@patch("custom_components.hyxi_cloud.config_flow.async_get_clientsession")
+@patch("custom_components.hyxi_cloud_dev.config_flow.HyxiApiClient")
+@patch("custom_components.hyxi_cloud_dev.config_flow.async_get_clientsession")
 async def test_validate_input_cannot_connect(
     mock_get_session, mock_api_client_class, config_flow, mock_hyxi_client
 ):
@@ -180,8 +180,8 @@ async def test_validate_input_cannot_connect(
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.HyxiApiClient")
-@patch("custom_components.hyxi_cloud.config_flow.async_get_clientsession")
+@patch("custom_components.hyxi_cloud_dev.config_flow.HyxiApiClient")
+@patch("custom_components.hyxi_cloud_dev.config_flow.async_get_clientsession")
 async def test_validate_input_timeout(
     mock_get_session, mock_api_client_class, config_flow, mock_hyxi_client
 ):
@@ -193,8 +193,8 @@ async def test_validate_input_timeout(
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.HyxiApiClient")
-@patch("custom_components.hyxi_cloud.config_flow.async_get_clientsession")
+@patch("custom_components.hyxi_cloud_dev.config_flow.HyxiApiClient")
+@patch("custom_components.hyxi_cloud_dev.config_flow.async_get_clientsession")
 async def test_validate_input_unknown_error(
     mock_get_session, mock_api_client_class, config_flow, mock_hyxi_client
 ):
@@ -208,8 +208,8 @@ async def test_validate_input_unknown_error(
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.HyxiApiClient")
-@patch("custom_components.hyxi_cloud.config_flow.async_get_clientsession")
+@patch("custom_components.hyxi_cloud_dev.config_flow.HyxiApiClient")
+@patch("custom_components.hyxi_cloud_dev.config_flow.async_get_clientsession")
 async def test_validate_input_no_devices(
     mock_get_session, mock_api_client_class, config_flow, mock_hyxi_client
 ):
@@ -221,8 +221,8 @@ async def test_validate_input_no_devices(
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.HyxiApiClient")
-@patch("custom_components.hyxi_cloud.config_flow.async_get_clientsession")
+@patch("custom_components.hyxi_cloud_dev.config_flow.HyxiApiClient")
+@patch("custom_components.hyxi_cloud_dev.config_flow.async_get_clientsession")
 async def test_validate_input_get_all_device_data_none(
     mock_get_session, mock_api_client_class, config_flow, mock_hyxi_client
 ):
@@ -246,7 +246,7 @@ async def test_step_cloud_show_form(config_flow):
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.HyxiConfigFlow._validate_input")
+@patch("custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow._validate_input")
 async def test_step_cloud_success(mock_validate_input, config_flow):
     mock_validate_input.return_value = None
     config_flow.async_set_unique_id = AsyncMock()
@@ -266,7 +266,7 @@ async def test_step_cloud_success(mock_validate_input, config_flow):
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.HyxiConfigFlow._validate_input")
+@patch("custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow._validate_input")
 async def test_step_cloud_selected_region_resolves_base_url(
     mock_validate_input, config_flow
 ):
@@ -291,7 +291,7 @@ async def test_step_cloud_selected_region_resolves_base_url(
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow._build_user_schema")
+@patch("custom_components.hyxi_cloud_dev.config_flow._build_user_schema")
 async def test_step_cloud_show_form_suggests_region_from_country(
     mock_build_schema, config_flow
 ):
@@ -311,7 +311,7 @@ async def test_step_cloud_show_form_suggests_region_from_country(
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.HyxiConfigFlow._validate_input")
+@patch("custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow._validate_input")
 async def test_step_cloud_validation_error(mock_validate_input, config_flow):
     mock_validate_input.return_value = "invalid_auth"
     config_flow.async_set_unique_id = AsyncMock()
@@ -365,7 +365,7 @@ async def test_step_reauth_confirm_show_form(config_flow):
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.HyxiConfigFlow._validate_input")
+@patch("custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow._validate_input")
 async def test_step_reauth_confirm_success(mock_validate_input, config_flow):
     """Resubmitting the same (pre-filled) region on reauth keeps the same base_url."""
     mock_validate_input.return_value = None
@@ -401,7 +401,7 @@ async def test_step_reauth_confirm_success(mock_validate_input, config_flow):
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.HyxiConfigFlow._validate_input")
+@patch("custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow._validate_input")
 async def test_step_reauth_confirm_region_change(mock_validate_input, config_flow):
     """Reauth also lets the user correct the region -- e.g. the account was
     migrated to a different HYXI server, or it was picked wrong at install."""
@@ -446,7 +446,7 @@ async def test_step_reauth_confirm_show_form_preselects_current_region(config_fl
     config_flow.reauth_entry = mock_entry
 
     with patch(
-        "custom_components.hyxi_cloud.config_flow._build_user_schema"
+        "custom_components.hyxi_cloud_dev.config_flow._build_user_schema"
     ) as mock_build_schema:
         config_flow.async_show_form = MagicMock(
             return_value={"type": "form", "step_id": "reauth_confirm", "errors": {}}
@@ -470,7 +470,7 @@ async def test_step_reauth_confirm_show_form_falls_back_from_base_url(config_flo
     config_flow.reauth_entry = mock_entry
 
     with patch(
-        "custom_components.hyxi_cloud.config_flow._build_user_schema"
+        "custom_components.hyxi_cloud_dev.config_flow._build_user_schema"
     ) as mock_build_schema:
         config_flow.async_show_form = MagicMock(
             return_value={"type": "form", "step_id": "reauth_confirm", "errors": {}}
@@ -481,7 +481,7 @@ async def test_step_reauth_confirm_show_form_falls_back_from_base_url(config_flo
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.HyxiConfigFlow._validate_input")
+@patch("custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow._validate_input")
 async def test_step_reauth_confirm_validation_error(mock_validate_input, config_flow):
     mock_validate_input.return_value = "invalid_auth"
     mock_entry = MagicMock()
@@ -516,7 +516,7 @@ async def test_step_reauth_confirm_raises_when_reauth_entry_unset(config_flow):
 @pytest.mark.asyncio
 async def test_options_flow_updates_push_settings(mock_ha_environment):
     """Test push rate/URL are saved (rate coerced to int) when push stays on."""
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     config_entry = MagicMock()
     config_entry.options = {config_flow_mod.CONF_ENABLE_PUSH: True}  # already on
@@ -545,7 +545,7 @@ async def test_options_flow_enabling_em_auto_enables_battery_control(
 ):
     """Test toggling 'enable_energy_manager' on auto-enables battery control
     (EM requires it) and routes straight to the energy_manager step."""
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     config_entry = MagicMock()
     config_entry.options = {}
@@ -569,7 +569,7 @@ async def test_options_flow_reloads_step_when_battery_control_just_enabled(
 ):
     """Test turning on battery control (without also deciding on EM in the
     same submit) reloads the init step so the EM toggle can appear."""
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     config_entry = MagicMock()
     config_entry.options = {}
@@ -591,7 +591,7 @@ async def test_options_flow_reloads_step_when_battery_control_just_enabled(
 @pytest.mark.asyncio
 async def test_options_flow_reloads_step_when_push_just_enabled(mock_ha_environment):
     """Test turning on push reloads the init step so the rate/URL fields appear."""
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     config_entry = MagicMock()
     config_entry.options = {}
@@ -613,7 +613,7 @@ async def test_options_flow_show_form_includes_push_fields_when_enabled(
     mock_ha_environment,
 ):
     """Test the rate/URL fields are added to the schema once push is on."""
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     config_entry = MagicMock()
     config_entry.options = {
@@ -638,7 +638,7 @@ async def test_options_flow_show_form_includes_em_toggle_when_eligible(
 ):
     """Test the EM toggle field is added when battery control is already on
     and a control-capable device is present."""
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     config_entry = MagicMock()
     config_entry.entry_id = "test_entry_id"
@@ -661,7 +661,7 @@ async def test_options_flow_show_form_includes_em_toggle_when_eligible(
 
 
 def test_get_options_flow(mock_ha_environment):
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     config_entry = MagicMock()
 
@@ -678,7 +678,7 @@ def test_get_options_flow(mock_ha_environment):
 
 @pytest.mark.asyncio
 async def test_options_flow_show_form_default_fallback(mock_ha_environment):
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     config_entry = MagicMock()
     config_entry.options = {}  # Empty options to trigger default fallback
@@ -706,7 +706,7 @@ async def test_options_flow_show_form_default_fallback(mock_ha_environment):
 
 @pytest.mark.asyncio
 async def test_options_flow_show_form(mock_ha_environment):
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     config_entry = MagicMock()
     config_entry.options = {"update_interval": 10}
@@ -730,7 +730,7 @@ async def test_options_flow_show_form(mock_ha_environment):
 
 @pytest.mark.asyncio
 async def test_options_flow_success(mock_ha_environment):
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     config_entry = MagicMock()
     options_flow = config_flow_mod.HyxiOptionsFlowHandler(config_entry)
@@ -745,7 +745,7 @@ async def test_options_flow_success(mock_ha_environment):
 
 
 def _halo_options_flow(*, modbus=False):
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     config_entry = MagicMock()
     config_entry.entry_id = "test_entry_id"
@@ -776,9 +776,9 @@ def test_control_capable_includes_micro_ess_when_supported(mock_ha_environment):
 
     with (
         patch(
-            "custom_components.hyxi_cloud.const.CLOUD_BATTERY_CONTROL_SUPPORTED", True
+            "custom_components.hyxi_cloud_dev.const.CLOUD_BATTERY_CONTROL_SUPPORTED", True
         ),
-        patch("custom_components.hyxi_cloud.const.MICRO_ESS_CONTROL_SUPPORTED", True),
+        patch("custom_components.hyxi_cloud_dev.const.MICRO_ESS_CONTROL_SUPPORTED", True),
     ):
         assert options_flow._get_control_capable_sns() == ["SN_HALO_1"]
         assert options_flow._has_control_capable_device() is True
@@ -796,7 +796,7 @@ def test_modbus_halo_is_control_capable(mock_ha_environment):
 @pytest.mark.usefixtures("cloud_battery_control")
 def test_control_capable_includes_hybrid_inverter(mock_ha_environment):
     """A hybrid inverter is control-capable."""
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     config_entry = MagicMock()
     config_entry.entry_id = "test_entry_id"
@@ -814,7 +814,7 @@ def test_control_capable_includes_hybrid_inverter(mock_ha_environment):
 
 def test_get_sns_by_device_type_hass_not_set(mock_ha_environment):
     """Guard returns [] when self.hass was never assigned (fresh flow instance)."""
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     config_entry = MagicMock()
     config_entry.entry_id = "test_entry_id"
@@ -827,7 +827,7 @@ def test_get_sns_by_device_type_hass_not_set(mock_ha_environment):
 
 def test_get_sns_by_device_type_entry_not_loaded(mock_ha_environment):
     """Guard returns [] when the entry isn't loaded."""
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     config_entry = MagicMock()
     config_entry.entry_id = "test_entry_id"
@@ -846,10 +846,10 @@ def test_get_sns_by_device_type_entry_not_loaded(mock_ha_environment):
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.HyxiConfigFlow._validate_input")
+@patch("custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow._validate_input")
 async def test_step_cloud_already_configured(mock_validate_input, config_flow):
     """Test step_user when the entry is already configured (Unique ID abort)."""
-    import custom_components.hyxi_cloud.config_flow as config_flow_mod
+    import custom_components.hyxi_cloud_dev.config_flow as config_flow_mod
 
     mock_validate_input.return_value = None
     config_flow.async_set_unique_id = AsyncMock()
@@ -1012,7 +1012,7 @@ async def test_async_step_energy_manager_with_input_creates_entry(mock_ha_enviro
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow._build_em_schema")
+@patch("custom_components.hyxi_cloud_dev.config_flow._build_em_schema")
 @pytest.mark.usefixtures("cloud_battery_control")
 async def test_async_step_energy_manager_autoselects_single_sn(
     mock_build_schema, mock_ha_environment
@@ -1044,7 +1044,7 @@ async def test_async_step_energy_manager_autoselects_single_sn(
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow._build_em_schema")
+@patch("custom_components.hyxi_cloud_dev.config_flow._build_em_schema")
 @pytest.mark.usefixtures("cloud_battery_control")
 async def test_async_step_energy_manager_keeps_existing_sn_selection(
     mock_build_schema, mock_ha_environment
@@ -1089,7 +1089,7 @@ def modbus_flow(config_flow):
     # hass.config_entries.async_entry_for_domain_unique_id(self.handler, ...)
     # in _validate_modbus's own-entry-aware uniqueness check).
     config_flow.context = {}
-    config_flow.handler = "hyxi_cloud"
+    config_flow.handler = "hyxi_cloud_dev"
     config_flow.async_set_unique_id = AsyncMock()
     config_flow._abort_if_unique_id_configured = MagicMock()
     # No existing entry at this address by default -- config_flow.hass is a
@@ -1307,7 +1307,7 @@ async def test_modbus_all_probe_points_timing_out_reports_no_device(modbus_flow)
 
 @pytest.mark.asyncio
 async def test_modbus_connection_failure_reports_cannot_connect(modbus_flow):
-    from custom_components.hyxi_cloud.const import MODBUS_TCP_FRAMERS
+    from custom_components.hyxi_cloud_dev.const import MODBUS_TCP_FRAMERS
 
     fake = _fake_modbus_modules()
     fake.unit.read_input_registers = AsyncMock(side_effect=OSError("no route to host"))
@@ -1740,7 +1740,7 @@ async def test_modbus_tcp_short_circuits_when_host_is_unreachable(modbus_flow):
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.asyncio.open_connection")
+@patch("custom_components.hyxi_cloud_dev.config_flow.asyncio.open_connection")
 async def test_tcp_reachable_true_on_successful_connect(mock_open, config_flow):
     """config_flow, not modbus_flow -- that fixture stubs _tcp_reachable
     itself, which is exactly the method under test here."""
@@ -1756,7 +1756,7 @@ async def test_tcp_reachable_true_on_successful_connect(mock_open, config_flow):
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.asyncio.open_connection")
+@patch("custom_components.hyxi_cloud_dev.config_flow.asyncio.open_connection")
 async def test_tcp_reachable_true_even_if_close_races(mock_open, config_flow):
     """The connect itself succeeded -- that's what's being reported here --
     so a close-time race (the remote end already gone) must not flip the
@@ -1771,7 +1771,7 @@ async def test_tcp_reachable_true_even_if_close_races(mock_open, config_flow):
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.asyncio.open_connection")
+@patch("custom_components.hyxi_cloud_dev.config_flow.asyncio.open_connection")
 async def test_tcp_reachable_false_on_connection_refused(mock_open, config_flow):
     mock_open.side_effect = ConnectionRefusedError("no listener on that port")
 
@@ -1781,7 +1781,7 @@ async def test_tcp_reachable_false_on_connection_refused(mock_open, config_flow)
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.config_flow.asyncio.open_connection")
+@patch("custom_components.hyxi_cloud_dev.config_flow.asyncio.open_connection")
 async def test_tcp_reachable_false_on_timeout(mock_open, config_flow):
     """A host that silently drops packets (no route, wrong VLAN) times out
     rather than refusing -- this is the case DETECTION_CONNECT_TIMEOUT

@@ -14,7 +14,7 @@ from hyxi_cloud_api import (
     SubscriptionType,
 )
 
-from custom_components.hyxi_cloud.const import (
+from custom_components.hyxi_cloud_dev.const import (
     CONF_ENABLE_PUSH,
     CONF_PUSH_URL,
     DOMAIN,
@@ -48,7 +48,7 @@ _NEWER_TYPE = Subscription(
 @pytest.fixture
 def client():
     """The mocked HyxiApiClient the entry gets."""
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as client_class:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as client_class:
         mock_client = AsyncMock()
         mock_client.compute_derived_metrics = MagicMock(return_value={})
         serve_devices(mock_client, _DEVICE)
@@ -149,10 +149,10 @@ async def test_setup_removes_the_purge_button_and_old_code_store(
         f"{entry.entry_id}_purge_old_subscriptions",
         config_entry=entry,
     )
-    hass_storage["hyxi_cloud_subscriptions"] = {
+    hass_storage["hyxi_cloud_dev_subscriptions"] = {
         "version": 1,
         "minor_version": 1,
-        "key": "hyxi_cloud_subscriptions",
+        "key": "hyxi_cloud_dev_subscriptions",
         "data": {"codes": ["code-alarm"]},
     }
 
@@ -160,7 +160,7 @@ async def test_setup_removes_the_purge_button_and_old_code_store(
     await hass.async_block_till_done()
 
     assert registry.async_get(purge.entity_id) is None
-    assert "hyxi_cloud_subscriptions" not in hass_storage
+    assert "hyxi_cloud_dev_subscriptions" not in hass_storage
 
 
 @pytest.mark.asyncio

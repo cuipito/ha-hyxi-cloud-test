@@ -1,6 +1,6 @@
-"""Tests for the hyxi_cloud const module."""
+"""Tests for the hyxi_cloud_dev const module."""
 
-from custom_components.hyxi_cloud.const import (
+from custom_components.hyxi_cloud_dev.const import (
     BASE_URL_DEFAULT,
     CONF_BACK_DISCOVERY,
     CONF_ENABLE_PUSH,
@@ -298,8 +298,8 @@ def test_mask_url():
     """Verify mask_url correctly obscures URLs."""
     # 1. Custom URL webhook
     assert (
-        mask_url("https://example.com/api/webhook/hyxi_cloud_entry_123")
-        == "https://[MASKED_DOMAIN]/api/webhook/hyxi_cloud_***"
+        mask_url("https://example.com/api/webhook/hyxi_cloud_dev_entry_123")
+        == "https://[MASKED_DOMAIN]/api/webhook/hyxi_cloud_dev_***"
     )
 
     # 2. Nabu Casa webhook
@@ -315,7 +315,7 @@ def test_mask_url():
     # 4. Malformed URL that makes urlparse raise -- falls back to a generic
     # masked placeholder rather than leaking the unparseable original.
     assert (
-        mask_url("http://[::1") == "https://[MASKED_DOMAIN]/api/webhook/hyxi_cloud_***"
+        mask_url("http://[::1") == "https://[MASKED_DOMAIN]/api/webhook/hyxi_cloud_dev_***"
     )
 
 

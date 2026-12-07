@@ -68,7 +68,7 @@ ignore = ["E501", "N818", "S105", "N999"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["S101", "S105", "S106", "N802", "E402"]
-"custom_components/hyxi_cloud/__init__.py" = ["N812"]
+"custom_components/hyxi_cloud_dev/__init__.py" = ["N812"]
 
 [tool.vulture]
 paths = ["custom_components"]
@@ -87,7 +87,7 @@ asyncio_default_fixture_loop_scope = "function"
 addopts = "--ignore=tests/integration -p no:respx"
 
 [tool.coverage.run]
-source = ["custom_components/hyxi_cloud"]
+source = ["custom_components/hyxi_cloud_dev"]
 
 [tool.coverage.report]
 show_missing = true

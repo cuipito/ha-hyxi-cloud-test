@@ -84,7 +84,7 @@ if not isinstance(getattr(_hyxi_api, "HyxiAuthError", None), type):
     _hyxi_api.HyxiAuthError = type("HyxiAuthError", (Exception,), {})
 
 
-import custom_components.hyxi_cloud.coordinator as hc_coord  # pylint: disable=wrong-import-position
+import custom_components.hyxi_cloud_dev.coordinator as hc_coord  # pylint: disable=wrong-import-position
 
 importlib.reload(hc_coord)
 
@@ -102,7 +102,7 @@ def no_retry_delays():
 @pytest.fixture(autouse=True)
 def mock_store():
     """Mock the Store class."""
-    with patch("custom_components.hyxi_cloud.coordinator.Store") as mock_store:
+    with patch("custom_components.hyxi_cloud_dev.coordinator.Store") as mock_store:
         mock_instance = mock_store.return_value
         mock_instance.async_save = AsyncMock()
         mock_instance.async_load = AsyncMock(return_value=None)
@@ -295,11 +295,11 @@ async def test_async_sync_device_metadata_no_change():
     mock_dev_reg = MagicMock()
     with (
         patch(
-            "custom_components.hyxi_cloud.coordinator.dr.async_get",
+            "custom_components.hyxi_cloud_dev.coordinator.dr.async_get",
             return_value=mock_dev_reg,
         ),
         patch(
-            "custom_components.hyxi_cloud.coordinator.get_software_version",
+            "custom_components.hyxi_cloud_dev.coordinator.get_software_version",
             return_value="1.2.3",
         ),
     ):
@@ -328,11 +328,11 @@ async def test_async_sync_device_metadata_with_change():
     mock_dev_reg = MagicMock()
     with (
         patch(
-            "custom_components.hyxi_cloud.coordinator.dr.async_get",
+            "custom_components.hyxi_cloud_dev.coordinator.dr.async_get",
             return_value=mock_dev_reg,
         ),
         patch(
-            "custom_components.hyxi_cloud.coordinator.get_software_version",
+            "custom_components.hyxi_cloud_dev.coordinator.get_software_version",
             return_value="1.2.3",
         ),
     ):
@@ -371,7 +371,7 @@ async def test_async_sync_device_metadata_device_not_found():
 
     mock_dev_reg = MagicMock()
     with patch(
-        "custom_components.hyxi_cloud.coordinator.dr.async_get",
+        "custom_components.hyxi_cloud_dev.coordinator.dr.async_get",
         return_value=mock_dev_reg,
     ):
         mock_dev_reg.async_get_device_by_identifier.return_value = None
@@ -394,7 +394,7 @@ async def test_async_update_data_empty_devices_warning():
         MagicMock(), mock_client, mock_entry
     )
 
-    with patch("custom_components.hyxi_cloud.coordinator._LOGGER.warning") as mock_warn:
+    with patch("custom_components.hyxi_cloud_dev.coordinator._LOGGER.warning") as mock_warn:
         result = await coordinator._async_update_data()
         assert result == {}
         mock_warn.assert_any_call(

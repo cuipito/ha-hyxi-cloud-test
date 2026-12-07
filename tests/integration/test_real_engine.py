@@ -15,17 +15,17 @@ from homeassistant.util import dt as dt_util
 from hyxi_cloud_api import HyxiApiClient
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.hyxi_cloud.const import (
+from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_ENABLED,
     CONF_EM_INVERTER_SN,
     CONF_EM_P1_ENTITY,
     DOMAIN,
 )
-from custom_components.hyxi_cloud.engine import (
+from custom_components.hyxi_cloud_dev.engine import (
     EMEntityConfig,
     EnergyManagerEngine,
 )
-from custom_components.hyxi_cloud.protection import HyxiBatteryProtectionController
+from custom_components.hyxi_cloud_dev.protection import HyxiBatteryProtectionController
 
 
 @pytest.mark.asyncio
@@ -1339,7 +1339,7 @@ def _not_forwarded_engine(hass: HomeAssistant, caplog):
     client.set_peak_shaving.side_effect = not_forwarded
     _expire_cooldowns(engine)
     engine._last_sent_power["charge"] = 0
-    caplog.set_level(logging.DEBUG, logger="custom_components.hyxi_cloud.engine")
+    caplog.set_level(logging.DEBUG, logger="custom_components.hyxi_cloud_dev.engine")
     return engine, client, not_forwarded
 
 
@@ -1677,7 +1677,7 @@ async def test_engine_check_soc_limits_mode_transitions(hass: HomeAssistant):
         "is_night": False,
         "night_soc_target": 30,
     }
-    from custom_components.hyxi_cloud.engine import DecisionState
+    from custom_components.hyxi_cloud_dev.engine import DecisionState
 
     # emergency_solar_charge while already charging -> adjust_power branch
     engine._current_mode = "charge"
@@ -1734,7 +1734,7 @@ async def test_engine_check_soc_limits_mode_transitions(hass: HomeAssistant):
 @pytest.mark.asyncio
 async def test_engine_check_export_limit_branches(hass: HomeAssistant):
     """Test every branch of the single-phase export-limiting priority check."""
-    from custom_components.hyxi_cloud.engine import DecisionState
+    from custom_components.hyxi_cloud_dev.engine import DecisionState
 
     engine, coordinator, _entry = _make_engine(
         hass,
@@ -1859,7 +1859,7 @@ async def test_engine_check_export_limit_branches(hass: HomeAssistant):
 @pytest.mark.asyncio
 async def test_engine_check_high_load_disabled(hass: HomeAssistant):
     """Test _check_high_load returns False when the assist switch is off."""
-    from custom_components.hyxi_cloud.engine import DecisionState
+    from custom_components.hyxi_cloud_dev.engine import DecisionState
 
     engine, _coordinator, _entry = _make_engine(hass)
     s = DecisionState(
@@ -1882,7 +1882,7 @@ async def test_engine_check_high_load_disabled(hass: HomeAssistant):
 async def test_engine_check_high_load_below_threshold(hass: HomeAssistant):
     """Test _check_high_load returns False when the assist switch is on but
     home load hasn't actually exceeded the threshold."""
-    from custom_components.hyxi_cloud.engine import DecisionState
+    from custom_components.hyxi_cloud_dev.engine import DecisionState
 
     engine, _coordinator, _entry = _make_engine(hass)
     registry = er.async_get(hass)
@@ -1914,7 +1914,7 @@ async def test_engine_check_high_load_below_threshold(hass: HomeAssistant):
 @pytest.mark.asyncio
 async def test_engine_check_night_daytime_preservation(hass: HomeAssistant):
     """Test the daytime night-reserve-preservation branch of _check_night."""
-    from custom_components.hyxi_cloud.engine import DecisionState
+    from custom_components.hyxi_cloud_dev.engine import DecisionState
 
     engine, _coordinator, _entry = _make_engine(hass, options={"em_dry_run": True})
     registry = er.async_get(hass)
@@ -1954,7 +1954,7 @@ async def test_engine_check_night_returns_false_when_nothing_applies(
 ):
     """Test _check_night falls through to False when night mode is on but
     neither the nighttime nor the daytime-preservation condition is met."""
-    from custom_components.hyxi_cloud.engine import DecisionState
+    from custom_components.hyxi_cloud_dev.engine import DecisionState
 
     engine, _coordinator, _entry = _make_engine(hass)
     registry = er.async_get(hass)
@@ -1986,7 +1986,7 @@ async def test_engine_check_night_returns_false_when_nothing_applies(
 async def test_engine_check_solar_branches(hass: HomeAssistant):
     """Test _check_solar's battery-full branch, bottomout-cooldown doubling,
     and sunset-urgency adjustment."""
-    from custom_components.hyxi_cloud.engine import DecisionState
+    from custom_components.hyxi_cloud_dev.engine import DecisionState
 
     engine, _coordinator, _entry = _make_engine(hass, options={"em_dry_run": True})
 
@@ -2037,7 +2037,7 @@ async def test_engine_check_solar_branches(hass: HomeAssistant):
 @pytest.mark.asyncio
 async def test_engine_solar_entry_and_tune_logic(hass: HomeAssistant):
     """Test the low-solar entry branch and the tune-logic exit/balanced branches."""
-    from custom_components.hyxi_cloud.engine import DecisionState, SolarConfig
+    from custom_components.hyxi_cloud_dev.engine import DecisionState, SolarConfig
 
     engine, _coordinator, _entry = _make_engine(hass, options={"em_dry_run": True})
 
@@ -2418,7 +2418,7 @@ async def test_a_hung_decision_falls_back_to_self_consume(hass: HomeAssistant):
         await engine._set_mode("charge", 1000)
 
     with (
-        patch("custom_components.hyxi_cloud.engine.DECISION_TIMEOUT", 0.01),
+        patch("custom_components.hyxi_cloud_dev.engine.DECISION_TIMEOUT", 0.01),
         patch.object(engine, "_make_decision", new=charging_decision),
     ):
         engine._loop_tick(None)

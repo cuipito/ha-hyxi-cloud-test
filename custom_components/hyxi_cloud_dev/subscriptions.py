@@ -208,7 +208,7 @@ def _log_push_subscription_failure(push_type: str, err_msg: str) -> None:
             "Failed to register %s subscription: %s. "
             "If you have an active/orphaned subscription on another instance, find its code in the "
             "Subscription Status sensor's 'subscriptions' attribute and cancel it using the "
-            "'hyxi_cloud.cancel_subscription' service.",
+            "'hyxi_cloud_dev.cancel_subscription' service.",
             push_type,
             err_msg,
         )

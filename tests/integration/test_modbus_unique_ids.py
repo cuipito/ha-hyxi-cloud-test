@@ -12,8 +12,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.hyxi_cloud import async_migrate_entry
-from custom_components.hyxi_cloud.const import CONFIG_VERSION, DOMAIN
+from custom_components.hyxi_cloud_dev import async_migrate_entry
+from custom_components.hyxi_cloud_dev.const import CONFIG_VERSION, DOMAIN
 from tests.integration.entries import cloud_entry, lookup_entity_id, serve_devices
 from tests.integration.test_modbus import _modbus_entry, _seeded_connection
 
@@ -29,7 +29,7 @@ CLOUD_HALO = {
 @pytest.fixture
 def cloud_client():
     """The mocked HyxiApiClient a cloud entry gets."""
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as client_class:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as client_class:
         mock_client = AsyncMock()
         mock_client.compute_derived_metrics = MagicMock(return_value={})
         mock_client.list_subscriptions.return_value = []
@@ -217,7 +217,7 @@ async def test_a_row_already_on_the_modbus_prefix_gives_way(hass: HomeAssistant)
 async def test_the_migration_logs_no_serials(hass: HomeAssistant, caplog):
     """Re-keying logs masked ids, also for an entity keyed on the
     inverter's serial that sits on its battery's device, and on a clash."""
-    caplog.set_level(logging.DEBUG, logger="custom_components.hyxi_cloud")
+    caplog.set_level(logging.DEBUG, logger="custom_components.hyxi_cloud_dev")
     entry = _modbus_entry(hass, modbus_family="halo")
     devices = dr.async_get(hass)
     inverter = devices.async_get_or_create(
@@ -255,7 +255,7 @@ async def test_the_migration_logs_no_serials(hass: HomeAssistant, caplog):
     ours = "\n".join(
         record.getMessage()
         for record in caplog.records
-        if record.name.startswith("custom_components.hyxi_cloud")
+        if record.name.startswith("custom_components.hyxi_cloud_dev")
     )
     assert "Re-keying" in ours
     assert "already holds it" in ours

@@ -14,14 +14,14 @@ from homeassistant.util import dt as dt_util
 from hyxi_cloud_api import DiscoveryResult
 from pytest_homeassistant.common import async_fire_time_changed
 
-from custom_components.hyxi_cloud.const import (
+from custom_components.hyxi_cloud_dev.const import (
     CONF_BACK_DISCOVERY,
     CONF_ENABLE_PUSH,
     CONF_PUSH_URL,
     DOMAIN,
     entry_stable_key,
 )
-from custom_components.hyxi_cloud.coordinator import (
+from custom_components.hyxi_cloud_dev.coordinator import (
     DISCOVERY_INTERVAL,
 )
 from tests.integration.entries import (
@@ -51,7 +51,7 @@ def _devices(*sns: str) -> dict:
 @pytest.fixture
 def client():
     """The mocked HyxiApiClient every setup of the entry gets."""
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as client_class:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as client_class:
         mock_client = AsyncMock()
         # Synchronous on the real client; the coordinator calls it when it
         # merges a poll into existing data.
@@ -405,7 +405,7 @@ async def test_a_device_whose_first_poll_failed_is_added_once_polled(
     seed_cache(hass_storage, entry, _devices("SN_A"))
     serve_devices(client, _devices("SN_A", "SN_B"))
     client.poll_devices.side_effect = TimeoutError("unreachable")
-    with patch("custom_components.hyxi_cloud.coordinator.POLL_RETRY_DELAY", 0):
+    with patch("custom_components.hyxi_cloud_dev.coordinator.POLL_RETRY_DELAY", 0):
         await _setup(hass, entry)
         coordinator = entry.runtime_data
         assert not _registered(hass, entry, "SN_B")

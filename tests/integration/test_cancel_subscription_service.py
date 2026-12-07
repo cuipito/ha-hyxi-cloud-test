@@ -1,4 +1,4 @@
-"""Integration tests for the admin-only hyxi_cloud.cancel_subscription
+"""Integration tests for the admin-only hyxi_cloud_dev.cancel_subscription
 service and the entry it cancels with."""
 
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -15,8 +15,8 @@ from homeassistant.setup import async_setup_component
 from hyxi_cloud_api import HyxiApiClient, Subscription, SubscriptionType
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.hyxi_cloud.const import DOMAIN
-from custom_components.hyxi_cloud.services import _loaded_coordinators
+from custom_components.hyxi_cloud_dev.const import DOMAIN
+from custom_components.hyxi_cloud_dev.services import _loaded_coordinators
 from tests.integration.entries import cloud_entry, serve_devices
 from tests.integration.test_modbus import _modbus_entry, _seeded_connection
 
@@ -46,7 +46,7 @@ def clients():
     """Two mocked HyxiApiClients, one for each entry set up, in order."""
     first, second = _client(), _client()
     with patch(
-        "custom_components.hyxi_cloud.HyxiApiClient", side_effect=[first, second]
+        "custom_components.hyxi_cloud_dev.HyxiApiClient", side_effect=[first, second]
     ):
         yield first, second
 

@@ -208,7 +208,7 @@ class FakeEngine:
         pass
 
     # ── Decision logic — 1:1 copy from engine.py ────────────────────────
-    # Keep in sync with custom_components/hyxi_cloud/engine.py
+    # Keep in sync with custom_components/hyxi_cloud_dev/engine.py
 
     async def _make_decision(self) -> None:
         solar = self._get_solar()
@@ -839,7 +839,7 @@ class TestHAStateUtilities:
         """Test getting float from HA state handles valid, invalid and missing states."""
         from unittest.mock import MagicMock
 
-        from custom_components.hyxi_cloud.engine import EnergyManagerEngine
+        from custom_components.hyxi_cloud_dev.engine import EnergyManagerEngine
 
         # We need to mock HA just enough to test the float getter
         hass_mock = MagicMock()
@@ -897,7 +897,7 @@ class TestHasPeakShaving:
         """Test _has_peak_shaving logic."""
         from unittest.mock import MagicMock
 
-        from custom_components.hyxi_cloud.engine import EnergyManagerEngine
+        from custom_components.hyxi_cloud_dev.engine import EnergyManagerEngine
 
         # Create minimal engine instance without triggering __init__ logic
         engine = object.__new__(EnergyManagerEngine)

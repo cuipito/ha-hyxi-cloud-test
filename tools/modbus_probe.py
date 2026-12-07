@@ -92,7 +92,7 @@ SPACES = ("input", "holding")
 # device or gateway at this moment, not a statement about the register.
 ABSENT_ERRORS = (IllegalDataAddressError,)
 
-# What `detect` reads, mirrored from custom_components/hyxi_cloud/const.py --
+# What `detect` reads, mirrored from custom_components/hyxi_cloud_dev/const.py --
 # MODBUS_FAMILY_SIGNATURES and the two plausibility bounds. Keep them in step.
 # HALO is checked first, on switch_status rather than a BMS register -- a HALO
 # with an offline BMS answers nothing in the BMS range while still answering

@@ -7,7 +7,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.hyxi_cloud.const import DOMAIN, device_unique_id
+from custom_components.hyxi_cloud_dev.const import DOMAIN, device_unique_id
 from tests.integration.entries import cloud_entry, lookup_entity_id, serve_devices
 
 MICRO_SN = "MICRO1"
@@ -39,7 +39,7 @@ MICRO_METRICS = {
 @pytest.fixture
 def client():
     """The mocked HyxiApiClient every setup of the entry gets."""
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as client_class:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as client_class:
         mock_client = AsyncMock()
         mock_client.access_key = "ak"
         client_class.return_value = mock_client

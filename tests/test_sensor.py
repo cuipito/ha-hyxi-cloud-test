@@ -120,7 +120,7 @@ sys.modules["homeassistant.util.dt"] = mock_dt
 mock_ha.util.dt = mock_dt  # Ensure both paths work
 
 # Now import and reload the component to ensure it uses the mock
-import custom_components.hyxi_cloud.sensor as sensor_mod
+import custom_components.hyxi_cloud_dev.sensor as sensor_mod
 
 importlib.reload(sensor_mod)
 
@@ -181,7 +181,7 @@ async def test_async_setup_entry(mock_coordinator, mock_entry):
 
     # Mock battery control to False for simplicity
     with unittest.mock.patch(
-        "custom_components.hyxi_cloud.sensor.is_battery_control_enabled",
+        "custom_components.hyxi_cloud_dev.sensor.is_battery_control_enabled",
         return_value=False,
     ):
         await sensor_mod.async_setup_entry(hass, mock_entry, async_add_entities)
@@ -249,7 +249,7 @@ async def test_async_setup_entry_modbus_skips_unread_pre_registered_keys():
     async_add_entities = MagicMock()
 
     with unittest.mock.patch(
-        "custom_components.hyxi_cloud.sensor.is_battery_control_enabled",
+        "custom_components.hyxi_cloud_dev.sensor.is_battery_control_enabled",
         return_value=False,
     ):
         await sensor_mod.async_setup_entry(hass, entry, async_add_entities)
@@ -296,7 +296,7 @@ async def test_async_setup_entry_adds_microinverter_summary(mock_entry):
     async_add_entities = MagicMock()
 
     with unittest.mock.patch(
-        "custom_components.hyxi_cloud.sensor.is_battery_control_enabled",
+        "custom_components.hyxi_cloud_dev.sensor.is_battery_control_enabled",
         return_value=False,
     ):
         await sensor_mod.async_setup_entry(hass, mock_entry, async_add_entities)
@@ -368,7 +368,7 @@ async def test_async_setup_entry_skips_last_sent_mode_for_unknown_phase(
     async_add_entities = MagicMock()
 
     with unittest.mock.patch(
-        "custom_components.hyxi_cloud.sensor.is_battery_control_enabled",
+        "custom_components.hyxi_cloud_dev.sensor.is_battery_control_enabled",
         return_value=True,
     ):
         await sensor_mod.async_setup_entry(hass, mock_entry, async_add_entities)
@@ -405,7 +405,7 @@ async def test_async_setup_entry_modbus_halo_gets_last_sent_mode_sensor(
     async_add_entities = MagicMock()
 
     with unittest.mock.patch(
-        "custom_components.hyxi_cloud.sensor.is_battery_control_enabled",
+        "custom_components.hyxi_cloud_dev.sensor.is_battery_control_enabled",
         return_value=True,
     ):
         await sensor_mod.async_setup_entry(hass, entry, async_add_entities)
@@ -436,7 +436,7 @@ async def test_async_setup_entry_cloud_halo_skips_last_sent_mode_sensor(
     async_add_entities = MagicMock()
 
     with unittest.mock.patch(
-        "custom_components.hyxi_cloud.sensor.is_battery_control_enabled",
+        "custom_components.hyxi_cloud_dev.sensor.is_battery_control_enabled",
         return_value=True,
     ):
         await sensor_mod.async_setup_entry(hass, mock_entry, async_add_entities)
@@ -687,7 +687,7 @@ async def test_async_setup_entry_modbus_adds_connection_type_sensor():
     async_add_entities = MagicMock()
 
     with unittest.mock.patch(
-        "custom_components.hyxi_cloud.sensor.is_battery_control_enabled",
+        "custom_components.hyxi_cloud_dev.sensor.is_battery_control_enabled",
         return_value=False,
     ):
         await sensor_mod.async_setup_entry(hass, entry, async_add_entities)
@@ -706,7 +706,7 @@ def test_log_device_processing_skips_when_debug_disabled(caplog):
     masked-metrics dict or emit a record. Tested directly (rather than via
     async_setup_entry) so it doesn't depend on some other test having left
     DEBUG enabled for this logger."""
-    caplog.set_level(logging.WARNING, logger="custom_components.hyxi_cloud.sensor")
+    caplog.set_level(logging.WARNING, logger="custom_components.hyxi_cloud_dev.sensor")
 
     sensor_mod._log_device_processing(
         "SN123", "hybrid_inverter", {"batSoc": "82", "deviceSn": "SN123"}

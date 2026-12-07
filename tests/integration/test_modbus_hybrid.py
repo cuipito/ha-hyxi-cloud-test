@@ -18,8 +18,8 @@ import pytest
 from modbus_connection import IllegalDataAddressError, ModbusTimeoutError
 from modbus_connection.pytest_plugin import MockModbusConnection
 
-from custom_components.hyxi_cloud.modbus.client import SETTINGS_REFRESH_SECONDS
-from custom_components.hyxi_cloud.modbus.client_hybrid import HyxiHybridModbusClient
+from custom_components.hyxi_cloud_dev.modbus.client import SETTINGS_REFRESH_SECONDS
+from custom_components.hyxi_cloud_dev.modbus.client_hybrid import HyxiHybridModbusClient
 from tests.integration import settings_refresh_asserts as refresh
 
 

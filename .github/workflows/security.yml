@@ -68,7 +68,7 @@ jobs:
       - name: Bandit (Python Security)
         run: |
           # 👇 Using pipx to securely run bandit with sarif support without triggering Scorecard
-          pipx run --spec "bandit[sarif]" bandit -r custom_components/hyxi_cloud/ -ll -f sarif -o bandit-results.sarif
+          pipx run --spec "bandit[sarif]" bandit -r custom_components/hyxi_cloud_dev/ -ll -f sarif -o bandit-results.sarif
 
       - name: Upload Bandit Results
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5

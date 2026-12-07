@@ -17,7 +17,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.hyxi_cloud.const import (
+from custom_components.hyxi_cloud_dev.const import (
     CONF_ACCESS_KEY,
     CONF_SECRET_KEY,
     DOMAIN,
@@ -27,7 +27,7 @@ from tests.integration.entries import cloud_entry, serve_devices
 
 
 async def _setup_with_devices(hass: HomeAssistant, entry: MockConfigEntry, data: dict):
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as mock_client_class:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as mock_client_class:
         mock_client = AsyncMock()
         mock_client._refresh_token.return_value = True
         serve_devices(mock_client, data)

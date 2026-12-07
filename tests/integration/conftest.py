@@ -10,7 +10,7 @@ from tests.integration.entries import home_assistant_warnings_about_us
 @pytest.fixture
 def client():
     """The mocked HyxiApiClient the entry gets."""
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as client_class:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as client_class:
         mock_client = AsyncMock()
         mock_client.compute_derived_metrics = MagicMock(return_value={})
         mock_client.list_subscriptions.return_value = []
@@ -21,10 +21,10 @@ def client():
 @pytest.fixture
 def unloads():
     """Counts the entry's unloads, which is once per reload."""
-    import custom_components.hyxi_cloud as integration
+    import custom_components.hyxi_cloud_dev as integration
 
     with patch(
-        "custom_components.hyxi_cloud.async_unload_entry",
+        "custom_components.hyxi_cloud_dev.async_unload_entry",
         wraps=integration.async_unload_entry,
     ) as unload:
         yield unload

@@ -14,7 +14,7 @@ from hyxi_cloud_api import AuthorizationType
 if TYPE_CHECKING:
     from modbus_connection import ModbusSerialParams, ModbusTcpParams
 
-DOMAIN = "hyxi_cloud"
+DOMAIN = "hyxi_cloud_dev"
 CONF_ACCESS_KEY = "access_key"
 CONF_SECRET_KEY = "secret_key"
 BASE_URL_DEFAULT = "https://open.hyxicloud.com"
@@ -523,7 +523,7 @@ def mask_subscription_code(code: str | None) -> str:
     much an opaque account-linked identifier and shouldn't appear in
     cleartext in logs, even though it isn't a device serial number. The
     "(masked)" suffix makes it obvious this isn't the literal code to copy
-    into the hyxi_cloud.cancel_subscription service or the API library.
+    into the hyxi_cloud_dev.cancel_subscription service or the API library.
     """
     return f"{mask_sn(code)} (masked)"
 
@@ -537,18 +537,18 @@ def mask_url(url: str | None) -> str:
     try:
         parsed = urlparse(str(url))
         # Mask netloc
-        # For path, mask the final part which is the webhook ID (e.g. /api/webhook/hyxi_cloud_abc123)
+        # For path, mask the final part which is the webhook ID (e.g. /api/webhook/hyxi_cloud_dev_abc123)
         path_parts = parsed.path.strip("/").split("/")
         if path_parts:
             # Check if it looks like a webhook ID
-            if path_parts[-1].startswith("hyxi_cloud_"):
-                path_parts[-1] = "hyxi_cloud_***"
+            if path_parts[-1].startswith("hyxi_cloud_dev_"):
+                path_parts[-1] = "hyxi_cloud_dev_***"
             elif len(path_parts[-1]) > 10:  # arbitrary long ID
                 path_parts[-1] = "***"
         masked_path = "/" + "/".join(path_parts)
         return f"{parsed.scheme}://[MASKED_DOMAIN]{masked_path}"
     except Exception:  # pylint: disable=broad-except
-        return "https://[MASKED_DOMAIN]/api/webhook/hyxi_cloud_***"
+        return "https://[MASKED_DOMAIN]/api/webhook/hyxi_cloud_dev_***"
 
 
 # Sensitive device fields besides the serial, plant ID and IMEI fields

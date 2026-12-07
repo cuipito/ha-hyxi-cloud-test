@@ -15,7 +15,7 @@ Home Assistant instance for manual testing.
   there. This isn't hypothetical: it happened during testing, and the fix
   is exactly this indirection.
 - **`../dev_env/docker-compose.yml`** defines the `homeassistant` service:
-  a real HA instance with `custom_components/hyxi_cloud` live-mounted, the
+  a real HA instance with `custom_components/hyxi_cloud_dev` live-mounted, the
   same one `dev_env/manage.sh` drives directly with `docker compose up -d`
   (container name `ha_dev_hyxi`, ports `8123`/`5678`). This file's
   `include:` pulls it in unmodified, rather than devcontainer.json listing

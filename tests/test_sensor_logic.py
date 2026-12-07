@@ -105,8 +105,8 @@ if "aiohttp" not in sys.modules:
 
 
 # Standardize import style to resolve code scanning alert no. 50
-import custom_components.hyxi_cloud.const as const_mod
-import custom_components.hyxi_cloud.sensor as sensor_mod
+import custom_components.hyxi_cloud_dev.const as const_mod
+import custom_components.hyxi_cloud_dev.sensor as sensor_mod
 
 try:
     importlib.reload(const_mod)
@@ -123,8 +123,8 @@ except ImportError:
 
 # Wire up real const.py functions into sensor_mod to bypass MagicMock pollution.
 # This ensures that any test-level patch() targeting
-# 'custom_components.hyxi_cloud.sensor.normalize_device_type' or
-# 'custom_components.hyxi_cloud.sensor.get_raw_device_code'
+# 'custom_components.hyxi_cloud_dev.sensor.normalize_device_type' or
+# 'custom_components.hyxi_cloud_dev.sensor.get_raw_device_code'
 # correctly overrides the real implementations rather than a MagicMock.
 sensor_mod.normalize_device_type = const_mod.normalize_device_type
 sensor_mod.get_raw_device_code = const_mod.get_raw_device_code
@@ -149,7 +149,7 @@ def base_sensor():
 
 def test_mask_sn():
     """Verify mask_sn correctly hides the middle of serial numbers."""
-    from custom_components.hyxi_cloud.sensor import mask_sn
+    from custom_components.hyxi_cloud_dev.sensor import mask_sn
 
     # Empty/None handling
     assert mask_sn(None) == "****"
@@ -276,7 +276,7 @@ def test_collecttime_error_handling(base_sensor):
     assert sensor.native_value is None
 
     # Test OSError explicitly by patching datetime since OverflowError is now ValueError in Python 3.12+
-    with patch("custom_components.hyxi_cloud.sensor.datetime") as mock_dt:
+    with patch("custom_components.hyxi_cloud_dev.sensor.datetime") as mock_dt:
         mock_dt.fromtimestamp.side_effect = OSError("mocked OSError")
         coordinator.data["SN123"]["metrics"]["collectTime"] = 1234567890
         sensor._handle_coordinator_update()
@@ -673,7 +673,7 @@ def test_hyxi_sensor_last_seen(base_sensor):
     coordinator.data["SN123"]["metrics"]["last_seen"] = fixed_time_str
 
     with patch(
-        "custom_components.hyxi_cloud.sensor.dt_util.parse_datetime",
+        "custom_components.hyxi_cloud_dev.sensor.dt_util.parse_datetime",
         return_value=fixed_time_dt,
     ):
         sensor._handle_coordinator_update()
@@ -755,7 +755,7 @@ def test_battery_serial_mapping(base_sensor):
     assert sensor._attr_unique_id == "hyxi_INV123_batSoc"
     assert sensor.entity_id == "sensor.hyxi_inv123_batsoc"
     # Grouping: still the battery device.
-    assert sensor.device_info["identifiers"] == {("hyxi_cloud", "BAT_REAL_123")}
+    assert sensor.device_info["identifiers"] == {("hyxi_cloud_dev", "BAT_REAL_123")}
     assert sensor.device_info["name"] == "Battery BAT_REAL_123"
 
 
@@ -779,7 +779,7 @@ def test_log_glitch_once(base_sensor):
     override via `level=`)."""
     sensor, _ = base_sensor
 
-    with patch("custom_components.hyxi_cloud.sensor._LOGGER.log") as mock_log:
+    with patch("custom_components.hyxi_cloud_dev.sensor._LOGGER.log") as mock_log:
         # First time with value 123.4
         sensor._log_glitch_once(123.4, "Test glitch %s", 123.4)
         mock_log.assert_called_once_with(logging.DEBUG, "Test glitch %s", 123.4)
@@ -1025,7 +1025,7 @@ async def test_base_sensor_added_to_hass_invalid_restoration():
     last_state.state = "not-a-number"
     sensor.async_get_last_state = AsyncMock(return_value=last_state)
 
-    with patch("custom_components.hyxi_cloud.sensor._LOGGER.debug") as mock_debug:
+    with patch("custom_components.hyxi_cloud_dev.sensor._LOGGER.debug") as mock_debug:
         await sensor.async_added_to_hass()
 
         # Verify that _last_valid_value is None
@@ -1279,7 +1279,7 @@ async def test_new_telemetry_keys_registration_and_parsing():
         sensor_entity = registered_by_key[key]
         assert sensor_entity._attr_unique_id == f"hyxi_INV123_{key}"
         assert sensor_entity.device_info["identifiers"] == {
-            ("hyxi_cloud", "BAT_REAL_123")
+            ("hyxi_cloud_dev", "BAT_REAL_123")
         }
 
 
@@ -1490,7 +1490,7 @@ def test_hyxi_sensor_advanced_mappings(base_sensor):
     sensor.hass = MagicMock()
 
     with patch(
-        "custom_components.hyxi_cloud.sensor.via_device_id",
+        "custom_components.hyxi_cloud_dev.sensor.via_device_id",
         return_value="collector-device-id",
     ) as mock_via:
         assert sensor.device_info["via_device_id"] == "collector-device-id"
@@ -1603,7 +1603,7 @@ async def test_async_setup_entry_em_and_battery_options(monkeypatch):
 
     # We mock _LOGGER.isEnabledFor(logging.DEBUG) to True to cover that block
     with patch(
-        "custom_components.hyxi_cloud.sensor._LOGGER.isEnabledFor", return_value=True
+        "custom_components.hyxi_cloud_dev.sensor._LOGGER.isEnabledFor", return_value=True
     ):
         await sensor_mod.async_setup_entry(hass, entry, mock_async_add_entities)
 
@@ -1634,7 +1634,7 @@ def _period_sensor(direction="charge", period="today", metrics=None):
 
 
 def _at(sensor, moment):
-    with patch("custom_components.hyxi_cloud.sensor.dt_util.now", return_value=moment):
+    with patch("custom_components.hyxi_cloud_dev.sensor.dt_util.now", return_value=moment):
         sensor._recompute()
 
 

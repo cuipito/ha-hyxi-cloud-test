@@ -8,8 +8,8 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.hyxi_cloud import sensor as sensor_mod
-from custom_components.hyxi_cloud.const import (
+from custom_components.hyxi_cloud_dev import sensor as sensor_mod
+from custom_components.hyxi_cloud_dev.const import (
     CONF_ACCESS_KEY,
     CONF_MODBUS_BAUDRATE,
     CONF_MODBUS_DEVICE,
@@ -48,7 +48,7 @@ async def test_config_flow_success(hass: HomeAssistant):
 
     # 2. Configure with mock credentials and mock API client
     with patch(
-        "custom_components.hyxi_cloud.config_flow.HyxiApiClient"
+        "custom_components.hyxi_cloud_dev.config_flow.HyxiApiClient"
     ) as mock_client_class:
         mock_client = AsyncMock()
         mock_client._refresh_token.return_value = True
@@ -111,7 +111,7 @@ async def test_setup_entry_and_sensors(hass: HomeAssistant):
         }
     }
 
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as mock_client_class:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as mock_client_class:
         mock_client = AsyncMock()
         mock_client._refresh_token.return_value = True
         serve_devices(mock_client, mock_data)
@@ -158,7 +158,7 @@ async def test_em_parameter_number_survives_platform_poll(hass: HomeAssistant):
     set_computed_value(). This drives the real _set_param() call and the
     real poll handler, not mocks of either.
     """
-    from custom_components.hyxi_cloud.const import (
+    from custom_components.hyxi_cloud_dev.const import (
         CONF_EM_ENABLED,
         CONF_EM_INVERTER_SN,
         CONF_EM_P1_ENTITY,
@@ -188,7 +188,7 @@ async def test_em_parameter_number_survives_platform_poll(hass: HomeAssistant):
         }
     }
 
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as mock_client_class:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as mock_client_class:
         mock_client = AsyncMock()
         mock_client._refresh_token.return_value = True
         serve_devices(mock_client, mock_data)
@@ -246,7 +246,7 @@ async def test_config_flow_no_devices(hass: HomeAssistant):
     )
 
     with patch(
-        "custom_components.hyxi_cloud.config_flow.HyxiApiClient"
+        "custom_components.hyxi_cloud_dev.config_flow.HyxiApiClient"
     ) as mock_client_class:
         mock_client = AsyncMock()
         mock_client._refresh_token.return_value = True
@@ -293,7 +293,7 @@ async def test_enum_sensor_survives_out_of_range_api_value(hass: HomeAssistant):
             }
         }
 
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as mock_client_class:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as mock_client_class:
         mock_client = AsyncMock()
         mock_client._refresh_token.return_value = True
         serve_devices(mock_client, make_data("2"))
@@ -435,15 +435,15 @@ async def test_config_flow_modbus_tcp_through_real_schemas(hass: HomeAssistant):
         # harness blocks outright (no sockets/DNS in tests) -- stubbed
         # reachable so this test exercises the flow, not connectivity.
         patch(
-            "custom_components.hyxi_cloud.config_flow.HyxiConfigFlow._tcp_reachable",
+            "custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow._tcp_reachable",
             return_value=True,
         ),
         patch(
-            "custom_components.hyxi_cloud.config_flow."
+            "custom_components.hyxi_cloud_dev.config_flow."
             "HyxiConfigFlow._probe_and_detect_modbus",
             return_value=(None, "halo"),
         ),
-        patch("custom_components.hyxi_cloud.async_setup_entry", return_value=True),
+        patch("custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True),
     ):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
@@ -485,11 +485,11 @@ async def test_config_flow_modbus_probe_failure_shows_error(hass: HomeAssistant)
 
     with (
         patch(
-            "custom_components.hyxi_cloud.config_flow.HyxiConfigFlow._tcp_reachable",
+            "custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow._tcp_reachable",
             return_value=True,
         ),
         patch(
-            "custom_components.hyxi_cloud.config_flow."
+            "custom_components.hyxi_cloud_dev.config_flow."
             "HyxiConfigFlow._probe_and_detect_modbus",
             return_value=("no_device", "hybrid"),
         ),
@@ -582,15 +582,15 @@ async def test_reconfigure_updates_the_entry_and_reloads(hass: HomeAssistant):
 
     with (
         patch(
-            "custom_components.hyxi_cloud.config_flow.HyxiConfigFlow._tcp_reachable",
+            "custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow._tcp_reachable",
             return_value=True,
         ),
         patch(
-            "custom_components.hyxi_cloud.config_flow."
+            "custom_components.hyxi_cloud_dev.config_flow."
             "HyxiConfigFlow._probe_and_detect_modbus",
             return_value=(None, "hybrid"),
         ),
-        patch("custom_components.hyxi_cloud.async_setup_entry", return_value=True),
+        patch("custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True),
     ):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
@@ -628,11 +628,11 @@ async def test_reconfigure_can_switch_from_tcp_to_serial(hass: HomeAssistant):
 
     with (
         patch(
-            "custom_components.hyxi_cloud.config_flow."
+            "custom_components.hyxi_cloud_dev.config_flow."
             "HyxiConfigFlow._probe_and_detect_modbus",
             return_value=(None, "halo"),
         ),
-        patch("custom_components.hyxi_cloud.async_setup_entry", return_value=True),
+        patch("custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True),
     ):
         await hass.config_entries.flow.async_configure(
             result["flow_id"],
@@ -660,11 +660,11 @@ async def test_reconfigure_reprobe_failure_redisplays_the_form(hass: HomeAssista
 
     with (
         patch(
-            "custom_components.hyxi_cloud.config_flow.HyxiConfigFlow._tcp_reachable",
+            "custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow._tcp_reachable",
             return_value=True,
         ),
         patch(
-            "custom_components.hyxi_cloud.config_flow."
+            "custom_components.hyxi_cloud_dev.config_flow."
             "HyxiConfigFlow._probe_and_detect_modbus",
             return_value=("no_device", "halo"),
         ),
@@ -700,15 +700,15 @@ async def test_reconfigure_with_the_address_unchanged_does_not_abort_on_itself(
 
     with (
         patch(
-            "custom_components.hyxi_cloud.config_flow.HyxiConfigFlow._tcp_reachable",
+            "custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow._tcp_reachable",
             return_value=True,
         ),
         patch(
-            "custom_components.hyxi_cloud.config_flow."
+            "custom_components.hyxi_cloud_dev.config_flow."
             "HyxiConfigFlow._probe_and_detect_modbus",
             return_value=(None, "halo"),
         ),
-        patch("custom_components.hyxi_cloud.async_setup_entry", return_value=True),
+        patch("custom_components.hyxi_cloud_dev.async_setup_entry", return_value=True),
     ):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],

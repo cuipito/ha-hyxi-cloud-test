@@ -16,8 +16,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from custom_components.hyxi_cloud import control_verify
-from custom_components.hyxi_cloud.engine import EMEntityConfig, EnergyManagerEngine
+from custom_components.hyxi_cloud_dev import control_verify
+from custom_components.hyxi_cloud_dev.engine import EMEntityConfig, EnergyManagerEngine
 from tests import conftest
 
 _CONTROL_RESPONSE = {

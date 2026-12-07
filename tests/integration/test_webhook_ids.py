@@ -7,12 +7,12 @@ import pytest
 from homeassistant.core import HomeAssistant
 from hyxi_cloud_api import HyxiApiClient, Subscription, SubscriptionType
 
-from custom_components.hyxi_cloud.const import (
+from custom_components.hyxi_cloud_dev.const import (
     CONF_ENABLE_PUSH,
     CONF_PUSH_URL,
     DEFAULT_PUSH_RATE,
 )
-from custom_components.hyxi_cloud.subscriptions import _compute_subscription_fingerprint
+from custom_components.hyxi_cloud_dev.subscriptions import _compute_subscription_fingerprint
 from tests.integration.entries import accept_subscriptions, cloud_entry, serve_devices
 
 BASE_URL = "https://hyxi.example"
@@ -33,7 +33,7 @@ _DEVICE = {
 @pytest.fixture
 def client():
     """The mocked HyxiApiClient the entry gets, accepting subscriptions."""
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as client_class:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as client_class:
         mock_client = AsyncMock()
         mock_client.access_key = "ak"
         mock_client.compute_derived_metrics = MagicMock(return_value={})
@@ -136,8 +136,8 @@ def _upgraded_entry(hass: HomeAssistant, client, *, subscribed: bool = True):
     hass.config.components.add("cloud")
     entry = _push_entry(hass)
     old_ids = {
-        "push": f"hyxi_cloud_{entry.entry_id}",
-        "alarm": f"hyxi_cloud_{entry.entry_id}_alarm",
+        "push": f"hyxi_cloud_dev_{entry.entry_id}",
+        "alarm": f"hyxi_cloud_dev_{entry.entry_id}_alarm",
     }
     if subscribed:
         data = {}

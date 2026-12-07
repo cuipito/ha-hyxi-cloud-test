@@ -18,7 +18,7 @@ from pytest_homeassistant.common import (
     mock_restore_cache_with_extra_data,
 )
 
-from custom_components.hyxi_cloud.const import (
+from custom_components.hyxi_cloud_dev.const import (
     CONF_ACCESS_KEY,
     CONF_SECRET_KEY,
     DOMAIN,
@@ -51,7 +51,7 @@ async def _setup(hass: HomeAssistant, entry: MockConfigEntry, metrics: dict) -> 
             "metrics": {"deviceSn": INV_SN, "batSn": BAT_SN, **metrics},
         }
     }
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as mock_client_class:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as mock_client_class:
         mock_client = AsyncMock()
         mock_client._refresh_token.return_value = True
         serve_devices(mock_client, device)

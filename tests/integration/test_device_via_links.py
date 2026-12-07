@@ -17,8 +17,8 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.hyxi_cloud import _async_setup_energy_manager
-from custom_components.hyxi_cloud.const import (
+from custom_components.hyxi_cloud_dev import _async_setup_energy_manager
+from custom_components.hyxi_cloud_dev.const import (
     CONF_ACCESS_KEY,
     CONF_EM_ENABLED,
     CONF_EM_INVERTER_SN,
@@ -54,7 +54,7 @@ def _make_entry(hass: HomeAssistant, options: dict | None = None) -> MockConfigE
 
 
 async def _setup(hass: HomeAssistant, entry: MockConfigEntry, data: dict) -> None:
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as mock_client_class:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as mock_client_class:
         mock_client = AsyncMock()
         mock_client._refresh_token.return_value = True
         serve_devices(mock_client, data)
@@ -140,7 +140,7 @@ async def test_energy_manager_keeps_its_link_when_the_inverter_is_not_found(
         patch.object(
             dr.DeviceRegistry, "async_get_device_by_identifier", return_value=None
         ),
-        patch("custom_components.hyxi_cloud.engine.EnergyManagerEngine"),
+        patch("custom_components.hyxi_cloud_dev.engine.EnergyManagerEngine"),
     ):
         _async_setup_energy_manager(hass, entry, coordinator)
     coordinator.engine = running_engine

@@ -17,7 +17,7 @@ from pytest_homeassistant.test_util.aiohttp import (
     AiohttpClientMockResponse,
 )
 
-from custom_components.hyxi_cloud.const import (
+from custom_components.hyxi_cloud_dev.const import (
     BASE_URL_DEFAULT,
     CONF_ACCESS_KEY,
     CONF_SECRET_KEY,
@@ -107,7 +107,7 @@ async def test_config_flow_reports_token_failures(
     assert result["errors"] == {"base": error}
 
 
-@patch("custom_components.hyxi_cloud.coordinator.AUTH_RECHECK_DELAY", 0)
+@patch("custom_components.hyxi_cloud_dev.coordinator.AUTH_RECHECK_DELAY", 0)
 async def test_setup_with_rejected_keys_starts_reauth(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ):
@@ -125,7 +125,7 @@ async def test_setup_with_rejected_keys_starts_reauth(
     assert [str(call[1]) for call in aioclient_mock.mock_calls] == [TOKEN_URL] * 2
 
 
-@patch("custom_components.hyxi_cloud.coordinator.AUTH_RECHECK_DELAY", 0)
+@patch("custom_components.hyxi_cloud_dev.coordinator.AUTH_RECHECK_DELAY", 0)
 async def test_one_off_key_rejection_does_not_start_reauth(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ):

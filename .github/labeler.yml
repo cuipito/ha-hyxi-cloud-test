@@ -19,15 +19,15 @@
 "style":
   - changed-files:
       - any-glob-to-any-file:
-          - "custom_components/hyxi_cloud/static/**/*"
-          - "custom_components/hyxi_cloud/brand/**/*"
+          - "custom_components/hyxi_cloud_dev/static/**/*"
+          - "custom_components/hyxi_cloud_dev/brand/**/*"
 
 # 🌐 Translations
 "translations":
   - changed-files:
       - any-glob-to-any-file:
-          - "custom_components/hyxi_cloud/strings.json"
-          - "custom_components/hyxi_cloud/translations/**/*"
+          - "custom_components/hyxi_cloud_dev/strings.json"
+          - "custom_components/hyxi_cloud_dev/translations/**/*"
 
 # 🧪 Tests
 "test":
@@ -48,7 +48,7 @@
 "chore":
   - changed-files:
       - any-glob-to-any-file:
-          - "custom_components/hyxi_cloud/manifest.json"
+          - "custom_components/hyxi_cloud_dev/manifest.json"
           - "hacs.json" # repo-root HACS manifest — no per-integration copy exists
           - ".gitignore"
 
@@ -87,49 +87,49 @@
 "core":
   - changed-files:
       - any-glob-to-any-file:
-          - "custom_components/hyxi_cloud/__init__.py"
-          - "custom_components/hyxi_cloud/const.py"
-          - "custom_components/hyxi_cloud/entity.py"
-          - "custom_components/hyxi_cloud/services.yaml"
+          - "custom_components/hyxi_cloud_dev/__init__.py"
+          - "custom_components/hyxi_cloud_dev/const.py"
+          - "custom_components/hyxi_cloud_dev/entity.py"
+          - "custom_components/hyxi_cloud_dev/services.yaml"
 
 # 🧭 Config Flow (setup & options UI)
 "config-flow":
   - changed-files:
-      - any-glob-to-any-file: "custom_components/hyxi_cloud/config_flow.py"
+      - any-glob-to-any-file: "custom_components/hyxi_cloud_dev/config_flow.py"
 
 # 📡 Coordinator & Cloud Engine (data fetch/update logic)
 "coordinator":
   - changed-files:
       - any-glob-to-any-file:
-          - "custom_components/hyxi_cloud/coordinator.py"
-          - "custom_components/hyxi_cloud/engine.py"
+          - "custom_components/hyxi_cloud_dev/coordinator.py"
+          - "custom_components/hyxi_cloud_dev/engine.py"
 
 # 📊 Sensors (readonly entities)
 "sensor":
   - changed-files:
       - any-glob-to-any-file:
-          - "custom_components/hyxi_cloud/sensor.py"
-          - "custom_components/hyxi_cloud/binary_sensor.py"
+          - "custom_components/hyxi_cloud_dev/sensor.py"
+          - "custom_components/hyxi_cloud_dev/binary_sensor.py"
 
 # 🎛️ Controls (writable entities)
 "controls":
   - changed-files:
       - any-glob-to-any-file:
-          - "custom_components/hyxi_cloud/switch.py"
-          - "custom_components/hyxi_cloud/button.py"
-          - "custom_components/hyxi_cloud/number.py"
+          - "custom_components/hyxi_cloud_dev/switch.py"
+          - "custom_components/hyxi_cloud_dev/button.py"
+          - "custom_components/hyxi_cloud_dev/number.py"
 
 # 🛡️ Protection (safety/limit logic)
 "protection":
   - changed-files:
-      - any-glob-to-any-file: "custom_components/hyxi_cloud/protection.py"
+      - any-glob-to-any-file: "custom_components/hyxi_cloud_dev/protection.py"
 
 # 🔌 Modbus (local RTU transport — HALO + HYX-H hybrid)
 "modbus":
   - changed-files:
       - any-glob-to-any-file:
-          - "custom_components/hyxi_cloud/modbus/**/*"
-          - "custom_components/hyxi_cloud/modbus_coordinator.py"
+          - "custom_components/hyxi_cloud_dev/modbus/**/*"
+          - "custom_components/hyxi_cloud_dev/modbus_coordinator.py"
           - "tests/integration/test_modbus*.py"
           - "tests/test_modbus_probe.py"
           - "tools/modbus_probe.py"

@@ -14,7 +14,7 @@ from pytest_homeassistant.components.diagnostics import (
     get_diagnostics_for_config_entry,
 )
 
-from custom_components.hyxi_cloud.const import CONF_ENABLE_PUSH, CONF_PUSH_URL
+from custom_components.hyxi_cloud_dev.const import CONF_ENABLE_PUSH, CONF_PUSH_URL
 from tests.integration.entries import accept_subscriptions, cloud_entry, serve_devices
 from tests.integration.test_modbus import _modbus_entry, _seeded_connection
 
@@ -44,7 +44,7 @@ _LISTED = Subscription(
 @pytest.fixture
 def client():
     """The mocked HyxiApiClient the cloud entry gets, with push accepted."""
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as client_class:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as client_class:
         mock_client = AsyncMock()
         mock_client.compute_derived_metrics = MagicMock(return_value={})
         serve_devices(mock_client, _DEVICES)

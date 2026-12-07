@@ -1029,7 +1029,7 @@ def _cleanup_control_entities(
 
 # The list of subscription codes earlier versions kept; HYXI's own
 # subscription list replaces it.
-_LEGACY_SUBSCRIPTION_STORE = "hyxi_cloud_subscriptions"
+_LEGACY_SUBSCRIPTION_STORE = "hyxi_cloud_dev_subscriptions"
 
 
 async def _async_remove_subscription_store(hass: HomeAssistant) -> None:

@@ -16,7 +16,7 @@ def get_translation_keys():
     }
 
     # 1. Sensors from sensor.py
-    sensor_path = Path(__file__).parent / "../custom_components/hyxi_cloud/sensor.py"
+    sensor_path = Path(__file__).parent / "../custom_components/hyxi_cloud_dev/sensor.py"
     with sensor_path.open(encoding="utf-8") as f:
         content = f.read()
 
@@ -67,7 +67,7 @@ def get_translation_keys():
 
     # 2. Binary Sensors from binary_sensor.py
     binary_path = (
-        Path(__file__).parent / "../custom_components/hyxi_cloud/binary_sensor.py"
+        Path(__file__).parent / "../custom_components/hyxi_cloud_dev/binary_sensor.py"
     )
     with binary_path.open(encoding="utf-8") as f:
         content = f.read()
@@ -92,7 +92,7 @@ def get_translation_keys():
 def get_all_languages():
     """Get list of translation files."""
     translations_dir = (
-        Path(__file__).parent / "../custom_components/hyxi_cloud/translations"
+        Path(__file__).parent / "../custom_components/hyxi_cloud_dev/translations"
     )
     return [f.name for f in translations_dir.iterdir() if f.suffix == ".json"]
 
@@ -101,7 +101,7 @@ def load_translation(lang_file):
     """Load a translation JSON file."""
     path = (
         Path(__file__).parent
-        / "../custom_components/hyxi_cloud/translations"
+        / "../custom_components/hyxi_cloud_dev/translations"
         / lang_file
     )
     with path.open(encoding="utf-8") as f:
@@ -136,7 +136,7 @@ def get_work_mode_button_keys() -> set[str]:
     """Entity keys of the HALO work-mode buttons, read from WORK_MODE_ICONS in
     button.py. Parsed rather than imported: button.py can't be imported here
     without the HA mocks the platform tests install."""
-    path = Path(__file__).parent / "../custom_components/hyxi_cloud/button.py"
+    path = Path(__file__).parent / "../custom_components/hyxi_cloud_dev/button.py"
     for node in ast.parse(path.read_text(encoding="utf-8")).body:
         if (
             isinstance(node, ast.AnnAssign)
@@ -156,7 +156,7 @@ def get_credential_error_keys() -> set[str]:
     """The error codes the config flow's credential check returns: those it
     returns directly, and the wrong-key errors in const.py. Read from the
     source rather than imported, like get_work_mode_button_keys."""
-    package = Path(__file__).parent / "../custom_components/hyxi_cloud"
+    package = Path(__file__).parent / "../custom_components/hyxi_cloud_dev"
     keys: set[str] = set()
     for node in ast.walk(ast.parse((package / "config_flow.py").read_text("utf-8"))):
         if isinstance(node, ast.AsyncFunctionDef) and node.name == "_validate_input":
@@ -206,7 +206,7 @@ def test_strings_json_is_synchronized():
     """Verify that strings.json is synchronized with code and en.json."""
     code_keys = get_translation_keys()
 
-    path = Path(__file__).parent / "../custom_components/hyxi_cloud/strings.json"
+    path = Path(__file__).parent / "../custom_components/hyxi_cloud_dev/strings.json"
     with path.open(encoding="utf-8") as f:
         strings_json = json.load(f)
 
@@ -357,7 +357,7 @@ def test_translation_structure_and_keys():
     """Verify that all translation files have the exact same keys/structure as en.json, and strings.json matches en.json (except title)."""
     # 1. Load strings.json and en.json
     strings_path = (
-        Path(__file__).parent / "../custom_components/hyxi_cloud/strings.json"
+        Path(__file__).parent / "../custom_components/hyxi_cloud_dev/strings.json"
     )
     with strings_path.open(encoding="utf-8") as f:
         strings_json = json.load(f)
@@ -416,7 +416,7 @@ def test_strings_explain_push_at_setup():
     setup step and the callback URL page that follows it, and explain the
     error shown when push can't work; the structure test above carries
     them to every translation."""
-    path = Path(__file__).parent / "../custom_components/hyxi_cloud/strings.json"
+    path = Path(__file__).parent / "../custom_components/hyxi_cloud_dev/strings.json"
     config = json.loads(path.read_text(encoding="utf-8"))["config"]
     cloud = config["step"]["cloud"]
     assert cloud["data"]["enable_realtime_push"]

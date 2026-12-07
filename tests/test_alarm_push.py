@@ -13,16 +13,16 @@ if "homeassistant.components.cloud" not in sys.modules:
 
 # These imports must follow sys.modules patching — pylint: disable=wrong-import-position
 
-from custom_components.hyxi_cloud.const import (  # pylint: disable=wrong-import-position
+from custom_components.hyxi_cloud_dev.const import (  # pylint: disable=wrong-import-position
     CONF_ENABLE_PUSH,
     CONF_PUSH_RATE,
 )
-from custom_components.hyxi_cloud.subscriptions import (  # pylint: disable=wrong-import-position
+from custom_components.hyxi_cloud_dev.subscriptions import (  # pylint: disable=wrong-import-position
     SubscriptionError,
     _async_setup_alarm_subscription,
     _async_teardown_alarm_subscription,
 )
-from custom_components.hyxi_cloud.webhooks import _async_handle_alarm_webhook
+from custom_components.hyxi_cloud_dev.webhooks import _async_handle_alarm_webhook
 
 # pylint: enable=wrong-import-position
 
@@ -89,9 +89,9 @@ async def test_setup_alarm_subscription_success(
     mock_hass, mock_entry, mock_coordinator
 ):
     """Happy path: subscription registered and code persisted."""
-    webhook_url = "https://example.ngrok.app/api/webhook/hyxi_cloud_entry_test_alarm"
+    webhook_url = "https://example.ngrok.app/api/webhook/hyxi_cloud_dev_entry_test_alarm"
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         new=AsyncMock(return_value=webhook_url),
     ):
         await _async_setup_alarm_subscription(mock_hass, mock_entry, mock_coordinator)
@@ -107,7 +107,7 @@ async def test_setup_alarm_subscription_success(
 async def test_setup_alarm_subscription_no_url(mock_hass, mock_entry, mock_coordinator):
     """When URL resolution fails, status is set to error and subscribe is not called."""
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         new=AsyncMock(return_value=None),
     ):
         await _async_setup_alarm_subscription(mock_hass, mock_entry, mock_coordinator)
@@ -126,7 +126,7 @@ async def test_setup_alarm_subscription_failure_still_sets_url_and_error(
     that address -- and must record the failure message so it's visible on
     the Subscription Status sensor, not just in the logs. This mirrors what
     the real-time data push path already does on failure."""
-    webhook_url = "https://example.ngrok.app/api/webhook/hyxi_cloud_entry_test_alarm"
+    webhook_url = "https://example.ngrok.app/api/webhook/hyxi_cloud_dev_entry_test_alarm"
     mock_coordinator.client.subscribe_alarm = AsyncMock(
         side_effect=SubscriptionError(
             "request failed (code=B004002): At least one device sn "
@@ -135,7 +135,7 @@ async def test_setup_alarm_subscription_failure_still_sets_url_and_error(
     )
 
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         new=AsyncMock(return_value=webhook_url),
     ):
         await _async_setup_alarm_subscription(mock_hass, mock_entry, mock_coordinator)
@@ -154,9 +154,9 @@ async def test_setup_alarm_cancels_prior_orphan(
     mock_entry.data = {"alarm_subscribe_code": "old_code_xyz"}
 
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         new=AsyncMock(
-            return_value="https://example.ngrok.app/api/webhook/hyxi_cloud_entry_test_alarm"
+            return_value="https://example.ngrok.app/api/webhook/hyxi_cloud_dev_entry_test_alarm"
         ),
     ):
         await _async_setup_alarm_subscription(mock_hass, mock_entry, mock_coordinator)
@@ -170,11 +170,11 @@ async def test_setup_alarm_reuses_unchanged_subscription(
 ):
     """A persisted code whose fingerprint still matches current params is
     reused as-is on reload/restart -- no cancel, no new subscribe call."""
-    from custom_components.hyxi_cloud.subscriptions import (
+    from custom_components.hyxi_cloud_dev.subscriptions import (
         _compute_subscription_fingerprint,
     )
 
-    webhook_url = "https://example.ngrok.app/api/webhook/hyxi_cloud_entry_test_alarm"
+    webhook_url = "https://example.ngrok.app/api/webhook/hyxi_cloud_dev_entry_test_alarm"
     fingerprint = _compute_subscription_fingerprint(webhook_url, ["SN001"], 10000)
     mock_entry.data = {
         "alarm_subscribe_code": "old_code_xyz",
@@ -182,7 +182,7 @@ async def test_setup_alarm_reuses_unchanged_subscription(
     }
 
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         new=AsyncMock(return_value=webhook_url),
     ):
         await _async_setup_alarm_subscription(mock_hass, mock_entry, mock_coordinator)
@@ -199,11 +199,11 @@ async def test_setup_alarm_recreates_when_device_list_changed(
 ):
     """A fingerprint computed for a different device list is treated as
     stale -- the old code is cancelled and a fresh subscription made."""
-    from custom_components.hyxi_cloud.subscriptions import (
+    from custom_components.hyxi_cloud_dev.subscriptions import (
         _compute_subscription_fingerprint,
     )
 
-    webhook_url = "https://example.ngrok.app/api/webhook/hyxi_cloud_entry_test_alarm"
+    webhook_url = "https://example.ngrok.app/api/webhook/hyxi_cloud_dev_entry_test_alarm"
     stale_fingerprint = _compute_subscription_fingerprint(
         webhook_url, ["SN_OLD_DEVICE"], 10000
     )
@@ -213,7 +213,7 @@ async def test_setup_alarm_recreates_when_device_list_changed(
     }
 
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         new=AsyncMock(return_value=webhook_url),
     ):
         await _async_setup_alarm_subscription(mock_hass, mock_entry, mock_coordinator)
@@ -233,9 +233,9 @@ async def test_teardown_alarm_subscription_cancels_and_clears(
 ):
     """Teardown cancels the subscription, unregisters webhook, clears coordinator state."""
     mock_coordinator.alarm_subscribe_code = "alarm_code_abc"
-    mock_coordinator.alarm_webhook_id = "hyxi_cloud_entry_test_alarm"
+    mock_coordinator.alarm_webhook_id = "hyxi_cloud_dev_entry_test_alarm"
     mock_coordinator.alarm_push_url = (
-        "https://example.ngrok.app/api/webhook/hyxi_cloud_entry_test_alarm"
+        "https://example.ngrok.app/api/webhook/hyxi_cloud_dev_entry_test_alarm"
     )
 
     await _async_teardown_alarm_subscription(mock_hass, mock_coordinator, mock_entry)
@@ -288,7 +288,7 @@ async def test_teardown_alarm_subscription_no_remote_cancel_on_unload(
     """With cancel_remote=False (regular unload), the alarm subscription is
     left alive and its persisted code untouched."""
     mock_coordinator.alarm_subscribe_code = "alarm_code_abc"
-    mock_coordinator.alarm_webhook_id = "hyxi_cloud_entry_test_alarm"
+    mock_coordinator.alarm_webhook_id = "hyxi_cloud_dev_entry_test_alarm"
     mock_entry.data = {"alarm_subscribe_code": "alarm_code_abc"}
 
     await _async_teardown_alarm_subscription(
@@ -369,7 +369,7 @@ async def test_handle_alarm_webhook_merges_records(mock_hass, mock_coordinator):
     request.text = AsyncMock(return_value='{"dataList": []}')
 
     response = await _async_handle_alarm_webhook(
-        "hyxi_cloud_entry_test_alarm", request, mock_coordinator
+        "hyxi_cloud_dev_entry_test_alarm", request, mock_coordinator
     )
 
     assert response.status == 200
@@ -392,7 +392,7 @@ async def test_handle_alarm_webhook_unauthorized(mock_hass, mock_coordinator):
     request.headers = {"accessKey": "wrong_key"}
 
     response = await _async_handle_alarm_webhook(
-        "hyxi_cloud_entry_test_alarm", request, mock_coordinator
+        "hyxi_cloud_dev_entry_test_alarm", request, mock_coordinator
     )
     assert response.status == 401
     mock_coordinator.client.process_alarm_push_data.assert_not_called()
@@ -408,7 +408,7 @@ async def test_handle_alarm_webhook_invalid_json(mock_hass, mock_coordinator):
     request.text = AsyncMock(return_value="{bad json}")
 
     response = await _async_handle_alarm_webhook(
-        "hyxi_cloud_entry_test_alarm", request, mock_coordinator
+        "hyxi_cloud_dev_entry_test_alarm", request, mock_coordinator
     )
     assert response.status == 400
 
@@ -436,7 +436,7 @@ async def test_handle_alarm_webhook_untracked_device(mock_hass, mock_coordinator
     request.text = AsyncMock(return_value='{"dataList": []}')
 
     response = await _async_handle_alarm_webhook(
-        "hyxi_cloud_entry_test_alarm", request, mock_coordinator
+        "hyxi_cloud_dev_entry_test_alarm", request, mock_coordinator
     )
     assert response.status == 200
     # coordinator data for SN001 should be untouched
@@ -463,9 +463,9 @@ async def test_handle_alarm_webhook_logging_details(
 
     caplog.set_level(logging.DEBUG)
 
-    with patch("custom_components.hyxi_cloud.webhooks.web.json_response"):
+    with patch("custom_components.hyxi_cloud_dev.webhooks.web.json_response"):
         await _async_handle_alarm_webhook(
-            "hyxi_cloud_entry_test_alarm", request, mock_coordinator
+            "hyxi_cloud_dev_entry_test_alarm", request, mock_coordinator
         )
 
         # Check logs for expected text
@@ -476,7 +476,7 @@ async def test_handle_alarm_webhook_logging_details(
 
         # Verify the webhook ID is not logged and the subscribe code is never logged
         # in cleartext -- only its masked (hash + "(masked)") form.
-        assert "hyxi_cloud_entry_test_alarm" not in log_msg
+        assert "hyxi_cloud_dev_entry_test_alarm" not in log_msg
         assert "coord-alarm-sub-code" not in log_msg
         assert "Active Subscribe Code:" in log_msg
         assert "(masked)" in log_msg

@@ -8,7 +8,7 @@ from homeassistant import config_entries, data_entry_flow
 from homeassistant.core import HomeAssistant
 from hyxi_cloud_api import SubscribeResult
 
-from custom_components.hyxi_cloud.const import (
+from custom_components.hyxi_cloud_dev.const import (
     CONF_ACCESS_KEY,
     CONF_ENABLE_PUSH,
     CONF_PUSH_URL,
@@ -27,8 +27,8 @@ _DEVICES = {"SN_A": {"device_type_code": "HYBRID_INVERTER", "metrics": {}}}
 def clients():
     """Mocked clients for the config flow's key check and the entry setup."""
     with (
-        patch("custom_components.hyxi_cloud.config_flow.HyxiApiClient") as flow_cls,
-        patch("custom_components.hyxi_cloud.HyxiApiClient") as entry_cls,
+        patch("custom_components.hyxi_cloud_dev.config_flow.HyxiApiClient") as flow_cls,
+        patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as entry_cls,
     ):
         flow_client = AsyncMock()
         flow_client.get_all_device_data.return_value = {"data": _DEVICES, "attempts": 1}

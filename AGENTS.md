@@ -11,7 +11,7 @@ A Home Assistant custom integration for HYXI inverters, batteries and microinver
 
 Battery control (mode commands, battery protection, the Energy Manager) only runs on Modbus entries: HYXI doesn't forward battery commands sent with owners' API keys (`CLOUD_BATTERY_CONTROL_SUPPORTED` in `const.py`).
 
-## Layout (`custom_components/hyxi_cloud/`)
+## Layout (`custom_components/hyxi_cloud_dev/`)
 
 | Module | Holds |
 |---|---|
@@ -21,7 +21,7 @@ Battery control (mode commands, battery protection, the Energy Manager) only run
 | `devices.py` | Device registry entries and their parent links |
 | `migrations.py` | One-off registry migrations and clean-ups run at setup |
 | `webhooks.py`, `subscriptions.py` | Push webhooks and HYXI push subscriptions (one spec per channel: real-time data and alarms) |
-| `services.py` | The `hyxi_cloud.*` services |
+| `services.py` | The `hyxi_cloud_dev.*` services |
 | `control.py`, `control_verify.py`, `protection.py`, `engine.py` | Battery control primitives, control-result checks, battery protection, the Energy Manager |
 | `diagnostics.py` | The diagnostics download, with its redaction |
 | `const.py` | Constants, entry-data keys (`CONF_*`, `DATA_*`) and the masking helpers |
@@ -46,7 +46,7 @@ pre-commit run --files <changed files>
 - `tests/` holds hand-mocked unit tests; `tests/integration/` runs against a real Home Assistant (`pytest-homeassistant`: `hass`, `MockConfigEntry`, `hass_storage`, `aioclient_mock`). Shared integration helpers live in `tests/integration/entries.py`.
 - Anything Home Assistant itself validates or drives (entity state and attributes, config and options flows, setup, reload and reauth) needs a test through the real `hass`, not only a mocked one. To exercise the real API client, answer its HTTP requests with `aioclient_mock`, as `tests/integration/test_auth.py` does.
 - A test guarding a shipped file (translations, the manifest) reads that file, not a copy.
-- Patch a name in the module that looks it up, which is the one importing it, not the one defining it. Patch through the package (`custom_components.hyxi_cloud.…`), never `custom_components.hyxi_cloud.__init__.…`: that path imports a second copy of the module.
+- Patch a name in the module that looks it up, which is the one importing it, not the one defining it. Patch through the package (`custom_components.hyxi_cloud_dev.…`), never `custom_components.hyxi_cloud_dev.__init__.…`: that path imports a second copy of the module.
 
 ## Conventions
 

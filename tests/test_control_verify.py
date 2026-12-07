@@ -14,7 +14,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from custom_components.hyxi_cloud import control_verify
+from custom_components.hyxi_cloud_dev import control_verify
 
 _CONTROL_RESPONSE = {
     "success": True,
@@ -57,7 +57,7 @@ def test_extract_trace_id_rejects_a_non_numeric_trace_id(caplog):
     """
     import logging
 
-    with caplog.at_level(logging.DEBUG, logger="custom_components.hyxi_cloud"):
+    with caplog.at_level(logging.DEBUG, logger="custom_components.hyxi_cloud_dev"):
         assert _extract({"data": [{"traceId": "SKIPPED"}]}) is None
         assert _extract({"data": [{"traceId": " 123456789 "}]}) == "123456789"
 
@@ -79,7 +79,7 @@ async def test_verify_control_result_success_first_attempt(caplog):
     results: list[str | None] = []
 
     with patch.object(control_verify.asyncio, "sleep", AsyncMock()):
-        caplog.set_level(logging.DEBUG, logger="custom_components.hyxi_cloud")
+        caplog.set_level(logging.DEBUG, logger="custom_components.hyxi_cloud_dev")
         await control_verify.verify_control_result(
             client, "SN123", "Test", "idle", "TRACE123", results.append
         )
@@ -142,7 +142,7 @@ async def test_verify_control_result_exhausts_attempts_while_issuing(caplog):
     results: list[str | None] = []
 
     with patch.object(control_verify.asyncio, "sleep", AsyncMock()):
-        caplog.set_level(logging.DEBUG, logger="custom_components.hyxi_cloud")
+        caplog.set_level(logging.DEBUG, logger="custom_components.hyxi_cloud_dev")
         await control_verify.verify_control_result(
             client, "SN123", "Test", "idle", "TRACE123", results.append
         )
@@ -212,7 +212,7 @@ async def test_verify_control_result_retries_after_exception(caplog):
     results: list[str | None] = []
 
     with patch.object(control_verify.asyncio, "sleep", AsyncMock()):
-        caplog.set_level(logging.DEBUG, logger="custom_components.hyxi_cloud")
+        caplog.set_level(logging.DEBUG, logger="custom_components.hyxi_cloud_dev")
         await control_verify.verify_control_result(
             client, "SN123", "Test", "idle", "TRACE123", results.append
         )  # must not raise

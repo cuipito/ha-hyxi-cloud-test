@@ -119,7 +119,7 @@ def cloud_battery_control():
     """Battery control over the cloud turned on, as if HYXI granted it to
     owners (CLOUD_BATTERY_CONTROL_SUPPORTED)."""
     with patch(
-        "custom_components.hyxi_cloud.const.CLOUD_BATTERY_CONTROL_SUPPORTED", True
+        "custom_components.hyxi_cloud_dev.const.CLOUD_BATTERY_CONTROL_SUPPORTED", True
     ):
         yield
 

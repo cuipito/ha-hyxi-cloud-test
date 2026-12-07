@@ -54,7 +54,7 @@ jobs:
           import os, re, pathlib, json
           clean_ver = os.environ['CLEAN_VERSION']
 
-          manifest_path = pathlib.Path('custom_components/hyxi_cloud/manifest.json')
+          manifest_path = pathlib.Path('custom_components/hyxi_cloud_dev/manifest.json')
           manifest_text = manifest_path.read_text(encoding='utf-8')
           manifest_data = json.loads(manifest_text)
           if manifest_data.get('version') != clean_ver:
@@ -73,14 +73,14 @@ jobs:
         run: |
           # Go INSIDE the integration folder and zip the contents
           # This ensures manifest.json is at the root of the zip file
-          cd custom_components/hyxi_cloud
-          zip -r ../../hyxi_cloud.zip .
+          cd custom_components/hyxi_cloud_dev
+          zip -r ../../hyxi_cloud_dev.zip .
           cd ../..
 
       - name: 🚀 Upload Zip to Release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
-          files: hyxi_cloud.zip
+          files: hyxi_cloud_dev.zip
           tag_name: ${{ github.event.release.tag_name }}
           overwrite_files: true
 
@@ -144,11 +144,11 @@ jobs:
           base: main
           labels: "chore"
           # Explicit allowlist rather than the default "commit everything
-          # that changed" -- hyxi_cloud.zip built above is a release asset,
+          # that changed" -- hyxi_cloud_dev.zip built above is a release asset,
           # not something that belongs in this PR, and this keeps it (or
           # any other future stray build output) out of the commit.
           add-paths: |
-            custom_components/hyxi_cloud/manifest.json
+            custom_components/hyxi_cloud_dev/manifest.json
             pyproject.toml
             uv.lock
           body: |
@@ -156,7 +156,7 @@ jobs:
             Automated pull request triggered by release publishing to synchronize `manifest.json`, `pyproject.toml`, and `uv.lock` in `main`.
 
             ## Key Changes
-            - Updated `custom_components/hyxi_cloud/manifest.json` version to `${{ env.CLEAN_VERSION }}`.
+            - Updated `custom_components/hyxi_cloud_dev/manifest.json` version to `${{ env.CLEAN_VERSION }}`.
             - Synced `pyproject.toml` version to `${{ env.CLEAN_VERSION }}`.
             - Refreshed `uv.lock` to match.
 

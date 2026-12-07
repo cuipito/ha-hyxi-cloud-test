@@ -16,7 +16,7 @@ import pytest
 
 pytest.importorskip("modbus_connection")  # tools/modbus_probe.py imports it at load
 
-from custom_components.hyxi_cloud import const
+from custom_components.hyxi_cloud_dev import const
 from tools import hyxi_family_check as fc
 from tools import modbus_probe as mp
 

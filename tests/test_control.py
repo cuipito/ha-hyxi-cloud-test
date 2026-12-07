@@ -19,8 +19,8 @@ conftest.ensure_mock(
 )
 conftest.ensure_mock("homeassistant.helpers.entity_registry")
 
-from custom_components.hyxi_cloud import control as control_mod
-from custom_components.hyxi_cloud.const import DOMAIN
+from custom_components.hyxi_cloud_dev import control as control_mod
+from custom_components.hyxi_cloud_dev.const import DOMAIN
 
 CLOUD = MagicMock(entry=MagicMock(data={}))
 MODBUS = MagicMock(entry=MagicMock(data={"transport": "modbus"}))
@@ -48,7 +48,7 @@ def test_get_power_value_valid_state():
     registry.async_get_entity_id.return_value = "number.hyxi_sn123_charge_power"
 
     with patch(
-        "custom_components.hyxi_cloud.control.er.async_get", return_value=registry
+        "custom_components.hyxi_cloud_dev.control.er.async_get", return_value=registry
     ):
         state = MagicMock()
         state.state = "3000.0"
@@ -69,7 +69,7 @@ def test_get_power_value_looks_up_the_modbus_entrys_own_number():
     registry.async_get_entity_id.return_value = None
 
     with patch(
-        "custom_components.hyxi_cloud.control.er.async_get", return_value=registry
+        "custom_components.hyxi_cloud_dev.control.er.async_get", return_value=registry
     ):
         control_mod._get_power_value(hass, MODBUS, "SN123", "charge")
 
@@ -84,7 +84,7 @@ def test_get_power_value_entity_not_found():
     registry.async_get_entity_id.return_value = None
 
     with patch(
-        "custom_components.hyxi_cloud.control.er.async_get", return_value=registry
+        "custom_components.hyxi_cloud_dev.control.er.async_get", return_value=registry
     ):
         assert control_mod._get_power_value(hass, CLOUD, "SN123", "charge") == 100
 
@@ -95,7 +95,7 @@ def test_get_power_value_invalid_state():
     registry.async_get_entity_id.return_value = "number.hyxi_sn123_charge_power"
 
     with patch(
-        "custom_components.hyxi_cloud.control.er.async_get", return_value=registry
+        "custom_components.hyxi_cloud_dev.control.er.async_get", return_value=registry
     ):
         state_unknown = MagicMock()
         state_unknown.state = "unknown"
@@ -278,7 +278,7 @@ async def test_send_battery_mode_idle_and_self_consume(coord):
 
 @pytest.mark.asyncio
 async def test_send_battery_mode_explicit_power_skips_the_number_lookup(coord):
-    with patch("custom_components.hyxi_cloud.control._get_power_value") as fallback:
+    with patch("custom_components.hyxi_cloud_dev.control._get_power_value") as fallback:
         await control_mod.async_send_battery_mode(
             MagicMock(), coord, "SN123", "charge", power=2500
         )
@@ -289,7 +289,7 @@ async def test_send_battery_mode_explicit_power_skips_the_number_lookup(coord):
 @pytest.mark.asyncio
 async def test_send_battery_mode_falls_back_to_the_power_number(coord):
     with patch(
-        "custom_components.hyxi_cloud.control._get_power_value", return_value=1234
+        "custom_components.hyxi_cloud_dev.control._get_power_value", return_value=1234
     ):
         await control_mod.async_send_battery_mode(
             MagicMock(), coord, "SN123", "discharge"
@@ -418,7 +418,7 @@ def test_on_verify_result_failure_delegates_without_its_own_duplicate_log(caplog
     controller = MagicMock()
     coordinator.protection_controllers = {"SN123": controller}
 
-    with caplog.at_level("WARNING", logger="custom_components.hyxi_cloud.control"):
+    with caplog.at_level("WARNING", logger="custom_components.hyxi_cloud_dev.control"):
         control_mod._on_verify_result(
             coordinator,
             "SN123",
@@ -454,7 +454,7 @@ def test_on_verify_result_failure_with_no_controller_logs_its_own_warning(caplog
     coordinator = MagicMock()
     coordinator.protection_controllers = {}
 
-    with caplog.at_level("WARNING", logger="custom_components.hyxi_cloud.control"):
+    with caplog.at_level("WARNING", logger="custom_components.hyxi_cloud_dev.control"):
         control_mod._on_verify_result(
             coordinator,
             "SN123",

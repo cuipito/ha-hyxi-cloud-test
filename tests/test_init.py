@@ -77,15 +77,15 @@ if "aiohttp" not in sys.modules:
 mock_api = sys.modules["hyxi_cloud_api"]
 
 
-import custom_components.hyxi_cloud as hc_init  # pylint: disable=wrong-import-position
-from custom_components.hyxi_cloud.subscriptions import (  # pylint: disable=wrong-import-position
+import custom_components.hyxi_cloud_dev as hc_init  # pylint: disable=wrong-import-position
+from custom_components.hyxi_cloud_dev.subscriptions import (  # pylint: disable=wrong-import-position
     SubscriptionError,
     _async_setup_alarm_subscription,
     _async_setup_push_subscription,
     _async_teardown_alarm_subscription,
     _async_teardown_push_subscription,
 )
-from custom_components.hyxi_cloud.webhooks import (  # pylint: disable=wrong-import-position
+from custom_components.hyxi_cloud_dev.webhooks import (  # pylint: disable=wrong-import-position
     _async_handle_alarm_webhook,
     _async_handle_webhook,
     _async_resolve_webhook_url,
@@ -112,7 +112,7 @@ async_unload_entry = hc_init.async_unload_entry
 
 # Inject back into the module if they were mocked by mistake during the import process
 
-from custom_components.hyxi_cloud.const import (  # pylint: disable=wrong-import-position
+from custom_components.hyxi_cloud_dev.const import (  # pylint: disable=wrong-import-position
     DOMAIN,
     PLATFORMS,
 )
@@ -123,15 +123,15 @@ def mock_subscription_listing():
     """Setup's subscription listing and old-store cleanup, stubbed."""
     with (
         patch(
-            "custom_components.hyxi_cloud.async_refresh_subscriptions",
+            "custom_components.hyxi_cloud_dev.async_refresh_subscriptions",
             new_callable=AsyncMock,
         ),
         patch(
-            "custom_components.hyxi_cloud.subscriptions.async_refresh_subscriptions",
+            "custom_components.hyxi_cloud_dev.subscriptions.async_refresh_subscriptions",
             new_callable=AsyncMock,
         ),
         patch(
-            "custom_components.hyxi_cloud._async_remove_subscription_store",
+            "custom_components.hyxi_cloud_dev._async_remove_subscription_store",
             new_callable=AsyncMock,
         ),
     ):
@@ -142,7 +142,7 @@ def mock_subscription_listing():
 def mock_discovery_coordinator():
     """A discovery coordinator whose startup discovery succeeds."""
     with patch(
-        "custom_components.hyxi_cloud.HyxiDiscoveryCoordinator"
+        "custom_components.hyxi_cloud_dev.HyxiDiscoveryCoordinator"
     ) as discovery_class:
         discovery_class.return_value.async_config_entry_first_refresh = AsyncMock()
         yield discovery_class.return_value
@@ -170,7 +170,7 @@ def mock_hass():
 
 @pytest.fixture
 def mock_entry():
-    from custom_components.hyxi_cloud.const import CONF_ACCESS_KEY, CONF_SECRET_KEY
+    from custom_components.hyxi_cloud_dev.const import CONF_ACCESS_KEY, CONF_SECRET_KEY
 
     entry = MagicMock()
     entry.data = {
@@ -201,12 +201,12 @@ async def test_async_setup_entry_success(mock_hass, mock_entry):
     """Test successful setup of entry."""
     with (
         patch(
-            "custom_components.hyxi_cloud.HyxiDataUpdateCoordinator"
+            "custom_components.hyxi_cloud_dev.HyxiDataUpdateCoordinator"
         ) as mock_coordinator_class,
-        patch("custom_components.hyxi_cloud.async_get_clientsession"),
-        patch("custom_components.hyxi_cloud.HyxiApiClient"),
-        patch("custom_components.hyxi_cloud.dr.async_get") as mock_dr_get,
-        patch("custom_components.hyxi_cloud.migrations.er.async_get"),
+        patch("custom_components.hyxi_cloud_dev.async_get_clientsession"),
+        patch("custom_components.hyxi_cloud_dev.HyxiApiClient"),
+        patch("custom_components.hyxi_cloud_dev.dr.async_get") as mock_dr_get,
+        patch("custom_components.hyxi_cloud_dev.migrations.er.async_get"),
     ):
         mock_coordinator = mock_coordinator_class.return_value
         mock_coordinator.async_preload_cache = AsyncMock()
@@ -279,14 +279,14 @@ async def test_async_setup_entry_uses_shared_session_not_owned(mock_hass, mock_e
     """
     with (
         patch(
-            "custom_components.hyxi_cloud.HyxiDataUpdateCoordinator"
+            "custom_components.hyxi_cloud_dev.HyxiDataUpdateCoordinator"
         ) as mock_coordinator_class,
         patch(
-            "custom_components.hyxi_cloud.async_get_clientsession"
+            "custom_components.hyxi_cloud_dev.async_get_clientsession"
         ) as mock_get_session,
-        patch("custom_components.hyxi_cloud.HyxiApiClient") as mock_client_cls,
-        patch("custom_components.hyxi_cloud.dr.async_get") as mock_dr_get,
-        patch("custom_components.hyxi_cloud.migrations.er.async_get"),
+        patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as mock_client_cls,
+        patch("custom_components.hyxi_cloud_dev.dr.async_get") as mock_dr_get,
+        patch("custom_components.hyxi_cloud_dev.migrations.er.async_get"),
     ):
         mock_coordinator = mock_coordinator_class.return_value
         mock_coordinator.async_preload_cache = AsyncMock()
@@ -320,12 +320,12 @@ async def test_async_setup_entry_parent_link(mock_hass, mock_entry):
     """Test successful setup of entry with parentSn relationship."""
     with (
         patch(
-            "custom_components.hyxi_cloud.HyxiDataUpdateCoordinator"
+            "custom_components.hyxi_cloud_dev.HyxiDataUpdateCoordinator"
         ) as mock_coordinator_class,
-        patch("custom_components.hyxi_cloud.async_get_clientsession"),
-        patch("custom_components.hyxi_cloud.HyxiApiClient"),
-        patch("custom_components.hyxi_cloud.dr.async_get") as mock_dr_get,
-        patch("custom_components.hyxi_cloud.migrations.er.async_get"),
+        patch("custom_components.hyxi_cloud_dev.async_get_clientsession"),
+        patch("custom_components.hyxi_cloud_dev.HyxiApiClient"),
+        patch("custom_components.hyxi_cloud_dev.dr.async_get") as mock_dr_get,
+        patch("custom_components.hyxi_cloud_dev.migrations.er.async_get"),
     ):
         mock_coordinator = mock_coordinator_class.return_value
         mock_coordinator.async_preload_cache = AsyncMock()
@@ -372,10 +372,10 @@ async def test_async_setup_entry_auth_failed(mock_hass, mock_entry):
     """Test setup failing due to authentication error."""
     with (
         patch(
-            "custom_components.hyxi_cloud.HyxiDataUpdateCoordinator"
+            "custom_components.hyxi_cloud_dev.HyxiDataUpdateCoordinator"
         ) as mock_coordinator_class,
-        patch("custom_components.hyxi_cloud.async_get_clientsession"),
-        patch("custom_components.hyxi_cloud.HyxiApiClient"),
+        patch("custom_components.hyxi_cloud_dev.async_get_clientsession"),
+        patch("custom_components.hyxi_cloud_dev.HyxiApiClient"),
     ):
         mock_coordinator = mock_coordinator_class.return_value
         mock_coordinator.async_preload_cache = AsyncMock()
@@ -383,7 +383,7 @@ async def test_async_setup_entry_auth_failed(mock_hass, mock_entry):
             side_effect=ConfigEntryAuthFailed
         )
 
-        with patch("custom_components.hyxi_cloud._LOGGER.error") as mock_logger:
+        with patch("custom_components.hyxi_cloud_dev._LOGGER.error") as mock_logger:
             with pytest.raises(ConfigEntryAuthFailed):
                 await async_setup_entry(mock_hass, mock_entry)
 
@@ -395,10 +395,10 @@ async def test_async_setup_entry_not_ready(mock_hass, mock_entry):
     """Test setup failing due to general exception."""
     with (
         patch(
-            "custom_components.hyxi_cloud.HyxiDataUpdateCoordinator"
+            "custom_components.hyxi_cloud_dev.HyxiDataUpdateCoordinator"
         ) as mock_coordinator_class,
-        patch("custom_components.hyxi_cloud.async_get_clientsession"),
-        patch("custom_components.hyxi_cloud.HyxiApiClient"),
+        patch("custom_components.hyxi_cloud_dev.async_get_clientsession"),
+        patch("custom_components.hyxi_cloud_dev.HyxiApiClient"),
     ):
         mock_coordinator = mock_coordinator_class.return_value
         mock_coordinator.async_preload_cache = AsyncMock()
@@ -406,7 +406,7 @@ async def test_async_setup_entry_not_ready(mock_hass, mock_entry):
             side_effect=UpdateFailed("Timeout")
         )
 
-        with patch("custom_components.hyxi_cloud._LOGGER.warning") as mock_logger:
+        with patch("custom_components.hyxi_cloud_dev._LOGGER.warning") as mock_logger:
             with pytest.raises(ConfigEntryNotReady) as exc:
                 await async_setup_entry(mock_hass, mock_entry)
 
@@ -422,10 +422,10 @@ async def test_async_setup_entry_client_error(mock_hass, mock_entry):
     """Test setup failing due to ClientError."""
     with (
         patch(
-            "custom_components.hyxi_cloud.HyxiDataUpdateCoordinator"
+            "custom_components.hyxi_cloud_dev.HyxiDataUpdateCoordinator"
         ) as mock_coordinator_class,
-        patch("custom_components.hyxi_cloud.async_get_clientsession"),
-        patch("custom_components.hyxi_cloud.HyxiApiClient"),
+        patch("custom_components.hyxi_cloud_dev.async_get_clientsession"),
+        patch("custom_components.hyxi_cloud_dev.HyxiApiClient"),
     ):
         mock_coordinator = mock_coordinator_class.return_value
         # Use our local sys.modules injected class
@@ -435,7 +435,7 @@ async def test_async_setup_entry_client_error(mock_hass, mock_entry):
             side_effect=client_err
         )
 
-        with patch("custom_components.hyxi_cloud._LOGGER.warning") as mock_logger:
+        with patch("custom_components.hyxi_cloud_dev._LOGGER.warning") as mock_logger:
             with pytest.raises(ConfigEntryNotReady) as exc:
                 await async_setup_entry(mock_hass, mock_entry)
 
@@ -451,10 +451,10 @@ async def test_async_setup_entry_timeout_error(mock_hass, mock_entry):
     """Test setup failing due to TimeoutError."""
     with (
         patch(
-            "custom_components.hyxi_cloud.HyxiDataUpdateCoordinator"
+            "custom_components.hyxi_cloud_dev.HyxiDataUpdateCoordinator"
         ) as mock_coordinator_class,
-        patch("custom_components.hyxi_cloud.async_get_clientsession"),
-        patch("custom_components.hyxi_cloud.HyxiApiClient"),
+        patch("custom_components.hyxi_cloud_dev.async_get_clientsession"),
+        patch("custom_components.hyxi_cloud_dev.HyxiApiClient"),
     ):
         mock_coordinator = mock_coordinator_class.return_value
         mock_coordinator.async_preload_cache = AsyncMock()
@@ -462,7 +462,7 @@ async def test_async_setup_entry_timeout_error(mock_hass, mock_entry):
             side_effect=TimeoutError("Connection timed out")
         )
 
-        with patch("custom_components.hyxi_cloud._LOGGER.warning") as mock_logger:
+        with patch("custom_components.hyxi_cloud_dev._LOGGER.warning") as mock_logger:
             with pytest.raises(ConfigEntryNotReady) as exc:
                 await async_setup_entry(mock_hass, mock_entry)
 
@@ -479,7 +479,7 @@ async def test_async_setup_entry_missing_keys(mock_hass):
     entry = MagicMock()
     entry.data = {}
 
-    with patch("custom_components.hyxi_cloud._LOGGER.error") as mock_logger:
+    with patch("custom_components.hyxi_cloud_dev._LOGGER.error") as mock_logger:
         result = await async_setup_entry(mock_hass, entry)
         assert result is False
         mock_logger.assert_called_with(
@@ -543,7 +543,7 @@ async def test_async_unload_entry_does_not_close_shared_session(mock_hass, mock_
 
 
 def _dispatch_teardown_setup(*, is_stopping, control_active=True):
-    from custom_components.hyxi_cloud import _release_modbus_dispatch_on_teardown
+    from custom_components.hyxi_cloud_dev import _release_modbus_dispatch_on_teardown
 
     hass = MagicMock()
     hass.is_stopping = is_stopping
@@ -589,7 +589,7 @@ async def test_dispatch_release_swallows_a_failed_write():
 @pytest.mark.asyncio
 async def test_async_remove_entry_cancels_subscriptions(mock_hass, mock_entry):
     """Permanent entry removal cancels both subscriptions remotely."""
-    from custom_components.hyxi_cloud import async_remove_entry
+    from custom_components.hyxi_cloud_dev import async_remove_entry
 
     mock_entry.data = {
         "access_key": "ak",
@@ -599,10 +599,10 @@ async def test_async_remove_entry_cancels_subscriptions(mock_hass, mock_entry):
     }
 
     with (
-        patch("custom_components.hyxi_cloud.async_get_clientsession"),
-        patch("custom_components.hyxi_cloud.HyxiApiClient") as mock_client_cls,
+        patch("custom_components.hyxi_cloud_dev.async_get_clientsession"),
+        patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as mock_client_cls,
         patch(
-            "custom_components.hyxi_cloud.async_cancel_subscription",
+            "custom_components.hyxi_cloud_dev.async_cancel_subscription",
             new_callable=AsyncMock,
         ) as mock_cancel,
     ):
@@ -617,7 +617,7 @@ async def test_async_remove_entry_cancels_subscriptions(mock_hass, mock_entry):
 @pytest.mark.asyncio
 async def test_async_remove_entry_survives_cancel_failure(mock_hass, mock_entry):
     """Removal must not raise even if the remote cancel fails."""
-    from custom_components.hyxi_cloud import async_remove_entry
+    from custom_components.hyxi_cloud_dev import async_remove_entry
 
     mock_entry.data = {
         "access_key": "ak",
@@ -626,10 +626,10 @@ async def test_async_remove_entry_survives_cancel_failure(mock_hass, mock_entry)
     }
 
     with (
-        patch("custom_components.hyxi_cloud.async_get_clientsession"),
-        patch("custom_components.hyxi_cloud.HyxiApiClient"),
+        patch("custom_components.hyxi_cloud_dev.async_get_clientsession"),
+        patch("custom_components.hyxi_cloud_dev.HyxiApiClient"),
         patch(
-            "custom_components.hyxi_cloud.async_cancel_subscription",
+            "custom_components.hyxi_cloud_dev.async_cancel_subscription",
             new=AsyncMock(side_effect=RuntimeError("network error")),
         ),
     ):
@@ -639,11 +639,11 @@ async def test_async_remove_entry_survives_cancel_failure(mock_hass, mock_entry)
 @pytest.mark.asyncio
 async def test_async_remove_entry_no_codes_is_noop(mock_hass, mock_entry):
     """No stored subscription codes at all -- nothing to cancel, no client built."""
-    from custom_components.hyxi_cloud import async_remove_entry
+    from custom_components.hyxi_cloud_dev import async_remove_entry
 
     mock_entry.data = {"access_key": "ak", "secret_key": "sk"}
 
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as mock_client_cls:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as mock_client_cls:
         await async_remove_entry(mock_hass, mock_entry)
 
         mock_client_cls.assert_not_called()
@@ -653,11 +653,11 @@ async def test_async_remove_entry_no_codes_is_noop(mock_hass, mock_entry):
 async def test_async_remove_entry_no_credentials_is_noop(mock_hass, mock_entry):
     """Codes are stored but credentials are missing -- can't build a client
     to cancel them remotely, so bail out rather than raise."""
-    from custom_components.hyxi_cloud import async_remove_entry
+    from custom_components.hyxi_cloud_dev import async_remove_entry
 
     mock_entry.data = {"push_subscribe_code": "sub_code_123"}
 
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as mock_client_cls:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as mock_client_cls:
         await async_remove_entry(mock_hass, mock_entry)
 
         mock_client_cls.assert_not_called()
@@ -675,8 +675,8 @@ async def test_async_setup_battery_protection_logs_and_continues_on_start_failur
     can retry naturally on the next coordinator refresh."""
     import logging
 
-    from custom_components.hyxi_cloud import _async_setup_battery_protection
-    from custom_components.hyxi_cloud.protection import HyxiBatteryProtectionController
+    from custom_components.hyxi_cloud_dev import _async_setup_battery_protection
+    from custom_components.hyxi_cloud_dev.protection import HyxiBatteryProtectionController
 
     mock_entry.options = {"enable_battery_control": True}
     coordinator = MagicMock()
@@ -708,7 +708,7 @@ async def test_async_setup_battery_protection_logs_and_continues_on_start_failur
 @pytest.mark.asyncio
 async def test_async_setup_battery_protection_disabled_is_noop(mock_hass, mock_entry):
     """Battery control disabled by user settings -- no controllers created."""
-    from custom_components.hyxi_cloud import _async_setup_battery_protection
+    from custom_components.hyxi_cloud_dev import _async_setup_battery_protection
 
     mock_entry.options = {"enable_battery_control": False}
     coordinator = MagicMock()
@@ -729,8 +729,8 @@ async def test_async_setup_battery_protection_isolates_sibling_failures(
     """One device's controller failing to start must not affect a sibling
     device's controller in the same setup batch -- each stays registered
     independently of whether its own start succeeded."""
-    from custom_components.hyxi_cloud import _async_setup_battery_protection
-    from custom_components.hyxi_cloud.protection import HyxiBatteryProtectionController
+    from custom_components.hyxi_cloud_dev import _async_setup_battery_protection
+    from custom_components.hyxi_cloud_dev.protection import HyxiBatteryProtectionController
 
     mock_entry.options = {"enable_battery_control": True}
     coordinator = MagicMock()
@@ -780,12 +780,12 @@ async def test_async_setup_entry_battery_first_class_device(mock_hass, mock_entr
     """
     with (
         patch(
-            "custom_components.hyxi_cloud.HyxiDataUpdateCoordinator"
+            "custom_components.hyxi_cloud_dev.HyxiDataUpdateCoordinator"
         ) as mock_coordinator_class,
-        patch("custom_components.hyxi_cloud.async_get_clientsession"),
-        patch("custom_components.hyxi_cloud.HyxiApiClient"),
-        patch("custom_components.hyxi_cloud.dr.async_get") as mock_dr_get,
-        patch("custom_components.hyxi_cloud.migrations.er.async_get"),
+        patch("custom_components.hyxi_cloud_dev.async_get_clientsession"),
+        patch("custom_components.hyxi_cloud_dev.HyxiApiClient"),
+        patch("custom_components.hyxi_cloud_dev.dr.async_get") as mock_dr_get,
+        patch("custom_components.hyxi_cloud_dev.migrations.er.async_get"),
     ):
         mock_coordinator = mock_coordinator_class.return_value
         mock_coordinator.async_preload_cache = AsyncMock()
@@ -860,12 +860,12 @@ async def test_async_setup_entry_self_sn_skips_link(
     """
     with (
         patch(
-            "custom_components.hyxi_cloud.HyxiDataUpdateCoordinator"
+            "custom_components.hyxi_cloud_dev.HyxiDataUpdateCoordinator"
         ) as mock_coordinator_class,
-        patch("custom_components.hyxi_cloud.async_get_clientsession"),
-        patch("custom_components.hyxi_cloud.HyxiApiClient"),
-        patch("custom_components.hyxi_cloud.dr.async_get") as mock_dr_get,
-        patch("custom_components.hyxi_cloud.migrations.er.async_get"),
+        patch("custom_components.hyxi_cloud_dev.async_get_clientsession"),
+        patch("custom_components.hyxi_cloud_dev.HyxiApiClient"),
+        patch("custom_components.hyxi_cloud_dev.dr.async_get") as mock_dr_get,
+        patch("custom_components.hyxi_cloud_dev.migrations.er.async_get"),
     ):
         mock_coordinator = mock_coordinator_class.return_value
         mock_coordinator.async_preload_cache = AsyncMock()
@@ -892,9 +892,9 @@ async def test_async_setup_entry_self_sn_skips_link(
 @pytest.mark.asyncio
 async def test_remove_legacy_select_entities(mock_hass, mock_entry):
     """Test removal of legacy select entities."""
-    from custom_components.hyxi_cloud.migrations import _remove_legacy_select_entities
+    from custom_components.hyxi_cloud_dev.migrations import _remove_legacy_select_entities
 
-    with patch("custom_components.hyxi_cloud.migrations.er.async_get") as mock_er_get:
+    with patch("custom_components.hyxi_cloud_dev.migrations.er.async_get") as mock_er_get:
         mock_registry = MagicMock()
         mock_er_get.return_value = mock_registry
 
@@ -914,7 +914,7 @@ async def test_remove_legacy_select_entities(mock_hass, mock_entry):
         devices: dict[str, dict] = {"123": {}, "456": {}}
 
         with patch(
-            "custom_components.hyxi_cloud.migrations._LOGGER.debug"
+            "custom_components.hyxi_cloud_dev.migrations._LOGGER.debug"
         ) as mock_logger:
             _remove_legacy_select_entities(mock_hass, mock_entry, devices)
 
@@ -942,13 +942,13 @@ async def test_remove_legacy_select_entities(mock_hass, mock_entry):
 @pytest.mark.asyncio
 async def test_migrate_vpp_dispatch_to_work_mode(mock_hass, mock_entry):
     """Test the vpp_dispatch -> work_mode unique_id migration."""
-    from custom_components.hyxi_cloud.migrations import (
+    from custom_components.hyxi_cloud_dev.migrations import (
         _migrate_vpp_dispatch_to_work_mode,
     )
 
     mock_entry.entry_id = "test_id"
 
-    with patch("custom_components.hyxi_cloud.migrations.er.async_get") as mock_er_get:
+    with patch("custom_components.hyxi_cloud_dev.migrations.er.async_get") as mock_er_get:
         mock_registry = MagicMock()
         mock_er_get.return_value = mock_registry
 
@@ -964,7 +964,7 @@ async def test_migrate_vpp_dispatch_to_work_mode(mock_hass, mock_entry):
         devices: dict[str, dict] = {"123": {}, "456": {}}
 
         with patch(
-            "custom_components.hyxi_cloud.migrations._LOGGER.debug"
+            "custom_components.hyxi_cloud_dev.migrations._LOGGER.debug"
         ) as mock_logger:
             _migrate_vpp_dispatch_to_work_mode(mock_hass, mock_entry, devices)
 
@@ -991,13 +991,13 @@ async def test_migrate_vpp_dispatch_to_work_mode_unique_id_collision(
     keep the work_mode entity (and its history) and drop the now-redundant
     legacy duplicate, without ever calling async_update_entity.
     """
-    from custom_components.hyxi_cloud.migrations import (
+    from custom_components.hyxi_cloud_dev.migrations import (
         _migrate_vpp_dispatch_to_work_mode,
     )
 
     mock_entry.entry_id = "test_id"
 
-    with patch("custom_components.hyxi_cloud.migrations.er.async_get") as mock_er_get:
+    with patch("custom_components.hyxi_cloud_dev.migrations.er.async_get") as mock_er_get:
         mock_registry = MagicMock()
         mock_er_get.return_value = mock_registry
 
@@ -1022,7 +1022,7 @@ async def test_migrate_vpp_dispatch_to_work_mode_unique_id_collision(
 
 def test_rekey_registry_entity_noop_when_ids_equal():
     """No lookups at all when there is nothing to move."""
-    from custom_components.hyxi_cloud.migrations import _rekey_registry_entity
+    from custom_components.hyxi_cloud_dev.migrations import _rekey_registry_entity
 
     registry = MagicMock()
     _rekey_registry_entity(registry, "sensor", "hyxi_A_batSoc", "hyxi_A_batSoc")
@@ -1031,7 +1031,7 @@ def test_rekey_registry_entity_noop_when_ids_equal():
 
 def test_rekey_registry_entity_noop_when_old_missing():
     """A no-op when the old unique_id isn't registered."""
-    from custom_components.hyxi_cloud.migrations import _rekey_registry_entity
+    from custom_components.hyxi_cloud_dev.migrations import _rekey_registry_entity
 
     registry = MagicMock()
     registry.async_get_entity_id.return_value = None
@@ -1043,7 +1043,7 @@ def test_rekey_registry_entity_noop_when_old_missing():
 def test_rekey_registry_entity_drops_clashing_new_entry():
     """When new_unique_id is already taken, the newer entry is removed so the
     older, history-carrying one can take it."""
-    from custom_components.hyxi_cloud.migrations import _rekey_registry_entity
+    from custom_components.hyxi_cloud_dev.migrations import _rekey_registry_entity
 
     registry = MagicMock()
     ids = {"hyxi_A_batSoc": "sensor.old", "hyxi_B_batSoc": "sensor.fresh"}
@@ -1060,7 +1060,7 @@ def test_inverter_sn_via_device_resolution_paths():
     device's via_device link."""
     from types import SimpleNamespace
 
-    from custom_components.hyxi_cloud.migrations import _inverter_sn_via_device
+    from custom_components.hyxi_cloud_dev.migrations import _inverter_sn_via_device
 
     reg = MagicMock()
     assert _inverter_sn_via_device(reg, None, {}) is None
@@ -1092,7 +1092,7 @@ async def test_migrate_battery_sensor_unique_ids_filters_registry_entries(
     can be mapped to an inverter are re-keyed."""
     from types import SimpleNamespace
 
-    from custom_components.hyxi_cloud.migrations import (
+    from custom_components.hyxi_cloud_dev.migrations import (
         _migrate_battery_sensor_unique_ids,
     )
 
@@ -1116,14 +1116,14 @@ async def test_migrate_battery_sensor_unique_ids_filters_registry_entries(
     ]
 
     with (
-        patch("custom_components.hyxi_cloud.migrations.er.async_get"),
-        patch("custom_components.hyxi_cloud.dr.async_get"),
+        patch("custom_components.hyxi_cloud_dev.migrations.er.async_get"),
+        patch("custom_components.hyxi_cloud_dev.dr.async_get"),
         patch(
-            "custom_components.hyxi_cloud.migrations.er.async_entries_for_config_entry",
+            "custom_components.hyxi_cloud_dev.migrations.er.async_entries_for_config_entry",
             return_value=entries,
         ),
         patch(
-            "custom_components.hyxi_cloud.migrations._rekey_registry_entity"
+            "custom_components.hyxi_cloud_dev.migrations._rekey_registry_entity"
         ) as mock_rekey,
     ):
         _migrate_battery_sensor_unique_ids(
@@ -1142,7 +1142,7 @@ async def test_migrate_battery_sensor_unique_ids_filters_registry_entries(
 def test_battery_serial_to_inverter_map_excludes_ambiguous_and_junk():
     """Blank/non-string serials, self/first-class-device serials, and serials
     reported by more than one inverter are all left out of the map."""
-    from custom_components.hyxi_cloud.migrations import _battery_serial_to_inverter
+    from custom_components.hyxi_cloud_dev.migrations import _battery_serial_to_inverter
 
     devices = {
         "INV_A": {"metrics": {"batSn": "SHARED"}},
@@ -1163,14 +1163,14 @@ async def test_remove_work_mode_sensor_for_modbus(mock_hass, mock_entry):
     """A Modbus entry's pre-existing work_mode entity (from before it was
     gated out, or from switching a device from cloud to Modbus) is removed
     from the registry rather than left dangling."""
-    from custom_components.hyxi_cloud.migrations import (
+    from custom_components.hyxi_cloud_dev.migrations import (
         _remove_work_mode_sensor_for_modbus,
     )
 
     mock_entry.entry_id = "test_id"
     mock_entry.data = {"transport": "modbus"}
 
-    with patch("custom_components.hyxi_cloud.migrations.er.async_get") as mock_er_get:
+    with patch("custom_components.hyxi_cloud_dev.migrations.er.async_get") as mock_er_get:
         mock_registry = MagicMock()
         mock_er_get.return_value = mock_registry
 
@@ -1196,11 +1196,11 @@ async def test_remove_work_mode_sensor_for_modbus_is_noop_for_cloud(
 ):
     """A cloud entry still gets HyxiWorkModeSensor -- this must never touch
     the registry for one, not even to check whether the entity exists."""
-    from custom_components.hyxi_cloud.migrations import (
+    from custom_components.hyxi_cloud_dev.migrations import (
         _remove_work_mode_sensor_for_modbus,
     )
 
-    with patch("custom_components.hyxi_cloud.migrations.er.async_get") as mock_er_get:
+    with patch("custom_components.hyxi_cloud_dev.migrations.er.async_get") as mock_er_get:
         _remove_work_mode_sensor_for_modbus(mock_hass, mock_entry, {"123": {}})
 
         mock_er_get.assert_not_called()
@@ -1212,14 +1212,14 @@ async def test_remove_alarm_entities_for_modbus(mock_hass, mock_entry):
     (from before they were gated out, or from switching a device from
     cloud to Modbus) are removed from the registry rather than left
     dangling."""
-    from custom_components.hyxi_cloud.migrations import (
+    from custom_components.hyxi_cloud_dev.migrations import (
         _remove_alarm_entities_for_modbus,
     )
 
     mock_entry.entry_id = "test_id"
     mock_entry.data = {"transport": "modbus"}
 
-    with patch("custom_components.hyxi_cloud.migrations.er.async_get") as mock_er_get:
+    with patch("custom_components.hyxi_cloud_dev.migrations.er.async_get") as mock_er_get:
         mock_registry = MagicMock()
         mock_er_get.return_value = mock_registry
 
@@ -1248,11 +1248,11 @@ async def test_remove_alarm_entities_for_modbus_is_noop_for_cloud(
 ):
     """A cloud entry still gets both alarm entities -- this must never
     touch the registry for either, not even to check whether they exist."""
-    from custom_components.hyxi_cloud.migrations import (
+    from custom_components.hyxi_cloud_dev.migrations import (
         _remove_alarm_entities_for_modbus,
     )
 
-    with patch("custom_components.hyxi_cloud.migrations.er.async_get") as mock_er_get:
+    with patch("custom_components.hyxi_cloud_dev.migrations.er.async_get") as mock_er_get:
         _remove_alarm_entities_for_modbus(mock_hass, mock_entry, {"123": {}})
 
         mock_er_get.assert_not_called()
@@ -1327,7 +1327,7 @@ async def test_async_setup_push_subscription_no_url_or_devices():
 
     # 1. Webhook URL cannot be resolved
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         return_value=None,
     ):
         await _async_setup_push_subscription(hass, entry, coordinator)
@@ -1336,7 +1336,7 @@ async def test_async_setup_push_subscription_no_url_or_devices():
 
     # 2. Webhook URL resolved but no devices available
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         return_value="https://url",
     ):
         await _async_setup_push_subscription(hass, entry, coordinator)
@@ -1357,7 +1357,7 @@ async def test_async_setup_push_subscription_client_failure_or_error():
         side_effect=SubscriptionError("API Limit exceeded")
     )
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         return_value="https://url",
     ):
         await _async_setup_push_subscription(hass, entry, coordinator)
@@ -1369,7 +1369,7 @@ async def test_async_setup_push_subscription_client_failure_or_error():
         side_effect=SubscriptionError("subscribed repeatedly (B004002)")
     )
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         return_value="https://url",
     ):
         await _async_setup_push_subscription(hass, entry, coordinator)
@@ -1381,7 +1381,7 @@ async def test_async_setup_push_subscription_client_failure_or_error():
         side_effect=Exception("conn_error")
     )
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         return_value="https://url",
     ):
         await _async_setup_push_subscription(hass, entry, coordinator)
@@ -1393,7 +1393,7 @@ async def test_async_setup_push_subscription_client_failure_or_error():
         side_effect=Exception("Error B004002: subscribed repeatedly")
     )
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         return_value="https://url",
     ):
         await _async_setup_push_subscription(hass, entry, coordinator)
@@ -1498,7 +1498,7 @@ async def test_webhook_handle_untracked_device():
         return_value={"SN999": {"metrics": {"batSoc": 80}}}
     )
 
-    with patch("custom_components.hyxi_cloud.webhooks._LOGGER.debug") as mock_debug:
+    with patch("custom_components.hyxi_cloud_dev.webhooks._LOGGER.debug") as mock_debug:
         res = await _async_handle_webhook("webhook_id", request, coordinator)
         assert res.status == 200
         assert (
@@ -1519,7 +1519,7 @@ async def test_alarm_subscription_failures_and_webhooks():
 
     # 1. Webhook URL unresolved
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         return_value=None,
     ):
         await _async_setup_alarm_subscription(hass, entry, coordinator)
@@ -1528,7 +1528,7 @@ async def test_alarm_subscription_failures_and_webhooks():
     # 2. No devices available
     coordinator.data = {}
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         return_value="https://url",
     ):
         await _async_setup_alarm_subscription(hass, entry, coordinator)
@@ -1540,7 +1540,7 @@ async def test_alarm_subscription_failures_and_webhooks():
         side_effect=SubscriptionError("failed")
     )
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         return_value="https://url",
     ):
         await _async_setup_alarm_subscription(hass, entry, coordinator)
@@ -1551,7 +1551,7 @@ async def test_alarm_subscription_failures_and_webhooks():
         side_effect=SubscriptionError("subscribed repeatedly (B004002)")
     )
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         return_value="https://url",
     ):
         await _async_setup_alarm_subscription(hass, entry, coordinator)
@@ -1560,7 +1560,7 @@ async def test_alarm_subscription_failures_and_webhooks():
     # 4. Client raises exception
     coordinator.client.subscribe_alarm = AsyncMock(side_effect=Exception("err"))
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         return_value="https://url",
     ):
         await _async_setup_alarm_subscription(hass, entry, coordinator)
@@ -1571,7 +1571,7 @@ async def test_alarm_subscription_failures_and_webhooks():
         side_effect=Exception("err repeatedly B004002")
     )
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         return_value="https://url",
     ):
         await _async_setup_alarm_subscription(hass, entry, coordinator)
@@ -1608,7 +1608,7 @@ async def test_alarm_subscription_failures_and_webhooks():
         return_value={"SN999": [{"alarmCode": "100"}]}
     )
     coordinator.data = {"SN123": {}}
-    with patch("custom_components.hyxi_cloud.webhooks._LOGGER.warning") as mock_warn:
+    with patch("custom_components.hyxi_cloud_dev.webhooks._LOGGER.warning") as mock_warn:
         res_ok = await _async_handle_alarm_webhook(
             "alarm_webhook_id", request, coordinator
         )
@@ -1645,7 +1645,7 @@ async def test_additional_init_coverage(mock_hass, mock_entry):
                 await _async_resolve_webhook_url(mock_hass, "web_id", None)
 
     # 2. Test successful real-time push subscription
-    from custom_components.hyxi_cloud.const import CONF_ACCESS_KEY, CONF_SECRET_KEY
+    from custom_components.hyxi_cloud_dev.const import CONF_ACCESS_KEY, CONF_SECRET_KEY
 
     mock_entry.data = {
         CONF_ACCESS_KEY: "test_access",
@@ -1683,7 +1683,7 @@ async def test_additional_init_coverage(mock_hass, mock_entry):
 
     # Mock resolves webhook URL successfully
     with patch(
-        "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+        "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
         return_value="https://webhook.url",
     ):
         await _async_setup_push_subscription(mock_hass, mock_entry, coordinator)
@@ -1700,7 +1700,7 @@ async def test_additional_init_coverage(mock_hass, mock_entry):
         side_effect=ValueError("Already registered"),
     ):
         with patch(
-            "custom_components.hyxi_cloud.subscriptions._async_resolve_webhook_url",
+            "custom_components.hyxi_cloud_dev.subscriptions._async_resolve_webhook_url",
             return_value="https://webhook.url",
         ):
             # These should not crash (they catch ValueError)
@@ -1732,9 +1732,9 @@ async def test_additional_init_coverage(mock_hass, mock_entry):
     coordinator.client.process_push_data = MagicMock(
         return_value={"SN123": {"metrics": {"batSoc": 85}}}
     )
-    from custom_components.hyxi_cloud.const import mask_sn
+    from custom_components.hyxi_cloud_dev.const import mask_sn
 
-    with patch("custom_components.hyxi_cloud.webhooks._LOGGER.debug") as mock_debug:
+    with patch("custom_components.hyxi_cloud_dev.webhooks._LOGGER.debug") as mock_debug:
         res = await _async_handle_webhook("web_id", request, coordinator)
         assert res.status == 200
         assert coordinator.data == {}
@@ -1761,7 +1761,7 @@ async def test_additional_init_coverage(mock_hass, mock_entry):
     coordinator.client.process_alarm_push_data = MagicMock(
         return_value={"SN123": [{"alarmCode": "99"}]}
     )
-    with patch("custom_components.hyxi_cloud.webhooks._LOGGER.warning") as mock_warn:
+    with patch("custom_components.hyxi_cloud_dev.webhooks._LOGGER.warning") as mock_warn:
         res = await _async_handle_alarm_webhook("alarm_web_id", request, coordinator)
         assert res.status == 200
         assert coordinator.data == {}
@@ -1790,7 +1790,7 @@ async def test_additional_init_coverage(mock_hass, mock_entry):
     coordinator.async_update_listeners.assert_called_once()
 
     # 11. Battery protection setup with invalid phase type
-    from custom_components.hyxi_cloud import _async_setup_battery_protection
+    from custom_components.hyxi_cloud_dev import _async_setup_battery_protection
 
     coordinator.entry = mock_entry
     # Battery control enabled
@@ -1804,7 +1804,7 @@ async def test_additional_init_coverage(mock_hass, mock_entry):
 
     # 12. Cleanup control entities
     # 12a. When battery control is enabled, cleanup returns early
-    from custom_components.hyxi_cloud.migrations import _cleanup_control_entities
+    from custom_components.hyxi_cloud_dev.migrations import _cleanup_control_entities
 
     with patch("homeassistant.helpers.entity_registry.async_get") as mock_er:
         _cleanup_control_entities(mock_hass, mock_entry, coordinator)
@@ -1898,7 +1898,7 @@ async def test_additional_init_coverage(mock_hass, mock_entry):
     }
 
     # 13. Setup and Unload with Energy Manager and Protection Controllers enabled
-    from custom_components.hyxi_cloud.const import (
+    from custom_components.hyxi_cloud_dev.const import (
         CONF_EM_ENABLED,
         CONF_EM_INVERTER_SN,
         CONF_EM_P1_ENTITY,
@@ -1938,47 +1938,47 @@ async def test_additional_init_coverage(mock_hass, mock_entry):
     mock_controller.stop = MagicMock()
 
     with patch(
-        "custom_components.hyxi_cloud.engine.EnergyManagerEngine",
+        "custom_components.hyxi_cloud_dev.engine.EnergyManagerEngine",
         return_value=mock_engine,
     ):
         with patch(
-            "custom_components.hyxi_cloud.HyxiBatteryProtectionController",
+            "custom_components.hyxi_cloud_dev.HyxiBatteryProtectionController",
             return_value=mock_controller,
         ):
             with patch(
-                "custom_components.hyxi_cloud.HyxiDataUpdateCoordinator",
+                "custom_components.hyxi_cloud_dev.HyxiDataUpdateCoordinator",
                 return_value=coordinator,
             ):
                 with patch(
-                    "custom_components.hyxi_cloud._remove_legacy_select_entities"
+                    "custom_components.hyxi_cloud_dev._remove_legacy_select_entities"
                 ):
                     with (
                         patch(
-                            "custom_components.hyxi_cloud._remove_purge_subscriptions_button"
+                            "custom_components.hyxi_cloud_dev._remove_purge_subscriptions_button"
                         ),
                         patch(
-                            "custom_components.hyxi_cloud._migrate_vpp_dispatch_to_work_mode"
+                            "custom_components.hyxi_cloud_dev._migrate_vpp_dispatch_to_work_mode"
                         ),
                         patch(
-                            "custom_components.hyxi_cloud._migrate_battery_sensor_unique_ids"
+                            "custom_components.hyxi_cloud_dev._migrate_battery_sensor_unique_ids"
                         ),
                         patch(
-                            "custom_components.hyxi_cloud._merge_duplicate_battery_energy_sensors"
+                            "custom_components.hyxi_cloud_dev._merge_duplicate_battery_energy_sensors"
                         ),
                         patch(
-                            "custom_components.hyxi_cloud._migrate_microinverter_sum_identifiers"
+                            "custom_components.hyxi_cloud_dev._migrate_microinverter_sum_identifiers"
                         ),
-                        patch("custom_components.hyxi_cloud._remove_bms_alarm_sensors"),
+                        patch("custom_components.hyxi_cloud_dev._remove_bms_alarm_sensors"),
                     ):
                         with patch(
-                            "custom_components.hyxi_cloud._cleanup_control_entities"
+                            "custom_components.hyxi_cloud_dev._cleanup_control_entities"
                         ):
-                            with patch("custom_components.hyxi_cloud.dr.async_get"):
+                            with patch("custom_components.hyxi_cloud_dev.dr.async_get"):
                                 with patch(
-                                    "custom_components.hyxi_cloud.async_get_clientsession"
+                                    "custom_components.hyxi_cloud_dev.async_get_clientsession"
                                 ):
                                     with patch(
-                                        "custom_components.hyxi_cloud.HyxiApiClient"
+                                        "custom_components.hyxi_cloud_dev.HyxiApiClient"
                                     ):
                                         # Run setup
                                         res_setup = await async_setup_entry(
@@ -2006,7 +2006,7 @@ async def test_alarm_webhook_url_encoded_payload_fallback():
     import json
     from urllib.parse import urlencode
 
-    from custom_components.hyxi_cloud.webhooks import _async_handle_alarm_webhook
+    from custom_components.hyxi_cloud_dev.webhooks import _async_handle_alarm_webhook
 
     coordinator = MagicMock()
     coordinator.client.access_key = "correct_ak"
@@ -2030,7 +2030,7 @@ async def test_alarm_webhook_logs_masked_alarm_details_at_debug(caplog):
     sensitive fields masked."""
     import logging
 
-    from custom_components.hyxi_cloud.webhooks import _async_handle_alarm_webhook
+    from custom_components.hyxi_cloud_dev.webhooks import _async_handle_alarm_webhook
 
     coordinator = MagicMock()
     coordinator.client.access_key = "correct_ak"
@@ -2055,7 +2055,7 @@ async def test_alarm_webhook_logs_masked_alarm_details_at_debug(caplog):
 @pytest.mark.asyncio
 async def test_async_setup_push_deactivation_cleanup(mock_hass, mock_entry):
     """Verify push deactivation cleans up active/stored subscription codes."""
-    from custom_components.hyxi_cloud.const import CONF_ENABLE_PUSH
+    from custom_components.hyxi_cloud_dev.const import CONF_ENABLE_PUSH
 
     mock_entry.options = {CONF_ENABLE_PUSH: False}
     mock_entry.data = {
@@ -2069,7 +2069,7 @@ async def test_async_setup_push_deactivation_cleanup(mock_hass, mock_entry):
     coordinator.client.cancel_subscription = AsyncMock(return_value={"success": True})
 
     with patch(
-        "custom_components.hyxi_cloud.subscriptions.async_cancel_subscription",
+        "custom_components.hyxi_cloud_dev.subscriptions.async_cancel_subscription",
         new=AsyncMock(),
     ) as mock_cancel:
         await _async_setup_push_subscription(mock_hass, mock_entry, coordinator)
@@ -2106,7 +2106,7 @@ async def test_async_setup_push_deactivation_preserves_code_on_cancel_failure(
     """A failed cancel (e.g. transient/network error) must NOT wipe the
     persisted subscription code -- it's the only way to recover the
     account's one push subscription slot without contacting the supplier."""
-    from custom_components.hyxi_cloud.const import CONF_ENABLE_PUSH
+    from custom_components.hyxi_cloud_dev.const import CONF_ENABLE_PUSH
 
     mock_entry.options = {CONF_ENABLE_PUSH: False}
     mock_entry.data = {
@@ -2119,7 +2119,7 @@ async def test_async_setup_push_deactivation_preserves_code_on_cancel_failure(
     coordinator.client = MagicMock()
 
     with patch(
-        "custom_components.hyxi_cloud.subscriptions.async_cancel_subscription",
+        "custom_components.hyxi_cloud_dev.subscriptions.async_cancel_subscription",
         new=AsyncMock(side_effect=RuntimeError("temporary network error")),
     ):
         await _async_setup_push_subscription(mock_hass, mock_entry, coordinator)

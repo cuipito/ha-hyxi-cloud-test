@@ -9,13 +9,13 @@ from homeassistant.util import dt as dt_util
 from hyxi_cloud_api import DiscoveryResult, SubscribeResult
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.hyxi_cloud.const import (
+from custom_components.hyxi_cloud_dev.const import (
     CONF_ACCESS_KEY,
     CONF_SECRET_KEY,
     DOMAIN,
     device_unique_id,
 )
-from custom_components.hyxi_cloud.coordinator import device_store_key
+from custom_components.hyxi_cloud_dev.coordinator import device_store_key
 
 
 def cloud_entry(hass: HomeAssistant, access_key: str = "ak") -> MockConfigEntry:

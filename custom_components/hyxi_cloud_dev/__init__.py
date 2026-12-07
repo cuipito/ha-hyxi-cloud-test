@@ -561,7 +561,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
                 "Could not cancel subscription %s during entry removal: %s "
                 "(once the integration is set up again, it is listed on the "
                 "Subscription Status sensor for the "
-                "hyxi_cloud.cancel_subscription service)",
+                "hyxi_cloud_dev.cancel_subscription service)",
                 mask_subscription_code(code),
                 err,
             )

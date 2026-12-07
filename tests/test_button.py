@@ -72,7 +72,7 @@ mock_api = sys.modules["hyxi_cloud_api"]
 
 
 # Now import the modules to test
-import custom_components.hyxi_cloud.button as button_mod
+import custom_components.hyxi_cloud_dev.button as button_mod
 
 
 @pytest.fixture
@@ -149,11 +149,11 @@ async def test_async_setup_entry_micro_inverter(
 
     with (
         patch(
-            "custom_components.hyxi_cloud.button.normalize_device_type",
+            "custom_components.hyxi_cloud_dev.button.normalize_device_type",
             return_value="micro_inverter",
         ),
         patch(
-            "custom_components.hyxi_cloud.button.get_raw_device_code",
+            "custom_components.hyxi_cloud_dev.button.get_raw_device_code",
             return_value="MICRO_INVERTER",
         ),
     ):
@@ -306,15 +306,15 @@ async def test_async_setup_entry_three_phase(
 
     with (
         patch(
-            "custom_components.hyxi_cloud.button.normalize_device_type",
+            "custom_components.hyxi_cloud_dev.button.normalize_device_type",
             return_value="hybrid_inverter",
         ),
         patch(
-            "custom_components.hyxi_cloud.button.get_raw_device_code",
+            "custom_components.hyxi_cloud_dev.button.get_raw_device_code",
             return_value="HYBRID_INVERTER",
         ),
         patch(
-            "custom_components.hyxi_cloud.button.detect_phase_type",
+            "custom_components.hyxi_cloud_dev.button.detect_phase_type",
             return_value="three_phase",
         ),
     ):
@@ -346,15 +346,15 @@ async def test_async_setup_entry_single_phase(
 
     with (
         patch(
-            "custom_components.hyxi_cloud.button.normalize_device_type",
+            "custom_components.hyxi_cloud_dev.button.normalize_device_type",
             return_value="hybrid_inverter",
         ),
         patch(
-            "custom_components.hyxi_cloud.button.get_raw_device_code",
+            "custom_components.hyxi_cloud_dev.button.get_raw_device_code",
             return_value="HYBRID_INVERTER",
         ),
         patch(
-            "custom_components.hyxi_cloud.button.detect_phase_type",
+            "custom_components.hyxi_cloud_dev.button.detect_phase_type",
             return_value="single_phase",
         ),
     ):
@@ -388,15 +388,15 @@ async def test_async_setup_entry_unknown_phase(
 
     with (
         patch(
-            "custom_components.hyxi_cloud.button.normalize_device_type",
+            "custom_components.hyxi_cloud_dev.button.normalize_device_type",
             return_value="hybrid_inverter",
         ),
         patch(
-            "custom_components.hyxi_cloud.button.get_raw_device_code",
+            "custom_components.hyxi_cloud_dev.button.get_raw_device_code",
             return_value="HYBRID_INVERTER",
         ),
         patch(
-            "custom_components.hyxi_cloud.button.detect_phase_type",
+            "custom_components.hyxi_cloud_dev.button.detect_phase_type",
             return_value="unknown",
         ),
     ):
@@ -481,7 +481,7 @@ def test_device_buttons_include_work_mode_buttons_for_halo_only(
         )
 
     with patch(
-        "custom_components.hyxi_cloud.button.get_raw_device_code",
+        "custom_components.hyxi_cloud_dev.button.get_raw_device_code",
         side_effect=lambda dev_data: dev_data["device_type_code"],
     ):
         assert _work_mode_keys("MICRO_STORAGE_ALL_IN_ONE") == [
@@ -589,7 +589,7 @@ async def test_mode_button_press_idle_self_consume(mock_coordinator_fixture):
 
 
 @pytest.mark.asyncio
-@patch("custom_components.hyxi_cloud.control._get_power_value", return_value=5000)
+@patch("custom_components.hyxi_cloud_dev.control._get_power_value", return_value=5000)
 async def test_mode_button_press_charge_discharge(
     mock_get_power, mock_coordinator_fixture
 ):
@@ -627,7 +627,7 @@ async def test_mode_button_delegates_and_does_not_swallow_errors(
     btn.hass = MagicMock()
 
     with patch(
-        "custom_components.hyxi_cloud.button.async_send_battery_mode",
+        "custom_components.hyxi_cloud_dev.button.async_send_battery_mode",
         new_callable=AsyncMock,
         side_effect=button_mod.HomeAssistantError("boom"),
     ) as send:

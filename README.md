@@ -56,7 +56,7 @@ Manual installation and **pre-releases** (beta features) are in the [Installatio
 
 ## ⚙️ Setup
 
-[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=hyxi_cloud)
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=hyxi_cloud_dev)
 
 **Settings → Devices & Services → Add Integration → HYXI**, then pick a transport:
 
@@ -90,7 +90,7 @@ What appears depends on the device — battery mode buttons and power targets, i
 > [!IMPORTANT]
 > **Battery control needs a [Local Modbus][wiki-modbus] connection.** HYXI's cloud doesn't accept battery control commands sent with your own API keys (it only forwards them for authorized VPP providers), so a cloud entry offers no battery controls, battery protection or Energy Manager. Microinverter power control still works over the cloud.
 
-For automations, the `hyxi_cloud.set_battery_mode` action sends idle / charge / discharge / self-consume (with an optional power in watts) to a targeted inverter in one call. It needs Device Control enabled on a Local Modbus entry and is refused while the Energy Manager is driving that inverter, unless you pass `force: true`.
+For automations, the `hyxi_cloud_dev.set_battery_mode` action sends idle / charge / discharge / self-consume (with an optional power in watts) to a targeted inverter in one call. It needs Device Control enabled on a Local Modbus entry and is refused while the Energy Manager is driving that inverter, unless you pass `force: true`.
 
 The full reference — controlId maps, phase detection, the Energy Manager decision logic and every tunable — is in the wiki: **[Device Control][wiki-control]** and **[Energy Manager][wiki-em]**.
 

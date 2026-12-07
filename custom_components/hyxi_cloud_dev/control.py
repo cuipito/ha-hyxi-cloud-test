@@ -3,7 +3,7 @@
 The mode-command surface (idle / charge / discharge / self-consume), the
 SOC-protection guards around it, and the paired power-number lookup live
 here rather than in button.py so both the mode buttons and the
-hyxi_cloud.set_battery_mode service can use them without a platform module
+hyxi_cloud_dev.set_battery_mode service can use them without a platform module
 (and its entity classes) being pulled into the import graph.
 """
 
@@ -316,7 +316,7 @@ async def async_send_battery_mode(
 
     Applies the same SOC-protection guards and protection-controller
     bookkeeping as the mode buttons, then requests a refresh. Shared by
-    HyxiModeButton and the hyxi_cloud.set_battery_mode service (which layers
+    HyxiModeButton and the hyxi_cloud_dev.set_battery_mode service (which layers
     its own Energy-Manager check on top).
 
     `power` (watts) applies to charge / discharge only; when omitted it

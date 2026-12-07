@@ -7,7 +7,7 @@ that already holds them doesn't reload on that first save.
 import pytest
 from homeassistant.core import HomeAssistant
 
-from custom_components.hyxi_cloud.const import (
+from custom_components.hyxi_cloud_dev.const import (
     CONF_BACK_DISCOVERY,
     CONF_ENABLE_PUSH,
     default_entry_options,

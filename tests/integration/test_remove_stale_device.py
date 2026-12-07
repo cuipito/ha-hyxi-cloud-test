@@ -8,8 +8,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
 
-from custom_components.hyxi_cloud import async_remove_config_entry_device
-from custom_components.hyxi_cloud.const import (
+from custom_components.hyxi_cloud_dev import async_remove_config_entry_device
+from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_ENABLED,
     CONF_EM_INVERTER_SN,
     DOMAIN,

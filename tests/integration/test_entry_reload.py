@@ -11,7 +11,7 @@ from unittest.mock import patch
 import pytest
 from homeassistant.core import HomeAssistant
 
-from custom_components.hyxi_cloud.const import CONF_ACCESS_KEY, CONF_SECRET_KEY
+from custom_components.hyxi_cloud_dev.const import CONF_ACCESS_KEY, CONF_SECRET_KEY
 from tests.integration.entries import set_up_cloud_entry
 
 
@@ -70,7 +70,7 @@ async def test_reauth_reloads_the_entry_once(hass: HomeAssistant, client, unload
     result = await entry.start_reauth_flow(hass)
 
     with patch(
-        "custom_components.hyxi_cloud.config_flow.HyxiConfigFlow._validate_input",
+        "custom_components.hyxi_cloud_dev.config_flow.HyxiConfigFlow._validate_input",
         return_value=None,
     ):
         result = await hass.config_entries.flow.async_configure(

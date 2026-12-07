@@ -15,7 +15,7 @@ cancel_subscription:
       required: false
       selector:
         config_entry:
-          integration: hyxi_cloud
+          integration: hyxi_cloud_dev
 
 set_battery_mode:
   name: Set battery mode
@@ -25,7 +25,7 @@ set_battery_mode:
     Manager is managing the target inverter, unless Force is set.
   target:
     entity:
-      integration: hyxi_cloud
+      integration: hyxi_cloud_dev
   fields:
     mode:
       name: Mode

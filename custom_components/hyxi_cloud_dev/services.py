@@ -1,4 +1,4 @@
-"""The integration's hyxi_cloud.* services."""
+"""The integration's hyxi_cloud_dev.* services."""
 
 import logging
 
@@ -121,7 +121,7 @@ _BATTERY_MODES = ("idle", "charge", "discharge", "self_consume")
 
 
 def _register_set_battery_mode_service(hass: HomeAssistant) -> None:
-    """Register hyxi_cloud.set_battery_mode."""
+    """Register hyxi_cloud_dev.set_battery_mode."""
     hass.services.async_register(
         DOMAIN,
         "set_battery_mode",

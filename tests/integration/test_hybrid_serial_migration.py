@@ -21,14 +21,14 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.hyxi_cloud.const import (
+from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_INVERTER_SN,
     CONF_TRANSPORT,
     DOMAIN,
     TRANSPORT_MODBUS,
 )
-from custom_components.hyxi_cloud.devices import _async_register_devices
-from custom_components.hyxi_cloud.migrations import (
+from custom_components.hyxi_cloud_dev.devices import _async_register_devices
+from custom_components.hyxi_cloud_dev.migrations import (
     _migrate_energy_manager_inverter_sn,
     _migrate_hybrid_battery_serial,
     _migrate_hybrid_inverter_serial,
@@ -476,7 +476,7 @@ async def test_entity_collision_log_masks_both_serials_even_in_a_preserved_prefi
         suggested_object_id=f"prefix{OLD_INVERTER_SN}suffix_{NEW_INVERTER_SN}_totale",
     )
 
-    with caplog.at_level(logging.DEBUG, logger="custom_components.hyxi_cloud"):
+    with caplog.at_level(logging.DEBUG, logger="custom_components.hyxi_cloud_dev"):
         _migrate_hybrid_serial_decoding(
             hass, entry, _hybrid_devices(NEW_INVERTER_SN, None)
         )
@@ -491,7 +491,7 @@ async def test_entity_collision_log_masks_both_serials_even_in_a_preserved_prefi
     our_text = "\n".join(
         record.getMessage()
         for record in caplog.records
-        if record.name.startswith("custom_components.hyxi_cloud")
+        if record.name.startswith("custom_components.hyxi_cloud_dev")
     )
     assert entity_registry.async_get(legacy.entity_id) is None
     assert OLD_INVERTER_SN not in our_text

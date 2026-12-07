@@ -72,7 +72,7 @@ next — using the wrong one is a real bug, not just style:
 ## 6. `manifest.json` / `pyproject.toml` are the only places to bump version or deps
 
 - The integration version is bumped **only** in
-  `custom_components/hyxi_cloud/manifest.json`'s `"version"` field —
+  `custom_components/hyxi_cloud_dev/manifest.json`'s `"version"` field —
   `const.py`'s `VERSION` reads it at import time, and `pyproject.toml`'s
   version is auto-corrected by the `sync-versions` pre-commit hook. Flag a
   PR that hardcodes a version anywhere else.

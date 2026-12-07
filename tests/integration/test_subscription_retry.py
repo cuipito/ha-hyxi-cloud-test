@@ -7,7 +7,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from hyxi_cloud_api import Subscription, SubscriptionType
 
-from custom_components.hyxi_cloud.const import CONF_ENABLE_PUSH, CONF_PUSH_URL
+from custom_components.hyxi_cloud_dev.const import CONF_ENABLE_PUSH, CONF_PUSH_URL
 from tests.integration.entries import accept_subscriptions, cloud_entry, serve_devices
 
 _DEVICES = {
@@ -26,7 +26,7 @@ _LEFTOVERS = [
 @pytest.fixture
 def client():
     """The mocked HyxiApiClient the entry gets, accepting subscriptions."""
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as client_class:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as client_class:
         mock_client = AsyncMock()
         mock_client.compute_derived_metrics = MagicMock(return_value={})
         serve_devices(mock_client, _DEVICES)

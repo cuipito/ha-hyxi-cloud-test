@@ -33,7 +33,7 @@ from datetime import datetime
 from typing import NamedTuple
 
 # --- What the integration looks for -----------------------------------------
-# Mirrored from custom_components/hyxi_cloud/const.py -- MODBUS_FAMILY_SIGNATURES,
+# Mirrored from custom_components/hyxi_cloud_dev/const.py -- MODBUS_FAMILY_SIGNATURES,
 # the two plausibility bounds, and the setup probe's timing. Keep them in step
 # with that file; tests/test_modbus_probe.py pins the addresses and bounds.
 #

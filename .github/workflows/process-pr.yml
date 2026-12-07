@@ -157,7 +157,7 @@ jobs:
               // this check, so both directions (add and remove below) are
               // unambiguous -- there's no risk of stripping a label some
               // other tool or a human applied for a different reason.
-              const MANIFEST_PATH = "custom_components/hyxi_cloud/manifest.json";
+              const MANIFEST_PATH = "custom_components/hyxi_cloud_dev/manifest.json";
 
               async function getRequirements(ref) {
                 try {

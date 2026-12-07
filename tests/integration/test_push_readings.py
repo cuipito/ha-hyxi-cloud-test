@@ -9,7 +9,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from hyxi_cloud_api import HyxiApiClient
 
-from custom_components.hyxi_cloud.webhooks import _async_handle_webhook
+from custom_components.hyxi_cloud_dev.webhooks import _async_handle_webhook
 from tests.integration.entries import cloud_entry, lookup_entity_id, serve_devices
 
 SN = "INV123"
@@ -42,7 +42,7 @@ def client():
     real._discovery_cache["device_info"] = {
         SN: {"model": "HYX-H10K-HT", "device_type_code": "HYBRID_INVERTER"}
     }
-    with patch("custom_components.hyxi_cloud.HyxiApiClient") as client_class:
+    with patch("custom_components.hyxi_cloud_dev.HyxiApiClient") as client_class:
         mock_client = AsyncMock()
         mock_client.access_key = "ak"
         mock_client.compute_derived_metrics = MagicMock(return_value={})
@@ -55,7 +55,7 @@ async def _push(hass: HomeAssistant, coordinator, reading: dict) -> None:
     request = MagicMock()
     request.headers = {"accessKey": "ak"}
     request.text = AsyncMock(return_value=json.dumps({"dataList": [reading]}))
-    response = await _async_handle_webhook("hyxi_cloud_test", request, coordinator)
+    response = await _async_handle_webhook("hyxi_cloud_dev_test", request, coordinator)
     assert response.status == 200
     await hass.async_block_till_done()
 

@@ -17,7 +17,7 @@ from packaging.utils import canonicalize_name
 
 ROOT = Path(__file__).parent.parent
 PYPROJECT_PATH = ROOT / "pyproject.toml"
-MANIFEST_PATH = ROOT / "custom_components" / "hyxi_cloud" / "manifest.json"
+MANIFEST_PATH = ROOT / "custom_components" / "hyxi_cloud_dev" / "manifest.json"
 
 
 def _matching(lines: list[str], package: str) -> list[Requirement]:

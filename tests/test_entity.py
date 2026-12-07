@@ -41,8 +41,8 @@ if isinstance(mock_coordinator, MagicMock):
     mock_coordinator.CoordinatorEntity = FakeCoordinatorEntity
 
 # 2. LOCAL IMPORTS (After patching sys.modules)
-from custom_components.hyxi_cloud.const import DOMAIN, MANUFACTURER
-from custom_components.hyxi_cloud.entity import (
+from custom_components.hyxi_cloud_dev.const import DOMAIN, MANUFACTURER
+from custom_components.hyxi_cloud_dev.entity import (
     HyxiEntity,
     SettingsSyncMixin,
     via_device_id,
