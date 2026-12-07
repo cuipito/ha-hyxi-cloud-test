@@ -65,6 +65,16 @@
           "modbus_unit": "Slave-adres"
         }
       },
+      "modbus_simulated": {
+        "title": "Gesimuleerde omvormer en batterij",
+        "description": "Voor ontwikkeling zonder hardware: kies een HYXI-apparaat om te simuleren, een HYX-H hybride omvormer of een HALO, met batterij, zonnepanelen en een huis, volledig in het geheugen. Het reageert op batterijopdrachten zoals een echt apparaat. Er gaat niets naar een apparaat.",
+        "data": {
+          "sim_model": "Te simuleren apparaat",
+          "sim_pv_peak": "Piekvermogen zonnepanelen (W)",
+          "sim_battery_kwh": "Batterijcapaciteit (kWh)",
+          "sim_base_load": "Basisverbruik huis (W)"
+        }
+      },
       "reconfigure": {
         "title": "Hoe is de RS485-bus aangesloten?",
         "description": "Wijzig het verbindingstype als u bent overgestapt tussen een netwerkgateway en een USB-adapter, of behoud het huidige type om door te gaan.",
@@ -88,6 +98,16 @@
           "modbus_device": "Serieel apparaat",
           "modbus_baudrate": "Baudrate",
           "modbus_unit": "Slave-adres"
+        }
+      },
+      "reconfigure_simulated": {
+        "title": "Gesimuleerde omvormer en batterij",
+        "description": "Voor ontwikkeling zonder hardware: kies een HYXI-apparaat om te simuleren, een HYX-H hybride omvormer of een HALO, met batterij, zonnepanelen en een huis, volledig in het geheugen. Het reageert op batterijopdrachten zoals een echt apparaat. Er gaat niets naar een apparaat.",
+        "data": {
+          "sim_model": "Te simuleren apparaat",
+          "sim_pv_peak": "Piekvermogen zonnepanelen (W)",
+          "sim_battery_kwh": "Batterijcapaciteit (kWh)",
+          "sim_base_load": "Basisverbruik huis (W)"
         }
       }
     },
@@ -360,7 +380,8 @@
         "state": {
           "tcp_rtu": "TCP-gateway (RTU passthrough)",
           "tcp_socket": "TCP-gateway (native Modbus-TCP)",
-          "serial": "USB-serieel"
+          "serial": "USB-serieel",
+          "simulated": "Gesimuleerd"
         }
       },
       "batcap": {

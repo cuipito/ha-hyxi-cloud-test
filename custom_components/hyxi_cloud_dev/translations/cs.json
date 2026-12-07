@@ -65,6 +65,16 @@
           "modbus_unit": "Adresa slave"
         }
       },
+      "modbus_simulated": {
+        "title": "Simulovaný střídač a baterie",
+        "description": "Pro vývoj bez hardwaru: vyberte zařízení HYXI k simulaci, hybridní střídač HYX-H nebo HALO, s baterií, solárními panely a domem, vše v paměti. Na příkazy pro baterii reaguje jako skutečné zařízení. Do žádného zařízení se nic neodesílá.",
+        "data": {
+          "sim_model": "Simulované zařízení",
+          "sim_pv_peak": "Špičkový solární výkon (W)",
+          "sim_battery_kwh": "Kapacita baterie (kWh)",
+          "sim_base_load": "Základní spotřeba domu (W)"
+        }
+      },
       "reconfigure": {
         "title": "Jak je připojena sběrnice RS485?",
         "description": "Změňte typ připojení, pokud jste přešli mezi síťovou bránou a adaptérem USB, nebo ponechte současný typ pro pokračování.",
@@ -88,6 +98,16 @@
           "modbus_device": "Sériové zařízení",
           "modbus_baudrate": "Přenosová rychlost",
           "modbus_unit": "Adresa slave"
+        }
+      },
+      "reconfigure_simulated": {
+        "title": "Simulovaný střídač a baterie",
+        "description": "Pro vývoj bez hardwaru: vyberte zařízení HYXI k simulaci, hybridní střídač HYX-H nebo HALO, s baterií, solárními panely a domem, vše v paměti. Na příkazy pro baterii reaguje jako skutečné zařízení. Do žádného zařízení se nic neodesílá.",
+        "data": {
+          "sim_model": "Simulované zařízení",
+          "sim_pv_peak": "Špičkový solární výkon (W)",
+          "sim_battery_kwh": "Kapacita baterie (kWh)",
+          "sim_base_load": "Základní spotřeba domu (W)"
         }
       }
     },
@@ -360,7 +380,8 @@
         "state": {
           "tcp_rtu": "Brána TCP (průchozí RTU)",
           "tcp_socket": "Brána TCP (nativní Modbus-TCP)",
-          "serial": "Sériové USB"
+          "serial": "Sériové USB",
+          "simulated": "Simulováno"
         }
       },
       "batcap": {

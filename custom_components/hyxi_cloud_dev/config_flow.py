@@ -76,6 +76,10 @@ from .const import (
     CONF_PUSH_URL,
     CONF_REGION,
     CONF_SECRET_KEY,
+    CONF_SIM_BASE_LOAD,
+    CONF_SIM_BATTERY_KWH,
+    CONF_SIM_MODEL,
+    CONF_SIM_PV_PEAK,
     CONF_TRANSPORT,
     CONFIG_MINOR_VERSION,
     CONFIG_VERSION,
@@ -88,6 +92,9 @@ from .const import (
     DEFAULT_MODBUS_UNIT,
     DEFAULT_PUSH_RATE,
     DEFAULT_REGION,
+    DEFAULT_SIM_BASE_LOAD,
+    DEFAULT_SIM_BATTERY_KWH,
+    DEFAULT_SIM_PV_PEAK,
     DEFAULT_TRANSPORT,
     DETECTION_CONNECT_TIMEOUT,
     DETECTION_MESSAGE_SPACING,
@@ -108,6 +115,7 @@ from .const import (
     MODBUS_FAMILY_SIGNATURES,
     MODBUS_TCP_FRAMERS,
     MODBUS_TYPE_SERIAL,
+    MODBUS_TYPE_SIMULATED,
     MODBUS_TYPE_TCP,
     TRANSPORT_CLOUD,
     TRANSPORT_MODBUS,
@@ -116,11 +124,17 @@ from .const import (
     device_type_of,
     is_control_capable_device_type,
     is_modbus_entry,
+    is_simulated_entry,
     modbus_params,
     offers_device_control,
     region_for_base_url,
     resolve_base_url,
     wrong_key_error,
+)
+from .modbus.sim_models import (
+    DEFAULT_SIMULATED_MODEL,
+    SIMULATED_MODELS,
+    simulated_model,
 )
 from .push_url import is_https_url, public_url_available
 from .tariff import (
@@ -141,6 +155,10 @@ TRANSPORT_OPTIONS: list[selector.SelectOptionDict] = [
 MODBUS_TYPE_OPTIONS: list[selector.SelectOptionDict] = [
     {"value": MODBUS_TYPE_TCP, "label": "Modbus TCP gateway (RS485-to-Ethernet)"},
     {"value": MODBUS_TYPE_SERIAL, "label": "Serial port (USB RS485 adapter)"},
+    {
+        "value": MODBUS_TYPE_SIMULATED,
+        "label": "Simulated HYXI device (development, no hardware)",
+    },
 ]
 
 REGION_OPTIONS: list[selector.SelectOptionDict] = [
@@ -309,6 +327,43 @@ def _build_modbus_serial_schema(current: Mapping[str, Any] | None = None) -> vol
                 )
             ),
             **_build_unit_field(current),
+        }
+    )
+
+
+def _build_simulated_schema(current: Mapping[str, Any] | None = None) -> vol.Schema:
+    """Build the schema for the simulated device: the model, and the size
+    of the solar array, battery and house around it."""
+    current = current or {}
+
+    def watts_or_kwh(key: str, default: int, maximum: int, step: float) -> dict:
+        return {
+            vol.Required(key, default=current.get(key, default)): (
+                selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=0,
+                        max=maximum,
+                        step=step,
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                )
+            )
+        }
+
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_SIM_MODEL,
+                default=current.get(CONF_SIM_MODEL, DEFAULT_SIMULATED_MODEL),
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=[model.name for model in SIMULATED_MODELS],
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            ),
+            **watts_or_kwh(CONF_SIM_PV_PEAK, DEFAULT_SIM_PV_PEAK, 50000, 100),
+            **watts_or_kwh(CONF_SIM_BATTERY_KWH, DEFAULT_SIM_BATTERY_KWH, 100, 0.5),
+            **watts_or_kwh(CONF_SIM_BASE_LOAD, DEFAULT_SIM_BASE_LOAD, 10000, 50),
         }
     )
 
@@ -833,7 +888,8 @@ class HyxiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: ignore[
         no healthy poll to protect, and the standalone probe's own
         connection and TCP framer sweep are the better tools.
         """
-        if reconfigure_entry is None:
+        if reconfigure_entry is None or is_simulated_entry(reconfigure_entry):
+            # A simulated entry has no bus to share.
             return None
 
         from homeassistant.config_entries import ConfigEntryState
@@ -976,6 +1032,8 @@ class HyxiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: ignore[
         against itself -- only a collision with a genuinely different entry
         should abort.
         """
+        if self._modbus_type == MODBUS_TYPE_SIMULATED:
+            return await self._validate_simulated(user_input, reconfigure_entry)
         unit_id = int(user_input[CONF_MODBUS_UNIT])
         _LOGGER.debug(
             "Config flow: validating %s Modbus connection, unit %s",
@@ -1061,6 +1119,34 @@ class HyxiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: ignore[
             "_title": title,
         }
 
+    async def _validate_simulated(
+        self, user_input, reconfigure_entry
+    ) -> tuple[str | None, dict]:
+        """Accept the simulated device: nothing to probe, the chosen model
+        sets the family, and it sits at slave address 1. Only one simulated
+        entry can exist."""
+        model = simulated_model(user_input[CONF_SIM_MODEL])
+        unique_id = f"{MODBUS_TYPE_SIMULATED}:{DEFAULT_MODBUS_UNIT}"
+        await self.async_set_unique_id(unique_id, raise_on_progress=False)
+        existing = self.hass.config_entries.async_entry_for_domain_unique_id(
+            self.handler, unique_id
+        )
+        if existing and (
+            reconfigure_entry is None or existing.entry_id != reconfigure_entry.entry_id
+        ):
+            self._abort_if_unique_id_configured()
+        return None, {
+            CONF_TRANSPORT: TRANSPORT_MODBUS,
+            CONF_MODBUS_TYPE: MODBUS_TYPE_SIMULATED,
+            CONF_MODBUS_UNIT: DEFAULT_MODBUS_UNIT,
+            CONF_MODBUS_FAMILY: model.family,
+            CONF_SIM_MODEL: model.name,
+            CONF_SIM_PV_PEAK: user_input[CONF_SIM_PV_PEAK],
+            CONF_SIM_BATTERY_KWH: user_input[CONF_SIM_BATTERY_KWH],
+            CONF_SIM_BASE_LOAD: user_input[CONF_SIM_BASE_LOAD],
+            "_title": f"HYXI Modbus (simulated {model.name})",
+        }
+
     async def async_step_user(self, user_input=None):
         """Choose between the cloud API and a local Modbus link."""
         _LOGGER.debug(
@@ -1084,6 +1170,8 @@ class HyxiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: ignore[
         )
         if user_input is not None:
             self._modbus_type = user_input[CONF_MODBUS_TYPE]
+            if self._modbus_type == MODBUS_TYPE_SIMULATED:
+                return await self.async_step_modbus_simulated()
             if self._modbus_type == MODBUS_TYPE_SERIAL:
                 return await self.async_step_modbus_serial()
             return await self.async_step_modbus_tcp()
@@ -1149,6 +1237,12 @@ class HyxiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: ignore[
             "modbus_serial", _build_modbus_serial_schema(), user_input
         )
 
+    async def async_step_modbus_simulated(self, user_input=None):
+        """Size the simulated inverter, battery and house."""
+        return await self._async_modbus_connection_step(
+            "modbus_simulated", _build_simulated_schema(), user_input
+        )
+
     async def async_step_reconfigure(self, user_input=None):
         """Change an existing Modbus entry's connection details.
 
@@ -1170,6 +1264,8 @@ class HyxiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: ignore[
 
         if user_input is not None:
             self._modbus_type = user_input[CONF_MODBUS_TYPE]
+            if self._modbus_type == MODBUS_TYPE_SIMULATED:
+                return await self.async_step_reconfigure_simulated()
             if self._modbus_type == MODBUS_TYPE_SERIAL:
                 return await self.async_step_reconfigure_serial()
             return await self.async_step_reconfigure_tcp()
@@ -1191,6 +1287,13 @@ class HyxiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: ignore[
         entry = self._get_reconfigure_entry()
         return await self._async_modbus_connection_step(
             "reconfigure_serial", _build_modbus_serial_schema(entry.data), user_input
+        )
+
+    async def async_step_reconfigure_simulated(self, user_input=None):
+        """Switch to, or resize, the simulated inverter and battery."""
+        entry = self._get_reconfigure_entry()
+        return await self._async_modbus_connection_step(
+            "reconfigure_simulated", _build_simulated_schema(entry.data), user_input
         )
 
     async def async_step_cloud(self, user_input=None):

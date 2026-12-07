@@ -65,6 +65,16 @@
           "modbus_unit": "Slave-Adresse"
         }
       },
+      "modbus_simulated": {
+        "title": "Simulierter Wechselrichter und Akku",
+        "description": "Für die Entwicklung ohne Hardware: Wähle ein HYXI-Gerät zum Simulieren, einen HYX-H-Hybridwechselrichter oder einen HALO, mit Akku, Solarmodulen und einem Haus, vollständig im Speicher. Es reagiert auf Akkubefehle wie ein echtes Gerät. Es wird nichts an ein Gerät gesendet.",
+        "data": {
+          "sim_model": "Zu simulierendes Gerät",
+          "sim_pv_peak": "Solar-Spitzenleistung (W)",
+          "sim_battery_kwh": "Akkukapazität (kWh)",
+          "sim_base_load": "Grundlast des Hauses (W)"
+        }
+      },
       "reconfigure": {
         "title": "Wie ist der RS485-Bus angeschlossen?",
         "description": "Ändern Sie den Verbindungstyp, wenn Sie zwischen einem Netzwerk-Gateway und einem USB-Adapter gewechselt haben, oder behalten Sie den aktuellen bei, um fortzufahren.",
@@ -88,6 +98,16 @@
           "modbus_device": "Serielles Gerät",
           "modbus_baudrate": "Baudrate",
           "modbus_unit": "Slave-Adresse"
+        }
+      },
+      "reconfigure_simulated": {
+        "title": "Simulierter Wechselrichter und Akku",
+        "description": "Für die Entwicklung ohne Hardware: Wähle ein HYXI-Gerät zum Simulieren, einen HYX-H-Hybridwechselrichter oder einen HALO, mit Akku, Solarmodulen und einem Haus, vollständig im Speicher. Es reagiert auf Akkubefehle wie ein echtes Gerät. Es wird nichts an ein Gerät gesendet.",
+        "data": {
+          "sim_model": "Zu simulierendes Gerät",
+          "sim_pv_peak": "Solar-Spitzenleistung (W)",
+          "sim_battery_kwh": "Akkukapazität (kWh)",
+          "sim_base_load": "Grundlast des Hauses (W)"
         }
       }
     },
@@ -360,7 +380,8 @@
         "state": {
           "tcp_rtu": "TCP-Gateway (RTU-Passthrough)",
           "tcp_socket": "TCP-Gateway (natives Modbus-TCP)",
-          "serial": "USB-Seriell"
+          "serial": "USB-Seriell",
+          "simulated": "Simuliert"
         }
       },
       "batcap": {

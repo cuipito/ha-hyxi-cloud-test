@@ -65,6 +65,16 @@
           "modbus_unit": "スレーブアドレス"
         }
       },
+      "modbus_simulated": {
+        "title": "シミュレーションのインバーターとバッテリー",
+        "description": "ハードウェアなしの開発用: シミュレーションする HYXI 機器 (HYX-H ハイブリッドインバーターまたは HALO) を選びます。バッテリー、ソーラーパネル、家を含め、すべてメモリ上で動作します。実機と同じようにバッテリーコマンドに応答します。どの機器にも何も送信されません。",
+        "data": {
+          "sim_model": "シミュレーションする機器",
+          "sim_pv_peak": "太陽光ピーク出力 (W)",
+          "sim_battery_kwh": "バッテリー容量 (kWh)",
+          "sim_base_load": "家のベース負荷 (W)"
+        }
+      },
       "reconfigure": {
         "title": "RS485バスはどのように接続されていますか？",
         "description": "ネットワークゲートウェイとUSBアダプターを切り替えた場合は接続タイプを変更し、そうでなければ現在の設定のまま続行してください。",
@@ -88,6 +98,16 @@
           "modbus_device": "シリアルデバイス",
           "modbus_baudrate": "ボーレート",
           "modbus_unit": "スレーブアドレス"
+        }
+      },
+      "reconfigure_simulated": {
+        "title": "シミュレーションのインバーターとバッテリー",
+        "description": "ハードウェアなしの開発用: シミュレーションする HYXI 機器 (HYX-H ハイブリッドインバーターまたは HALO) を選びます。バッテリー、ソーラーパネル、家を含め、すべてメモリ上で動作します。実機と同じようにバッテリーコマンドに応答します。どの機器にも何も送信されません。",
+        "data": {
+          "sim_model": "シミュレーションする機器",
+          "sim_pv_peak": "太陽光ピーク出力 (W)",
+          "sim_battery_kwh": "バッテリー容量 (kWh)",
+          "sim_base_load": "家のベース負荷 (W)"
         }
       }
     },
@@ -360,7 +380,8 @@
         "state": {
           "tcp_rtu": "TCPゲートウェイ（RTUパススルー）",
           "tcp_socket": "TCPゲートウェイ（ネイティブModbus-TCP）",
-          "serial": "USBシリアル"
+          "serial": "USBシリアル",
+          "simulated": "シミュレーション"
         }
       },
       "batcap": {

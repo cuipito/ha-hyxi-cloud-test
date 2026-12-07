@@ -65,6 +65,16 @@
           "modbus_unit": "Slave cím"
         }
       },
+      "modbus_simulated": {
+        "title": "Szimulált inverter és akkumulátor",
+        "description": "Hardver nélküli fejlesztéshez: válasszon egy szimulálandó HYXI eszközt, HYX-H hibrid invertert vagy HALO-t, akkumulátorral, napelemekkel és egy házzal, teljesen a memóriában. Úgy reagál az akkumulátorparancsokra, mint egy valódi eszköz. Semmi sem kerül elküldésre egyetlen eszközre sem.",
+        "data": {
+          "sim_model": "Szimulálandó eszköz",
+          "sim_pv_peak": "Napelemes csúcsteljesítmény (W)",
+          "sim_battery_kwh": "Akkumulátor kapacitása (kWh)",
+          "sim_base_load": "A ház alapfogyasztása (W)"
+        }
+      },
       "reconfigure": {
         "title": "Hogyan van csatlakoztatva az RS485 busz?",
         "description": "Módosítsd a kapcsolat típusát, ha hálózati átjáróról USB-adapterre váltottál (vagy fordítva), vagy tartsd meg a jelenlegit a folytatáshoz.",
@@ -88,6 +98,16 @@
           "modbus_device": "Soros eszköz",
           "modbus_baudrate": "Átviteli sebesség",
           "modbus_unit": "Slave cím"
+        }
+      },
+      "reconfigure_simulated": {
+        "title": "Szimulált inverter és akkumulátor",
+        "description": "Hardver nélküli fejlesztéshez: válasszon egy szimulálandó HYXI eszközt, HYX-H hibrid invertert vagy HALO-t, akkumulátorral, napelemekkel és egy házzal, teljesen a memóriában. Úgy reagál az akkumulátorparancsokra, mint egy valódi eszköz. Semmi sem kerül elküldésre egyetlen eszközre sem.",
+        "data": {
+          "sim_model": "Szimulálandó eszköz",
+          "sim_pv_peak": "Napelemes csúcsteljesítmény (W)",
+          "sim_battery_kwh": "Akkumulátor kapacitása (kWh)",
+          "sim_base_load": "A ház alapfogyasztása (W)"
         }
       }
     },
@@ -360,7 +380,8 @@
         "state": {
           "tcp_rtu": "TCP átjáró (RTU átjátszás)",
           "tcp_socket": "TCP átjáró (natív Modbus-TCP)",
-          "serial": "USB soros"
+          "serial": "USB soros",
+          "simulated": "Szimulált"
         }
       },
       "batcap": {

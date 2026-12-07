@@ -37,6 +37,7 @@ from .const import (
     device_unique_id,
     get_raw_device_code,
     is_modbus_entry,
+    is_simulated_entry,
     mask_sn,
     normalize_device_type,
 )
@@ -146,7 +147,9 @@ class HyxiConnectivitySensor(
             # show the actual thing this entry talks to instead, rather
             # than falling back to the cloud's default hostname on a
             # connection that has nothing to do with it.
-            if entry.data.get(CONF_MODBUS_DEVICE):
+            if is_simulated_entry(entry):
+                self._connection_target = "simulator"
+            elif entry.data.get(CONF_MODBUS_DEVICE):
                 self._connection_target = entry.data[CONF_MODBUS_DEVICE]
             else:
                 self._connection_target = (

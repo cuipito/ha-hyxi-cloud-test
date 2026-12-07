@@ -65,6 +65,16 @@
           "modbus_unit": "Slaveadresse"
         }
       },
+      "modbus_simulated": {
+        "title": "Simuleret inverter og batteri",
+        "description": "Til udvikling uden hardware: vælg en HYXI-enhed, der skal simuleres, en HYX-H hybridinverter eller en HALO, med batteri, solpaneler og et hus, alt i hukommelsen. Den reagerer på batterikommandoer som en rigtig enhed. Intet sendes til nogen enhed.",
+        "data": {
+          "sim_model": "Enhed der skal simuleres",
+          "sim_pv_peak": "Solcellernes spidseffekt (W)",
+          "sim_battery_kwh": "Batterikapacitet (kWh)",
+          "sim_base_load": "Husets grundforbrug (W)"
+        }
+      },
       "reconfigure": {
         "title": "Hvordan er RS485-bussen tilsluttet?",
         "description": "Skift forbindelsestype, hvis du er skiftet mellem en netværksgateway og en USB-adapter, eller behold den nuværende for at fortsætte.",
@@ -88,6 +98,16 @@
           "modbus_device": "Seriel enhed",
           "modbus_baudrate": "Baudrate",
           "modbus_unit": "Slaveadresse"
+        }
+      },
+      "reconfigure_simulated": {
+        "title": "Simuleret inverter og batteri",
+        "description": "Til udvikling uden hardware: vælg en HYXI-enhed, der skal simuleres, en HYX-H hybridinverter eller en HALO, med batteri, solpaneler og et hus, alt i hukommelsen. Den reagerer på batterikommandoer som en rigtig enhed. Intet sendes til nogen enhed.",
+        "data": {
+          "sim_model": "Enhed der skal simuleres",
+          "sim_pv_peak": "Solcellernes spidseffekt (W)",
+          "sim_battery_kwh": "Batterikapacitet (kWh)",
+          "sim_base_load": "Husets grundforbrug (W)"
         }
       }
     },
@@ -360,7 +380,8 @@
         "state": {
           "tcp_rtu": "TCP-gateway (RTU passthrough)",
           "tcp_socket": "TCP-gateway (indbygget Modbus-TCP)",
-          "serial": "USB-seriel"
+          "serial": "USB-seriel",
+          "simulated": "Simuleret"
         }
       },
       "batcap": {

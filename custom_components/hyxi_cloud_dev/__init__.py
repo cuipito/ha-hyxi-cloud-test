@@ -38,10 +38,17 @@ from .const import (
     CONF_MODBUS_FAMILY,
     CONF_MODBUS_UNIT,
     CONF_SECRET_KEY,
+    CONF_SIM_BASE_LOAD,
+    CONF_SIM_BATTERY_KWH,
+    CONF_SIM_MODEL,
+    CONF_SIM_PV_PEAK,
     CONFIG_MINOR_VERSION,
     CONFIG_VERSION,
     DEFAULT_MODBUS_FAMILY,
     DEFAULT_MODBUS_UNIT,
+    DEFAULT_SIM_BASE_LOAD,
+    DEFAULT_SIM_BATTERY_KWH,
+    DEFAULT_SIM_PV_PEAK,
     DOMAIN,
     MANUFACTURER,
     MODBUS_FAMILY_HYBRID,
@@ -55,6 +62,7 @@ from .const import (
     is_battery_control_enabled,
     is_control_capable_device_type,
     is_modbus_entry,
+    is_simulated_entry,
     mask_sn,
     mask_subscription_code,
     modbus_params,
@@ -130,6 +138,8 @@ async def _build_modbus_coordinator(
     from .modbus_coordinator import HyxiModbusCoordinator
 
     unit_id = int(entry.data.get(CONF_MODBUS_UNIT, DEFAULT_MODBUS_UNIT))
+    if is_simulated_entry(entry):
+        return _build_simulated_coordinator(hass, entry, unit_id)
     family = entry.data.get(CONF_MODBUS_FAMILY, DEFAULT_MODBUS_FAMILY)
     params = modbus_params(entry.data)
 
@@ -185,6 +195,34 @@ async def _build_modbus_coordinator(
         client = HyxiModbusClient(unit, unit_id)
 
     return HyxiModbusCoordinator(hass, client, entry)
+
+
+def _build_simulated_coordinator(
+    hass: HomeAssistant, entry: ConfigEntry, unit_id: int
+) -> HyxiModbusCoordinator:
+    """Build a coordinator on the in-memory simulated device.
+
+    The real client of the simulated model's family reads the simulator's
+    registers, so everything above the wire runs as it would against
+    hardware.
+    """
+    from homeassistant.util import dt as dt_util
+
+    from .modbus.simulator import Plant, build_simulator
+    from .modbus_coordinator import HyxiModbusCoordinator
+
+    simulator = build_simulator(
+        entry.data.get(CONF_SIM_MODEL),
+        now=dt_util.now,
+        unit_id=unit_id,
+        plant=Plant(
+            pv_peak_w=entry.data.get(CONF_SIM_PV_PEAK, DEFAULT_SIM_PV_PEAK),
+            battery_kwh=entry.data.get(CONF_SIM_BATTERY_KWH, DEFAULT_SIM_BATTERY_KWH),
+            base_load_w=entry.data.get(CONF_SIM_BASE_LOAD, DEFAULT_SIM_BASE_LOAD),
+        ),
+    )
+    _LOGGER.debug("Modbus coordinator for entry %s: simulated device", entry.entry_id)
+    return HyxiModbusCoordinator(hass, simulator.client(), entry)
 
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)

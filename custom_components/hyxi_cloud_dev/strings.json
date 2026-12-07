@@ -57,6 +57,16 @@
           "modbus_unit": "Slave address"
         }
       },
+      "modbus_simulated": {
+        "title": "Simulated inverter and battery",
+        "description": "For development without hardware: pick a HYXI device to simulate, a HYX-H hybrid inverter or a HALO, with a battery, solar panels and a house, all in memory. It answers battery commands like a real device. Nothing is sent to any device.",
+        "data": {
+          "sim_model": "Device to simulate",
+          "sim_pv_peak": "Solar peak power (W)",
+          "sim_battery_kwh": "Battery capacity (kWh)",
+          "sim_base_load": "House base load (W)"
+        }
+      },
       "reauth_confirm": {
         "title": "Re-authenticate HYXI Cloud",
         "description": "Your Access Key or Secret Key is no longer valid. Please enter your new credentials to resume solar monitoring. You can find these at the [HYXIPOWER Developer Platform]({link}). If your account was moved to a different server region, you can correct it below.",
@@ -89,6 +99,16 @@
           "modbus_device": "Serial device",
           "modbus_baudrate": "Baud rate",
           "modbus_unit": "Slave address"
+        }
+      },
+      "reconfigure_simulated": {
+        "title": "Simulated inverter and battery",
+        "description": "For development without hardware: pick a HYXI device to simulate, a HYX-H hybrid inverter or a HALO, with a battery, solar panels and a house, all in memory. It answers battery commands like a real device. Nothing is sent to any device.",
+        "data": {
+          "sim_model": "Device to simulate",
+          "sim_pv_peak": "Solar peak power (W)",
+          "sim_battery_kwh": "Battery capacity (kWh)",
+          "sim_base_load": "House base load (W)"
         }
       }
     },
@@ -385,7 +405,8 @@
         "state": {
           "tcp_rtu": "TCP Gateway (RTU passthrough)",
           "tcp_socket": "TCP Gateway (Native Modbus-TCP)",
-          "serial": "USB Serial"
+          "serial": "USB Serial",
+          "simulated": "Simulated"
         }
       },
       "realtime_subscription_status": {

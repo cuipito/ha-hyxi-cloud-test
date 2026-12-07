@@ -65,6 +65,16 @@
           "modbus_unit": "Orjaosoite"
         }
       },
+      "modbus_simulated": {
+        "title": "Simuloitu invertteri ja akku",
+        "description": "Kehitykseen ilman laitteistoa: valitse simuloitava HYXI-laite, HYX-H-hybridi-invertteri tai HALO, jossa on akku, aurinkopaneelit ja talo, kaikki muistissa. Se vastaa akkukomentoihin kuin oikea laite. Mihinkään laitteeseen ei lähetetä mitään.",
+        "data": {
+          "sim_model": "Simuloitava laite",
+          "sim_pv_peak": "Aurinkopaneelien huipputeho (W)",
+          "sim_battery_kwh": "Akun kapasiteetti (kWh)",
+          "sim_base_load": "Talon peruskulutus (W)"
+        }
+      },
       "reconfigure": {
         "title": "Miten RS485-väylä on kytketty?",
         "description": "Vaihda yhteystyyppiä, jos olet vaihtanut verkkoyhdyskäytävän ja USB-sovittimen välillä, tai säilytä nykyinen jatkaaksesi.",
@@ -88,6 +98,16 @@
           "modbus_device": "Sarjalaite",
           "modbus_baudrate": "Baudinopeus",
           "modbus_unit": "Orjaosoite"
+        }
+      },
+      "reconfigure_simulated": {
+        "title": "Simuloitu invertteri ja akku",
+        "description": "Kehitykseen ilman laitteistoa: valitse simuloitava HYXI-laite, HYX-H-hybridi-invertteri tai HALO, jossa on akku, aurinkopaneelit ja talo, kaikki muistissa. Se vastaa akkukomentoihin kuin oikea laite. Mihinkään laitteeseen ei lähetetä mitään.",
+        "data": {
+          "sim_model": "Simuloitava laite",
+          "sim_pv_peak": "Aurinkopaneelien huipputeho (W)",
+          "sim_battery_kwh": "Akun kapasiteetti (kWh)",
+          "sim_base_load": "Talon peruskulutus (W)"
         }
       }
     },
@@ -360,7 +380,8 @@
         "state": {
           "tcp_rtu": "TCP-yhdyskäytävä (RTU-läpivienti)",
           "tcp_socket": "TCP-yhdyskäytävä (natiivi Modbus-TCP)",
-          "serial": "USB-sarja"
+          "serial": "USB-sarja",
+          "simulated": "Simuloitu"
         }
       },
       "batcap": {
