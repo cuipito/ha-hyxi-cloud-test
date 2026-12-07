@@ -46,6 +46,7 @@ from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_AI_TASK_ENTITY,
     CONF_EM_AI_URL,
     CONF_EM_AI_WEATHER_ENTITY,
+    CONF_EM_BIG_LOAD_ENTITIES,
     CONF_EM_DRY_RUN,
     CONF_EM_ENABLED,
     CONF_EM_INVERTER_SN,
@@ -224,7 +225,9 @@ async def _turn_on(hass: HomeAssistant, entry, key: str, on: bool = True) -> Non
 # ── Options flow ─────────────────────────────────────────────────────────
 
 
-async def _energy_manager_page(hass: HomeAssistant, entry, ai: bool) -> dict:
+async def _energy_manager_page(
+    hass: HomeAssistant, entry, ai: bool, large_loads: list[str] | None = None
+) -> dict:
     form = await hass.config_entries.options.async_init(entry.entry_id)
     form = await hass.config_entries.options.async_configure(
         form["flow_id"], {"enable_energy_manager": True}
@@ -233,6 +236,7 @@ async def _energy_manager_page(hass: HomeAssistant, entry, ai: bool) -> dict:
         form["flow_id"],
         {
             CONF_EM_P1_ENTITY: "sensor.p1_meter",
+            CONF_EM_BIG_LOAD_ENTITIES: large_loads or [],
             CONF_EM_INVERTER_SN: "SN_HYB",
             CONF_EM_DRY_RUN: True,
             CONF_EM_TARIFF_SUPPLIER: "none",
@@ -245,9 +249,13 @@ async def _energy_manager_page(hass: HomeAssistant, entry, ai: bool) -> dict:
 @pytest.mark.usefixtures("cloud_battery_control")
 async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, client):
     """Turning the planner on asks for the model, the data and the heat
-    pump; an AI task entity drops an earlier endpoint's settings."""
+    pump; an AI task entity drops an earlier endpoint's settings. Loads
+    already listed as large loads aren't saved again, and the heat pump's
+    power sensor counts as a large load."""
     entry = await _setup(hass, client, {CONF_EM_AI_URL: "http://old", "x": 1})
-    menu = await _energy_manager_page(hass, entry, ai=True)
+    menu = await _energy_manager_page(
+        hass, entry, ai=True, large_loads=["sensor.ev_power"]
+    )
     assert menu["type"] == data_entry_flow.FlowResultType.MENU
     assert menu["menu_options"] == ["em_ai_ai_task", "em_ai_openai"]
     form = await hass.config_entries.options.async_configure(
@@ -263,7 +271,7 @@ async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, clie
         {
             CONF_EM_AI_INTERVAL: 30,
             CONF_EM_AI_HORIZON: 12,
-            CONF_EM_AI_LOAD_ENTITIES: ["switch.ev_charger"],
+            CONF_EM_AI_LOAD_ENTITIES: ["sensor.ev_power", "switch.ev_charger"],
             CONF_EM_AI_IMPORT_LIMIT: 5000,
         },
     )
@@ -272,6 +280,7 @@ async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, clie
         form["flow_id"],
         {
             CONF_EM_AI_CLIMATE_ENTITY: "climate.heat_pump",
+            CONF_EM_AI_HP_POWER_ENTITY: "sensor.hp_power",
             CONF_EM_AI_PREHEAT_OFFSET: 1.0,
             CONF_EM_AI_MIN_TEMP: 17,
         },
@@ -287,6 +296,11 @@ async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, clie
     assert CONF_EM_AI_SOLAR_ENTITY not in options
     assert options[CONF_EM_AI_CLIMATE_ENTITY] == "climate.heat_pump"
     assert CONF_EM_AI_HP_RATED_W not in options
+    assert options[CONF_EM_AI_LOAD_ENTITIES] == ["switch.ev_charger"]
+    assert entry.runtime_data.engine._big_load_entities == (
+        "sensor.ev_power",
+        "sensor.hp_power",
+    )
     planner = entry.runtime_data.ai_planner
     assert planner.has_heat_pump
     assert _state(hass, entry, "number", "ai_target_temperature") is not None
@@ -393,8 +407,15 @@ async def test_ai_task_plan_fills_the_entities(
     assert data["heating"]["comfort_floor_c"] == 18.0
     assert data["heating"]["max_heating_price_eur_kwh"] is None
     assert data["heating"]["heat_pump_cop"] == 3.4
-    assert data["loads"][0]["name"] == "EV"
-    assert data["loads"][1] == {
+    # The heat pump's power sensor counts as a large load, ahead of the
+    # planner's other loads.
+    assert [load["entity_id"] for load in data["loads"]] == [
+        "sensor.hp_power",
+        "switch.ev_charger",
+        "switch.gone",
+    ]
+    assert data["loads"][1]["name"] == "EV"
+    assert data["loads"][2] == {
         "entity_id": "switch.gone",
         "name": "switch.gone",
         "state": None,
@@ -872,3 +893,38 @@ async def test_unloading_stops_the_planner(hass: HomeAssistant, client):
     assert planner._unsub is None
     planner.stop()
     planner.unregister_update_callback(lambda: None)
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_without_a_forecast_sensor_the_energy_dashboard_forecast_is_used(
+    hass: HomeAssistant, client, ai_task
+):
+    """Without a solar forecast sensor, the plan gets the Energy dashboard's
+    solar forecast; the Energy Manager's large loads are planned too."""
+    answers, calls = ai_task
+    entry = await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_AI_ENABLED: True,
+            CONF_EM_BIG_LOAD_ENTITIES: ["sensor.ev_power"],
+            CONF_EM_AI_LOAD_ENTITIES: ["sensor.ev_power", "switch.dryer"],
+        },
+    )
+    planner = entry.runtime_data.ai_planner
+    answers.append({"slots": [{"start": _iso(0), "battery": "hold"}]})
+    with patch(
+        "custom_components.hyxi_cloud_dev.energy_dashboard.async_solar_forecast",
+        return_value={HOUR.isoformat(): 900.0, _iso(1): 400.0},
+    ):
+        await planner.async_run()
+    data = json.loads(calls[0].data["instructions"].split("JSON):\n")[1])
+    assert data["solar_forecast"] == [
+        {"start": HOUR.isoformat(), "solar_w": 900},
+        {"start": _iso(1), "solar_w": 400},
+    ]
+    assert [load["entity_id"] for load in data["loads"]] == [
+        "sensor.ev_power",
+        "switch.dryer",
+    ]

@@ -150,7 +150,7 @@
       },
       "energy_manager": {
         "title": "Energiebestuurder",
-        "description": "Stel die Energiebestuurder op om battery-gebruik te optimaliseer gebaseer op sonkrag-opwekking, kragnetmeter, en voorspellingsdata. 'n WS-gekoppelde battery soos 'n HALO het geen eie sonkrag-invoer nie: voeg jou sonomsetters se drywingsensors hieronder by, anders kan die Energiebestuurder dit nie uit son laai nie. As jou battery nie sy kapasiteit rapporteer nie (soos 'n WS-gekoppelde HALO), skakel die oorskryf van batterykapasiteit hieronder aan.",
+        "description": "Stel die Energiebestuurder op om battery-gebruik te optimaliseer gebaseer op sonkrag-opwekking, kragnetmeter, en voorspellingsdata. 'n WS-gekoppelde battery soos 'n HALO het geen eie sonkrag-invoer nie: voeg jou sonomsetters se drywingsensors hieronder by, anders kan die Energiebestuurder dit nie uit son laai nie. As jou battery nie sy kapasiteit rapporteer nie (soos 'n WS-gekoppelde HALO), skakel die oorskryf van batterykapasiteit hieronder aan. Leë velde word ingevul uit Home Assistant se Energie-paneelbord.",
         "data": {
           "em_p1_entity": "P1 Slim Meter (kragsensor)",
           "em_extra_pv_entities": "Sonomsetters se Drywing (nie hierdie toestel nie)",
@@ -166,7 +166,7 @@
         },
         "data_description": {
           "em_extra_pv_entities": "Drywingsensors van sonomsetters wat hierdie toestel nie meet nie, soos 'n SolarEdge. Hul uitset word by hierdie toestel se eie PV getel wanneer die Energiebestuurder besluit of die battery uit son gelaai moet word. Gebruik sensors wat elke paar sekondes opdateer.",
-          "em_big_load_entities": "Kragsensors van groot verbruikers soos 'n EV-laaier of 'n hittepomp. Die Energiebestuurder ontlaai nie die battery in hulle in nie: terwyl een loop en son dit nie dek nie, dek die battery net die res van die huis, en battery-ondersteuning by hoë las laat hulle uit. Gebruik sensors wat elke paar sekondes opdateer.",
+          "em_big_load_entities": "Kragsensors van groot verbruikers soos 'n EV-laaier of 'n hittepomp. Die Energiebestuurder ontlaai nie die battery in hulle in nie: terwyl een loop en son dit nie dek nie, dek die battery net die res van die huis, en battery-ondersteuning by hoë las laat hulle uit. Gebruik sensors wat elke paar sekondes opdateer. Voorgestel uit die Energie-paneelbord: toestelle wat in die afgelope 30 dae binne een uur 1 kWh of meer gebruik het. Kort pieke soos 'n ketel en klein bestendige verbruikers soos 'n yskas word uitgelaat.",
           "em_tariff_supplier": "Kies jou verskaffer sodat die Energy Manager jou dinamiese elektrisiteitspryse kan lees. Hou \"No dynamic prices\" vir 'n vaste kontrak.",
           "em_ai_enabled": "Laat 'n KI-model die battery, hittepomp en groot verbruikers beplan volgens pryse, sonvoorspelling en temperature. Die data gaan na die model wat jy hierna kies."
         }
@@ -255,13 +255,13 @@
           "em_ai_solar_forecast_entity": "Sonvoorspellingsensor (opsioneel)",
           "em_ai_weather_entity": "Weervoorspelling (opsioneel)",
           "em_ai_outdoor_temp_entity": "Buitetemperatuursensor (opsioneel)",
-          "em_ai_load_entities": "Groot verbruikers (opsioneel)",
+          "em_ai_load_entities": "Ander verbruikers (opsioneel)",
           "em_ai_import_limit_w": "Netinvoerlimiet tydens laai (opsioneel)",
           "em_ai_notes": "Notas vir die KI (opsioneel)"
         },
         "data_description": {
-          "em_ai_solar_forecast_entity": "'n Sensor met 'n uurlikse voorspelling in sy eienskappe, soos Solcast se voorspelling vir vandag.",
-          "em_ai_load_entities": "Sensors of skakelaars van verbruikers soos 'n EV-laaier, droër of oond. Die plan stel voor wanneer hulle moet loop.",
+          "em_ai_solar_forecast_entity": "Laat leeg om die Energie-paneelbord se sonvoorspelling te gebruik. 'n Sensor met 'n uurlikse voorspelling in sy eienskappe, soos Solcast se voorspelling vir vandag.",
+          "em_ai_load_entities": "Die energiebestuurder se groot verbruikers is reeds ingesluit. Voeg skakelaars of ander verbruikers by waarvoor die plan looptye mag voorstel.",
           "em_ai_import_limit_w": "Netlaai bly onder hierdie invoer, byvoorbeeld jou hoofsekering. Leeg: net die laaikrag beperk dit.",
           "em_ai_notes": "Enigiets wat die model moet weet, soos: die motor moet teen 07:00 gelaai wees."
         }
@@ -280,7 +280,9 @@
         },
         "data_description": {
           "em_ai_preheat_offset": "Hoe ver bo die teiken die plan mag voorverhit, en daaronder in eco-ure.",
-          "em_ai_min_temp": "Die huis koel nooit onder dit af nie. Met gemak 10 bly dit by die teiken."
+          "em_ai_min_temp": "Die huis koel nooit onder dit af nie. Met gemak 10 bly dit by die teiken.",
+          "em_ai_indoor_temp_entity": "Laat leeg om die termostaat se eie temperatuur te gebruik.",
+          "em_ai_heat_pump_power_entity": "Tel ook as 'n groot verbruiker, so dit hoef nie daar bygevoeg te word nie."
         }
       }
     },

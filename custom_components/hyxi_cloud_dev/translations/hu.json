@@ -150,7 +150,7 @@
       },
       "energy_manager": {
         "title": "Energiakezelő",
-        "description": "Az Energiakezelő konfigurálása az akkumulátor-használat optimalizálásához a napelemtermelés, a hálózati mérő és az előrejelzési adatok alapján. Egy AC-csatolt akkumulátornak, például egy HALO-nak, nincs saját napelemes bemenete: adja hozzá alább a napelemes invertereinek teljesítményérzékelőit, különben az Energiakezelő nem tudja napenergiából tölteni. Ha az akkumulátor nem jelenti a kapacitását (például egy AC-csatolt HALO), kapcsolja be alább az akkumulátor kapacitásának felülbírálását.",
+        "description": "Az Energiakezelő konfigurálása az akkumulátor-használat optimalizálásához a napelemtermelés, a hálózati mérő és az előrejelzési adatok alapján. Egy AC-csatolt akkumulátornak, például egy HALO-nak, nincs saját napelemes bemenete: adja hozzá alább a napelemes invertereinek teljesítményérzékelőit, különben az Energiakezelő nem tudja napenergiából tölteni. Ha az akkumulátor nem jelenti a kapacitását (például egy AC-csatolt HALO), kapcsolja be alább az akkumulátor kapacitásának felülbírálását. Az üres mezők a Home Assistant Energia irányítópultjáról töltődnek ki.",
         "data": {
           "em_p1_entity": "P1 okos mérő (teljesítményszenzor)",
           "em_extra_pv_entities": "Napelemes inverterek teljesítménye (nem ez az eszköz)",
@@ -166,7 +166,7 @@
         },
         "data_description": {
           "em_extra_pv_entities": "Olyan napelemes inverterek teljesítményérzékelői, amelyeket ez az eszköz nem mér, például egy SolarEdge. Kimenetük hozzáadódik ennek az eszköznek a saját PV-termeléséhez, amikor az Energiakezelő eldönti, hogy napenergiából töltse-e az akkumulátort. Néhány másodpercenként frissülő érzékelőket használjon.",
-          "em_big_load_entities": "Nagy fogyasztók, például elektromosautó-töltő vagy hőszivattyú teljesítményérzékelői. Az energiakezelő nem süti ki beléjük az akkumulátort: amíg valamelyik működik és a napenergia nem fedezi, az akkumulátor csak a ház többi részét fedezi, és a nagy terhelésű akkumulátortámogatás nem veszi őket figyelembe. Használjon néhány másodpercenként frissülő érzékelőket.",
+          "em_big_load_entities": "Nagy fogyasztók, például elektromosautó-töltő vagy hőszivattyú teljesítményérzékelői. Az energiakezelő nem süti ki beléjük az akkumulátort: amíg valamelyik működik és a napenergia nem fedezi, az akkumulátor csak a ház többi részét fedezi, és a nagy terhelésű akkumulátortámogatás nem veszi őket figyelembe. Használjon néhány másodpercenként frissülő érzékelőket. Javaslat az Energia irányítópultról: azok az eszközök, amelyek az elmúlt 30 napban egy órán belül 1 kWh-t vagy többet fogyasztottak. A rövid csúcsok, mint egy vízforraló, és a kis állandó fogyasztók, mint egy hűtő, kimaradnak.",
           "em_tariff_supplier": "Válaszd ki a szolgáltatódat, hogy az Energy Manager olvashassa a dinamikus áramáraidat. Fix áras szerződésnél hagyd a \"No dynamic prices\" értéket.",
           "em_ai_enabled": "Egy MI-modell tervezi az akkumulátort, a hőszivattyút és a nagy fogyasztókat az árak, a napelem-előrejelzés és a hőmérsékletek alapján. Az adatok a következőként választott modellhez kerülnek."
         }
@@ -255,13 +255,13 @@
           "em_ai_solar_forecast_entity": "Napelem-előrejelzés szenzor (opcionális)",
           "em_ai_weather_entity": "Időjárás-előrejelzés (opcionális)",
           "em_ai_outdoor_temp_entity": "Külső hőmérséklet szenzor (opcionális)",
-          "em_ai_load_entities": "Nagy fogyasztók (opcionális)",
+          "em_ai_load_entities": "Egyéb fogyasztók (opcionális)",
           "em_ai_import_limit_w": "Hálózati vételi korlát töltéskor (opcionális)",
           "em_ai_notes": "Megjegyzések az MI-nek (opcionális)"
         },
         "data_description": {
-          "em_ai_solar_forecast_entity": "Olyan szenzor, amelynek attribútumaiban óránkénti előrejelzés van, például a Solcast mai előrejelzése.",
-          "em_ai_load_entities": "Fogyasztók szenzorai vagy kapcsolói, például elektromosautó-töltő, szárító vagy sütő. A terv javasolja, mikor fussanak.",
+          "em_ai_solar_forecast_entity": "Hagyd üresen az Energia irányítópult napelem-előrejelzésének használatához. Olyan szenzor, amelynek attribútumaiban óránkénti előrejelzés van, például a Solcast mai előrejelzése.",
+          "em_ai_load_entities": "Az energiakezelő nagy fogyasztói már szerepelnek. Adj hozzá kapcsolókat vagy más fogyasztókat, amelyekhez a terv futási időket javasolhat.",
           "em_ai_import_limit_w": "A hálózati töltés e vétel alatt marad, például a főbiztosíték alatt. Üres: csak a töltőteljesítmény korlátoz.",
           "em_ai_notes": "Bármi, amit a modellnek tudnia kell, például: az autónak 07:00-ra fel kell töltődnie."
         }
@@ -280,7 +280,9 @@
         },
         "data_description": {
           "em_ai_preheat_offset": "Mennyivel a cél fölé fűthet elő a terv, és mennyivel mehet alá eco órákban.",
-          "em_ai_min_temp": "A ház soha nem hűl ez alá. 10-es komfortnál a célon marad."
+          "em_ai_min_temp": "A ház soha nem hűl ez alá. 10-es komfortnál a célon marad.",
+          "em_ai_indoor_temp_entity": "Hagyd üresen a termosztát saját hőmérsékletének használatához.",
+          "em_ai_heat_pump_power_entity": "Nagy fogyasztónak is számít, így nem kell ott hozzáadni."
         }
       }
     },

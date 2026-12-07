@@ -150,7 +150,7 @@
       },
       "energy_manager": {
         "title": "Energistyring",
-        "description": "Konfigurer Energistyring til at optimere batteriforbrug baseret på solproduktion, netmåler og prognosedata. Et AC-koblet batteri som en HALO har ingen egen solindgang: tilføj dine solcelleinverteres effektsensorer nedenfor, ellers kan Energistyringen ikke oplade det fra solen. Hvis dit batteri ikke rapporterer sin kapacitet (f.eks. en AC-koblet HALO), skal du aktivere tilsidesættelse af batterikapacitet nedenfor.",
+        "description": "Konfigurer Energistyring til at optimere batteriforbrug baseret på solproduktion, netmåler og prognosedata. Et AC-koblet batteri som en HALO har ingen egen solindgang: tilføj dine solcelleinverteres effektsensorer nedenfor, ellers kan Energistyringen ikke oplade det fra solen. Hvis dit batteri ikke rapporterer sin kapacitet (f.eks. en AC-koblet HALO), skal du aktivere tilsidesættelse af batterikapacitet nedenfor. Tomme felter udfyldes fra Home Assistants Energi-dashboard.",
         "data": {
           "em_p1_entity": "P1 Smart Måler (effektsensor)",
           "em_extra_pv_entities": "Solcelleinvertere – effekt (ikke denne enhed)",
@@ -166,7 +166,7 @@
         },
         "data_description": {
           "em_extra_pv_entities": "Effektsensorer fra solcelleinvertere, som denne enhed ikke måler, f.eks. en SolarEdge. Deres produktion lægges til denne enheds egen PV, når Energistyringen afgør, om batteriet skal oplades fra solen. Brug sensorer, der opdateres hvert par sekunder.",
-          "em_big_load_entities": "Effektsensorer for store forbrugere som en elbillader eller en varmepumpe. Energistyringen aflader ikke batteriet til dem: mens en kører, og solen ikke dækker den, dækker batteriet kun resten af huset, og batteriassistance ved høj belastning ser bort fra dem. Brug sensorer, der opdateres med få sekunders mellemrum.",
+          "em_big_load_entities": "Effektsensorer for store forbrugere som en elbillader eller en varmepumpe. Energistyringen aflader ikke batteriet til dem: mens en kører, og solen ikke dækker den, dækker batteriet kun resten af huset, og batteriassistance ved høj belastning ser bort fra dem. Brug sensorer, der opdateres med få sekunders mellemrum. Foreslået fra Energi-dashboardet: enheder, der har brugt 1 kWh eller mere inden for en time i de sidste 30 dage. Korte spidser som en elkedel og små konstante forbrugere som et køleskab udelades.",
           "em_tariff_supplier": "Vælg din leverandør, så Energy Manager kan læse dine dynamiske elpriser. Behold \"No dynamic prices\" ved en fastprisaftale.",
           "em_ai_enabled": "Lad en AI-model planlægge batteri, varmepumpe og store forbrugere ud fra priser, solprognose og temperaturer. Data sendes til den model, du vælger herefter."
         }
@@ -255,13 +255,13 @@
           "em_ai_solar_forecast_entity": "Solprognosesensor (valgfri)",
           "em_ai_weather_entity": "Vejrudsigt (valgfri)",
           "em_ai_outdoor_temp_entity": "Udetemperatursensor (valgfri)",
-          "em_ai_load_entities": "Store forbrugere (valgfri)",
+          "em_ai_load_entities": "Andre forbrugere (valgfrit)",
           "em_ai_import_limit_w": "Grænse for netimport under opladning (valgfri)",
           "em_ai_notes": "Noter til AI'en (valgfri)"
         },
         "data_description": {
-          "em_ai_solar_forecast_entity": "En sensor med en timeprognose i sine attributter, f.eks. Solcasts prognose for i dag.",
-          "em_ai_load_entities": "Sensorer eller kontakter for forbrugere som elbillader, tørretumbler eller ovn. Planen foreslår, hvornår de skal køre.",
+          "em_ai_solar_forecast_entity": "Lad stå tomt for at bruge Energi-dashboardets solprognose. En sensor med en timeprognose i sine attributter, f.eks. Solcasts prognose for i dag.",
+          "em_ai_load_entities": "Energistyringens store forbrugere er allerede med. Tilføj kontakter eller andre forbrugere, som planen må foreslå driftstider for.",
           "em_ai_import_limit_w": "Netopladning holder sig under denne import, f.eks. din hovedsikring. Tom: kun ladeeffekten begrænser.",
           "em_ai_notes": "Alt modellen bør vide, f.eks.: bilen skal være ladet kl. 07:00."
         }
@@ -280,7 +280,9 @@
         },
         "data_description": {
           "em_ai_preheat_offset": "Hvor meget over målet planen må forvarme, og under det i eco-timer.",
-          "em_ai_min_temp": "Huset køler aldrig under dette. Med komfort 10 bliver det på målet."
+          "em_ai_min_temp": "Huset køler aldrig under dette. Med komfort 10 bliver det på målet.",
+          "em_ai_indoor_temp_entity": "Lad stå tomt for at bruge termostatens egen temperatur.",
+          "em_ai_heat_pump_power_entity": "Tæller også som en stor forbruger, så den skal ikke tilføjes der."
         }
       }
     },

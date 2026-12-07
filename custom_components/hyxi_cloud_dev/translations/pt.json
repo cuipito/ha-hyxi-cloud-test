@@ -150,7 +150,7 @@
       },
       "energy_manager": {
         "title": "Gestor de Energia",
-        "description": "Configure o Gestor de Energia para otimizar o uso da bateria com base na produção solar, contador de rede e dados de previsão. Uma bateria acoplada em CA, como uma HALO, não tem entrada solar própria: adicione abaixo os sensores de potência dos seus inversores solares, ou o Gestor de Energia não poderá carregá-la com energia solar. Se a sua bateria não indica a capacidade (como uma HALO acoplada em CA), ative abaixo a substituição da capacidade da bateria.",
+        "description": "Configure o Gestor de Energia para otimizar o uso da bateria com base na produção solar, contador de rede e dados de previsão. Uma bateria acoplada em CA, como uma HALO, não tem entrada solar própria: adicione abaixo os sensores de potência dos seus inversores solares, ou o Gestor de Energia não poderá carregá-la com energia solar. Se a sua bateria não indica a capacidade (como uma HALO acoplada em CA), ative abaixo a substituição da capacidade da bateria. Os campos vazios são preenchidos a partir do painel de Energia do Home Assistant.",
         "data": {
           "em_p1_entity": "Medidor Inteligente P1 (sensor de potência)",
           "em_extra_pv_entities": "Potência dos inversores solares (não este dispositivo)",
@@ -166,7 +166,7 @@
         },
         "data_description": {
           "em_extra_pv_entities": "Sensores de potência de inversores solares que este dispositivo não mede, como um SolarEdge. A produção deles é somada ao FV próprio deste dispositivo quando o Gestor de Energia decide se carrega a bateria com energia solar. Utilize sensores que atualizem a cada poucos segundos.",
-          "em_big_load_entities": "Sensores de potência de grandes cargas, como um carregador de veículo elétrico ou uma bomba de calor. O Gestor de Energia não descarrega a bateria nelas: enquanto uma está a funcionar e a energia solar não a cobre, a bateria cobre apenas o resto da casa, e a assistência da bateria em carga elevada exclui-as. Utilize sensores que atualizam a cada poucos segundos.",
+          "em_big_load_entities": "Sensores de potência de grandes cargas, como um carregador de veículo elétrico ou uma bomba de calor. O Gestor de Energia não descarrega a bateria nelas: enquanto uma está a funcionar e a energia solar não a cobre, a bateria cobre apenas o resto da casa, e a assistência da bateria em carga elevada exclui-as. Utilize sensores que atualizam a cada poucos segundos. Sugeridos a partir do painel de Energia: dispositivos que consumiram 1 kWh ou mais numa hora nos últimos 30 dias. Picos curtos como uma chaleira e pequenas cargas constantes como um frigorífico ficam de fora.",
           "em_tariff_supplier": "Escolha o seu fornecedor para que o Energy Manager leia os seus preços dinâmicos de eletricidade. Mantenha \"No dynamic prices\" num contrato de preço fixo.",
           "em_ai_enabled": "Um modelo de IA planeia a bateria, a bomba de calor e as cargas grandes com base em preços, previsão solar e temperaturas. Os dados vão para o modelo que escolher a seguir."
         }
@@ -255,13 +255,13 @@
           "em_ai_solar_forecast_entity": "Sensor de previsão solar (opcional)",
           "em_ai_weather_entity": "Previsão meteorológica (opcional)",
           "em_ai_outdoor_temp_entity": "Sensor de temperatura exterior (opcional)",
-          "em_ai_load_entities": "Cargas grandes (opcional)",
+          "em_ai_load_entities": "Outras cargas (opcional)",
           "em_ai_import_limit_w": "Limite de consumo da rede ao carregar (opcional)",
           "em_ai_notes": "Notas para a IA (opcional)"
         },
         "data_description": {
-          "em_ai_solar_forecast_entity": "Um sensor com previsão horária nos atributos, como a previsão de hoje do Solcast.",
-          "em_ai_load_entities": "Sensores ou interruptores de cargas como um carregador de VE, máquina de secar ou forno. O plano sugere quando as ligar.",
+          "em_ai_solar_forecast_entity": "Deixe vazio para usar a previsão solar do painel de Energia. Um sensor com previsão horária nos atributos, como a previsão de hoje do Solcast.",
+          "em_ai_load_entities": "As grandes cargas do gestor de energia já estão incluídas. Adicione interruptores ou outras cargas para as quais o plano pode sugerir horários.",
           "em_ai_import_limit_w": "O carregamento pela rede fica abaixo deste consumo, por exemplo o fusível principal. Vazio: só a potência de carga limita.",
           "em_ai_notes": "O que o modelo deve saber, por exemplo: o carro tem de estar carregado às 07:00."
         }
@@ -280,7 +280,9 @@
         },
         "data_description": {
           "em_ai_preheat_offset": "Quanto o plano pode pré-aquecer acima do alvo, e ficar abaixo nas horas eco.",
-          "em_ai_min_temp": "A casa nunca arrefece abaixo disto. Com conforto 10 mantém-se no alvo."
+          "em_ai_min_temp": "A casa nunca arrefece abaixo disto. Com conforto 10 mantém-se no alvo.",
+          "em_ai_indoor_temp_entity": "Deixe vazio para usar a temperatura do próprio termóstato.",
+          "em_ai_heat_pump_power_entity": "Também conta como grande carga, por isso não é preciso adicioná-la lá."
         }
       }
     },

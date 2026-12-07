@@ -150,7 +150,7 @@
       },
       "energy_manager": {
         "title": "Gestionnaire d'énergie",
-        "description": "Configurez le Gestionnaire d'énergie pour optimiser l'utilisation de la batterie en fonction de la production solaire, du compteur réseau et des données de prévision. Une batterie couplée en CA, comme un HALO, n'a pas d'entrée solaire propre : ajoutez ci-dessous les capteurs de puissance de vos onduleurs solaires, sinon le Gestionnaire d'énergie ne peut pas la charger avec le solaire. Si votre batterie ne communique pas sa capacité (comme un HALO couplé en CA), activez ci-dessous le remplacement de la capacité de la batterie.",
+        "description": "Configurez le Gestionnaire d'énergie pour optimiser l'utilisation de la batterie en fonction de la production solaire, du compteur réseau et des données de prévision. Une batterie couplée en CA, comme un HALO, n'a pas d'entrée solaire propre : ajoutez ci-dessous les capteurs de puissance de vos onduleurs solaires, sinon le Gestionnaire d'énergie ne peut pas la charger avec le solaire. Si votre batterie ne communique pas sa capacité (comme un HALO couplé en CA), activez ci-dessous le remplacement de la capacité de la batterie. Les champs vides sont remplis depuis le tableau de bord Énergie de Home Assistant.",
         "data": {
           "em_p1_entity": "Compteur intelligent P1 (capteur de puissance)",
           "em_extra_pv_entities": "Puissance des onduleurs solaires (hors cet appareil)",
@@ -166,7 +166,7 @@
         },
         "data_description": {
           "em_extra_pv_entities": "Capteurs de puissance d'onduleurs solaires que cet appareil ne mesure pas, comme un SolarEdge. Leur production s'ajoute au PV propre de cet appareil lorsque le Gestionnaire d'énergie décide de charger la batterie avec le solaire. Utilisez des capteurs mis à jour toutes les quelques secondes.",
-          "em_big_load_entities": "Capteurs de puissance des grosses charges comme une borne de recharge ou une pompe à chaleur. Le gestionnaire d'énergie ne décharge pas la batterie dans ces charges : tant que l'une fonctionne et que le solaire ne la couvre pas, la batterie ne couvre que le reste de la maison, et l'assistance batterie en charge élevée les exclut. Utilisez des capteurs mis à jour toutes les quelques secondes.",
+          "em_big_load_entities": "Capteurs de puissance des grosses charges comme une borne de recharge ou une pompe à chaleur. Le gestionnaire d'énergie ne décharge pas la batterie dans ces charges : tant que l'une fonctionne et que le solaire ne la couvre pas, la batterie ne couvre que le reste de la maison, et l'assistance batterie en charge élevée les exclut. Utilisez des capteurs mis à jour toutes les quelques secondes. Proposés depuis le tableau de bord Énergie : les appareils ayant consommé 1 kWh ou plus en une heure au cours des 30 derniers jours. Les pics courts comme une bouilloire et les petites charges continues comme un réfrigérateur sont exclus.",
           "em_tariff_supplier": "Choisissez votre fournisseur pour que l'Energy Manager lise vos prix d'électricité dynamiques. Gardez \"No dynamic prices\" pour un contrat à prix fixe.",
           "em_ai_enabled": "Un modèle d'IA planifie la batterie, la pompe à chaleur et les gros consommateurs selon les prix, la prévision solaire et les températures. Les données vont au modèle choisi ensuite."
         }
@@ -255,13 +255,13 @@
           "em_ai_solar_forecast_entity": "Capteur de prévision solaire (facultatif)",
           "em_ai_weather_entity": "Prévision météo (facultatif)",
           "em_ai_outdoor_temp_entity": "Capteur de température extérieure (facultatif)",
-          "em_ai_load_entities": "Gros consommateurs (facultatif)",
+          "em_ai_load_entities": "Autres charges (facultatif)",
           "em_ai_import_limit_w": "Limite de soutirage pendant la charge (facultatif)",
           "em_ai_notes": "Notes pour l'IA (facultatif)"
         },
         "data_description": {
-          "em_ai_solar_forecast_entity": "Un capteur avec une prévision horaire dans ses attributs, comme la prévision du jour de Solcast.",
-          "em_ai_load_entities": "Capteurs ou interrupteurs de consommateurs comme une borne de recharge, un sèche-linge ou un four. Le plan propose quand les lancer.",
+          "em_ai_solar_forecast_entity": "Laissez vide pour utiliser la prévision solaire du tableau de bord Énergie. Un capteur avec une prévision horaire dans ses attributs, comme la prévision du jour de Solcast.",
+          "em_ai_load_entities": "Les grosses charges du gestionnaire d'énergie sont déjà incluses. Ajoutez des interrupteurs ou d'autres charges pour lesquels le plan peut proposer des horaires.",
           "em_ai_import_limit_w": "La charge depuis le réseau reste sous ce soutirage, par exemple votre disjoncteur principal. Vide : seule la puissance de charge limite.",
           "em_ai_notes": "Tout ce que le modèle doit savoir, par exemple : la voiture doit être chargée à 07:00."
         }
@@ -280,7 +280,9 @@
         },
         "data_description": {
           "em_ai_preheat_offset": "De combien le plan peut préchauffer au-dessus de la consigne, et rester en dessous en heures éco.",
-          "em_ai_min_temp": "La maison ne descend jamais sous cette valeur. Avec un confort de 10 elle reste à la consigne."
+          "em_ai_min_temp": "La maison ne descend jamais sous cette valeur. Avec un confort de 10 elle reste à la consigne.",
+          "em_ai_indoor_temp_entity": "Laissez vide pour utiliser la température du thermostat.",
+          "em_ai_heat_pump_power_entity": "Comptée aussi comme grosse charge, inutile de l'y ajouter."
         }
       }
     },

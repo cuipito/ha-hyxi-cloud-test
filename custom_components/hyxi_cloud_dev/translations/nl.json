@@ -150,7 +150,7 @@
       },
       "energy_manager": {
         "title": "Energiebeheer",
-        "description": "Configureer Energiebeheer om het batterijgebruik te optimaliseren op basis van zonne-energieproductie, netmeter en voorspellingsgegevens. Een AC-gekoppelde batterij zoals een HALO heeft geen eigen zonne-invoer: voeg hieronder de vermogenssensoren van je zonne-omvormers toe, anders kan Energiebeheer hem niet met zonne-energie laden. Als je batterij zijn capaciteit niet doorgeeft (zoals een AC-gekoppelde HALO), schakel dan hieronder het overschrijven van de batterijcapaciteit in.",
+        "description": "Configureer Energiebeheer om het batterijgebruik te optimaliseren op basis van zonne-energieproductie, netmeter en voorspellingsgegevens. Een AC-gekoppelde batterij zoals een HALO heeft geen eigen zonne-invoer: voeg hieronder de vermogenssensoren van je zonne-omvormers toe, anders kan Energiebeheer hem niet met zonne-energie laden. Als je batterij zijn capaciteit niet doorgeeft (zoals een AC-gekoppelde HALO), schakel dan hieronder het overschrijven van de batterijcapaciteit in. Lege velden worden ingevuld vanuit het Energie-dashboard van Home Assistant.",
         "data": {
           "em_p1_entity": "P1 Slimme Meter (vermogenssensor)",
           "em_extra_pv_entities": "Vermogen Zonne-omvormers (niet dit apparaat)",
@@ -166,7 +166,7 @@
         },
         "data_description": {
           "em_extra_pv_entities": "Vermogenssensoren van zonne-omvormers die dit apparaat niet meet, zoals een SolarEdge. Hun opbrengst wordt opgeteld bij de eigen PV van dit apparaat wanneer Energiebeheer beslist of de batterij met zonne-energie wordt geladen. Gebruik sensoren die om de paar seconden bijwerken.",
-          "em_big_load_entities": "Vermogenssensoren van grote verbruikers zoals een laadpaal of een warmtepomp. Energiebeheer ontlaadt de batterij niet in deze verbruikers: zolang er een draait en de zon die niet dekt, dekt de batterij alleen de rest van het huis, en batterijondersteuning bij hoge belasting laat ze buiten beschouwing. Gebruik sensoren die om de paar seconden bijwerken.",
+          "em_big_load_entities": "Vermogenssensoren van grote verbruikers zoals een laadpaal of een warmtepomp. Energiebeheer ontlaadt de batterij niet in deze verbruikers: zolang er een draait en de zon die niet dekt, dekt de batterij alleen de rest van het huis, en batterijondersteuning bij hoge belasting laat ze buiten beschouwing. Gebruik sensoren die om de paar seconden bijwerken. Voorgesteld vanuit het Energie-dashboard: apparaten die in de afgelopen 30 dagen binnen één uur 1 kWh of meer verbruikten. Korte pieken zoals een waterkoker en kleine constante verbruikers zoals een koelkast vallen erbuiten.",
           "em_tariff_supplier": "Kies je leverancier zodat de Energy Manager je dynamische stroomprijzen kan lezen. Laat \"No dynamic prices\" staan bij een vast contract.",
           "em_ai_enabled": "Laat een AI-model de batterij, warmtepomp en grote verbruikers plannen op basis van prijzen, zonneverwachting en temperaturen. De gegevens gaan naar het model dat je hierna kiest."
         }
@@ -255,13 +255,13 @@
           "em_ai_solar_forecast_entity": "Sensor zonneverwachting (optioneel)",
           "em_ai_weather_entity": "Weersverwachting (optioneel)",
           "em_ai_outdoor_temp_entity": "Sensor buitentemperatuur (optioneel)",
-          "em_ai_load_entities": "Grote verbruikers (optioneel)",
+          "em_ai_load_entities": "Overige verbruikers (optioneel)",
           "em_ai_import_limit_w": "Maximale netafname tijdens laden (optioneel)",
           "em_ai_notes": "Notities voor de AI (optioneel)"
         },
         "data_description": {
-          "em_ai_solar_forecast_entity": "Een sensor met een verwachting per uur in zijn attributen, zoals de verwachting voor vandaag van Solcast.",
-          "em_ai_load_entities": "Sensoren of schakelaars van verbruikers zoals een laadpaal, droger of oven. Het plan stelt voor wanneer ze aan moeten.",
+          "em_ai_solar_forecast_entity": "Laat leeg om de zonnevoorspelling van het Energie-dashboard te gebruiken. Een sensor met een verwachting per uur in zijn attributen, zoals de verwachting voor vandaag van Solcast.",
+          "em_ai_load_entities": "De grote verbruikers van Energiebeheer zijn al meegenomen. Voeg schakelaars of andere verbruikers toe waarvoor het plan looptijden mag voorstellen.",
           "em_ai_import_limit_w": "Laden van het net blijft onder deze afname, bijvoorbeeld je hoofdzekering. Leeg: alleen het laadvermogen begrenst.",
           "em_ai_notes": "Alles wat het model moet weten, zoals: de auto moet om 07:00 geladen zijn."
         }
@@ -280,7 +280,9 @@
         },
         "data_description": {
           "em_ai_preheat_offset": "Hoeveel boven het doel het plan mag voorverwarmen, en eronder in eco-uren.",
-          "em_ai_min_temp": "Het huis koelt nooit verder af dan dit. Bij comfort 10 blijft het op het doel."
+          "em_ai_min_temp": "Het huis koelt nooit verder af dan dit. Bij comfort 10 blijft het op het doel.",
+          "em_ai_indoor_temp_entity": "Laat leeg om de eigen temperatuur van de thermostaat te gebruiken.",
+          "em_ai_heat_pump_power_entity": "Telt ook als grote verbruiker, dus je hoeft hem daar niet toe te voegen."
         }
       }
     },
