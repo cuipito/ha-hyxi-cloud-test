@@ -24,6 +24,7 @@ from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
+from . import em_debug
 from .ai_entities import ai_sensors
 from .const import (
     BATTERY_SENSORS,
@@ -1553,7 +1554,9 @@ def _em_sensors(entry, coordinator) -> list[SensorEntity]:
         **via_device_link(via_device_id(coordinator.hass, entry.entry_id, em_sn)),
     )
     return [
-        EMSensor(coordinator, em_sn, EMSensorDef("current_decision", em_device_info)),
+        EMDecisionSensor(
+            coordinator, em_sn, EMSensorDef("current_decision", em_device_info)
+        ),
         EMSensor(coordinator, em_sn, EMSensorDef("last_action", em_device_info)),
         EMSensor(
             coordinator,
@@ -2720,3 +2723,19 @@ class EMSensor(SensorEntity):
         if isinstance(value, float):
             return round(value, 1)
         return value
+
+
+class EMDecisionSensor(EMSensor):
+    """The Energy Manager's current decision, with the trace of why it was
+    made (em_debug) as its attributes."""
+
+    # The trace changes every decision; the recorder keeps only the state.
+    _unrecorded_attributes = frozenset(em_debug.TRACE_KEYS)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """The last decision's reason and inputs."""
+        engine = self._coordinator.engine
+        if not engine:
+            return None
+        return em_debug.decision_trace(engine)

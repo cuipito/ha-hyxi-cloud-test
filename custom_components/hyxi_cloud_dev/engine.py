@@ -40,13 +40,15 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import PowerConverter
 from hyxi_cloud_api import HyxiApiClient
 
-from . import control_verify
+from . import control_verify, em_debug
 from .ai_plan import SiteNow, battery_command
 from .const import (
     AVG_NIGHT_CONSUMPTION_MAX,
     AVG_NIGHT_CONSUMPTION_MIN,
     AVG_NIGHT_CONSUMPTION_STEP,
     CONF_EM_AI_IMPORT_LIMIT,
+    CONF_EM_BATTERY_CAPACITY,
+    CONF_EM_BATTERY_OVERRIDE,
     CONF_EM_LOOP_INTERVAL,
     CONF_EM_TARIFF_EXPORT,
     DOMAIN,
@@ -92,6 +94,14 @@ BIG_LOAD_ACTIVE_W = 200
 # The least discharge worth sending while a large load runs; below it the
 # battery holds instead.
 BIG_LOAD_MIN_DISCHARGE_W = 100
+
+# Battery capacity when neither the options nor the device give one, Wh.
+FALLBACK_BATTERY_CAPACITY_WH = 2000.0
+# Nominal voltage of the LFP packs behind a battery that reports its
+# capacity in Ah only, used when it reports no voltage.
+NOMINAL_LFP_PACK_V = 51.2
+# Longest night the night target plans for, hours.
+NIGHT_HOURS_MAX = 11
 
 # Default rolling average window for P1 readings (overridable via p1_smoothing_period param)
 _P1_SMOOTHING_DEFAULT = 60
@@ -153,6 +163,23 @@ class DecisionState:
     def base_load(self) -> float:
         """Home load without the large loads."""
         return max(0.0, self.home_load - self.big_load)
+
+
+@dataclass
+class NightTarget:
+    """The SOC to keep for the night and the figures behind it."""
+
+    soc: float
+    # The target before it is held between soc_min and soc_max.
+    unclamped_soc: float
+    wh_needed: float
+    avg_load_w: float
+    hours: float
+    buffer_pct: float
+    capacity_wh: float
+    # Where capacity_wh came from: override, batCap, batNominalCapacity,
+    # batCapacityAh or fallback.
+    capacity_source: str
 
 
 @dataclass
@@ -234,6 +261,9 @@ class EnergyManagerEngine:
 
         # Usable surplus for loads outside the battery
         self.surplus = SurplusTracker(self)
+
+        # The inputs of the last decision, for the decision trace.
+        self._last_state: DecisionState | None = None
 
     # ── Properties for sensor entities ──────────────────────────────────
 
@@ -453,25 +483,34 @@ class EnergyManagerEngine:
         return state.state == "on"
 
     def _get_battery_capacity(self) -> float:
-        """Get battery capacity in Wh.
+        """Get battery capacity in Wh."""
+        return self._battery_capacity()[0]
 
-        Priority: options override → the battery's capacity in kWh (the
-        cloud's batCap, a Modbus hybrid's batNominalCapacity) → 2000 Wh
-        fallback.
+    def _battery_capacity(self) -> tuple[float, str]:
+        """The battery capacity in Wh and where it came from.
+
+        Priority: options override, then the device's own figure (cloud
+        batCap in kWh, hybrid Modbus batNominalCapacity in kWh, HALO Modbus
+        batCapacityAh times the pack voltage), then a 2000 Wh fallback.
         """
         options = self._coordinator.entry.options
-        if options.get("em_battery_capacity_override"):
-            cap = options.get("em_battery_capacity_wh", 2000)
+        if options.get(CONF_EM_BATTERY_OVERRIDE):
             try:
-                return float(cap)
+                return float(
+                    options.get(CONF_EM_BATTERY_CAPACITY, FALLBACK_BATTERY_CAPACITY_WH)
+                ), "override"
             except ValueError, TypeError:
                 # Ignore invalid battery capacity override value
                 pass
         for key in ("batCap", "batNominalCapacity"):
-            api_cap = self._get_coordinator_metric(key, 0)
-            if api_cap > 0:
-                return api_cap * 1000  # kWh -> Wh
-        return 2000.0
+            kwh = self._get_coordinator_metric(key, 0)
+            if kwh > 0:
+                return kwh * 1000, key
+        amp_hours = self._get_coordinator_metric("batCapacityAh", 0)
+        if amp_hours > 0:
+            volts = self._get_coordinator_metric("batV", 0) or NOMINAL_LFP_PACK_V
+            return amp_hours * volts, "batCapacityAh"
+        return FALLBACK_BATTERY_CAPACITY_WH, "fallback"
 
     def _get_param(self, key: str) -> float:
         """Read a parameter value from its EM number/switch entity."""
@@ -1116,27 +1155,39 @@ class EnergyManagerEngine:
 
     # ── Night consumption estimation ────────────────────────────────────
 
-    def _estimate_night_consumption_wh(self) -> float:
-        """Estimate energy needed to survive the night (Wh)."""
-        avg_load = self._get_param("avg_night_consumption")
-        hours_until_solar = self._hours_until_sunrise() + 1.0
-        night_hours = 11
-        hours_remaining = min(hours_until_solar, night_hours)
-        wh_needed = avg_load * hours_remaining
-        buffer_pct = self._get_param("night_buffer_pct") / 100
-        wh_needed *= 1 + buffer_pct
-        return wh_needed
+    def _night_target(self) -> NightTarget:
+        """The night target and the figures behind it.
 
-    def _soc_needed_for_night(self) -> float:
-        """Calculate the SOC percentage needed to survive the night."""
-        wh_needed = self._estimate_night_consumption_wh()
-        capacity = self._get_param("battery_capacity_wh")
-        # Read soc_min from EXISTING protection number entity
-        soc_min = self._get_protection_param("soc_min", 20)
+        The energy the house uses until an hour after sunrise (at most
+        NIGHT_HOURS_MAX hours), plus the night buffer, as a share of the
+        battery, on top of soc_min; never above soc_max.
+        """
+        avg_load = self._get_param("avg_night_consumption")
+        hours = min(self._hours_until_sunrise() + 1.0, NIGHT_HOURS_MAX)
+        buffer_pct = self._get_param("night_buffer_pct")
+        capacity, capacity_source = self._battery_capacity()
         if capacity <= 0:
             capacity = 10000
-        soc_pct_needed = (wh_needed / capacity) * 100
-        return soc_min + soc_pct_needed
+        # Read soc_min/soc_max from EXISTING protection number entities
+        soc_min = self._get_protection_param("soc_min", 20)
+        soc_max = self._get_protection_param("soc_max", 90)
+        wh_needed = avg_load * hours * (1 + buffer_pct / 100)
+        unclamped = soc_min + wh_needed / capacity * 100
+        return NightTarget(
+            soc=max(soc_min, min(unclamped, soc_max)),
+            unclamped_soc=unclamped,
+            wh_needed=wh_needed,
+            avg_load_w=avg_load,
+            hours=hours,
+            buffer_pct=buffer_pct,
+            capacity_wh=capacity,
+            capacity_source=capacity_source,
+        )
+
+    def _soc_needed_for_night(self) -> float:
+        """The SOC the battery needs to get through the night, between
+        soc_min and soc_max."""
+        return self._night_target().soc
 
     # ── Solar forecast helpers ──────────────────────────────────────────
 
@@ -1238,6 +1289,7 @@ class EnergyManagerEngine:
             night_soc_target=self._soc_needed_for_night(),
             big_load=self._get_big_load(),
         )
+        self._last_state = s
 
         _LOGGER.debug(
             "EM TICK: SOC=%.0f%% P1=%.0fW solar=%.0fW load=%.0fW "
@@ -1830,6 +1882,9 @@ class EnergyManagerEngine:
                 _LOGGER.debug("EM: Fallback self_consume also failed")
         else:
             self._decision_failing = False
+            em_debug.log_decision(self)
+            # The decision sensor's trace shows the mode the decision sent.
+            self._notify_sensors()
 
     @callback
     def _on_p1_change(self, event) -> None:

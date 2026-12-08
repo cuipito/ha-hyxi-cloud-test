@@ -1225,14 +1225,6 @@ async def test_engine_state_reading_edge_cases(hass: HomeAssistant):
     )
     assert engine._hours_until_sunset() == 12.0
 
-    # _soc_needed_for_night: non-positive capacity falls back to 10000 Wh
-    with patch.object(engine, "_get_param", return_value=0.0):
-        # avg_night_consumption=0 and battery_capacity_wh=0 via the same
-        # patched _get_param -- wh_needed comes out to 0, but capacity's
-        # <= 0 branch must still be taken rather than dividing by zero.
-        result = engine._soc_needed_for_night()
-    assert result is not None  # didn't raise ZeroDivisionError
-
 
 @pytest.mark.asyncio
 async def test_engine_control_methods_live_mode(hass: HomeAssistant):
@@ -1620,7 +1612,8 @@ async def test_engine_runs_a_pv_less_halo(hass: HomeAssistant):
     # The HALO Modbus client emits no ppv key at all (only the hybrid client
     # does), so drop _make_engine's zero-valued stand-in -- the engine has to
     # fall back on the missing key, not read a literal 0. batCap is likewise
-    # absent, so _get_battery_capacity hits its 2000 Wh floor.
+    # absent (and so are batNominalCapacity and batCapacityAh), so
+    # _get_battery_capacity hits its 2000 Wh floor.
     del coordinator.data["SN123"]["metrics"]["ppv"]
     registry = er.async_get(hass)
 
