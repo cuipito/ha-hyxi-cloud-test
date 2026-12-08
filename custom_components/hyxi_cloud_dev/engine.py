@@ -455,7 +455,9 @@ class EnergyManagerEngine:
     def _get_battery_capacity(self) -> float:
         """Get battery capacity in Wh.
 
-        Priority: options override → batCap API metric → 2000 Wh fallback.
+        Priority: options override → the battery's capacity in kWh (the
+        cloud's batCap, a Modbus hybrid's batNominalCapacity) → 2000 Wh
+        fallback.
         """
         options = self._coordinator.entry.options
         if options.get("em_battery_capacity_override"):
@@ -465,9 +467,10 @@ class EnergyManagerEngine:
             except ValueError, TypeError:
                 # Ignore invalid battery capacity override value
                 pass
-        api_cap = self._get_coordinator_metric("batCap", 0)
-        if api_cap > 0:
-            return api_cap * 1000  # kWh -> Wh
+        for key in ("batCap", "batNominalCapacity"):
+            api_cap = self._get_coordinator_metric(key, 0)
+            if api_cap > 0:
+                return api_cap * 1000  # kWh -> Wh
         return 2000.0
 
     def _get_param(self, key: str) -> float:

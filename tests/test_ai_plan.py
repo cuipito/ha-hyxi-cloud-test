@@ -124,6 +124,16 @@ def test_hourly_prices_average_quarters_and_cut_the_horizon():
         {"start": HOUR.isoformat(), "import": 0.115, "export": 0.05},
         {"start": _iso(1), "import": 0.155, "export": None},
     ]
+    # In the request's time zone when given.
+    plus_one = timezone(timedelta(hours=1))
+    local = ai_plan.hourly_prices(quarters[:4], [], NOW, timedelta(hours=1), plus_one)
+    assert local == [
+        {
+            "start": HOUR.astimezone(plus_one).isoformat(),
+            "import": 0.115,
+            "export": None,
+        }
+    ]
 
 
 def test_parse_solar_forecast_lists_and_mappings():
@@ -163,6 +173,12 @@ def test_extract_json_variants():
     assert ai_plan.extract_json({"a": 1}) == {"a": 1}
     assert ai_plan.extract_json('Sure! {"a": 1} hope it helps') == {"a": 1}
     assert ai_plan.extract_json('```json\n{"a": 2}\n```') == {"a": 2}
+    # A reasoning model's thinking, braces included, comes before the answer.
+    thinking = '<think>Maybe {"a": 0}? No.</think>\n{"a": 3}'
+    assert ai_plan.extract_json(thinking) == {"a": 3}
+    assert ai_plan.extract_json('<Thinking>{x}</Thinking>```json\n{"a": 4}```') == {
+        "a": 4
+    }
 
 
 @pytest.mark.parametrize(

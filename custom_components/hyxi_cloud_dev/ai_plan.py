@@ -264,9 +264,11 @@ def hourly_prices(
     exports: Iterable[PriceSlot],
     now: datetime,
     horizon: timedelta,
+    tz: tzinfo | None = None,
 ) -> list[dict[str, Any]]:
     """The import and feed-in prices per hour from the current hour on, as
-    each hour's average, for the request."""
+    each hour's average, for the request; starts in tz when given, the
+    time zone the request's other times are in."""
     start = hour_start(now)
     end = start + horizon
 
@@ -282,7 +284,7 @@ def hourly_prices(
     exp = averages(exports)
     return [
         {
-            "start": hour.isoformat(),
+            "start": (hour.astimezone(tz) if tz else hour).isoformat(),
             "import": round(imp[hour], 4),
             "export": round(exp[hour], 4) if hour in exp else None,
         }
@@ -361,16 +363,22 @@ def hourly_temperatures(
 # ── Answer ───────────────────────────────────────────────────────────────
 
 _FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)
+# Reasoning models (DeepSeek R1, Qwen3, ...) put their thinking, braces
+# included, before the answer.
+_THINKING = re.compile(
+    r"<(think|thinking|reasoning)>.*?</\1>", re.DOTALL | re.IGNORECASE
+)
 
 
 def extract_json(answer: Any) -> dict[str, Any]:
     """The JSON object in a model's answer: a mapping as is, or the object in
-    a text, inside a code fence or between its outer braces."""
+    a text, inside a code fence or between its outer braces, after any
+    thinking block."""
     if isinstance(answer, Mapping):
         return dict(answer)
     if not isinstance(answer, str):
         raise PlanError("answer is not text")
-    text = answer.strip()
+    text = _THINKING.sub("", answer).strip()
     if fenced := _FENCE.search(text):
         text = fenced.group(1).strip()
     first, last = text.find("{"), text.rfind("}")
