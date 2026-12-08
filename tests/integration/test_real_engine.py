@@ -129,6 +129,10 @@ async def test_engine_lifecycle_and_helpers(hass: HomeAssistant):
     )
     assert engine._get_battery_capacity() == 10000.0  # batCap 10.0 * 1000
     coordinator.data["SN123"]["metrics"]["batCap"] = 0
+    # A Modbus hybrid reports the capacity as batNominalCapacity (kWh).
+    coordinator.data["SN123"]["metrics"]["batNominalCapacity"] = 15
+    assert engine._get_battery_capacity() == 15000.0
+    coordinator.data["SN123"]["metrics"]["batNominalCapacity"] = 0
     assert engine._get_battery_capacity() == 2000.0
 
     # Test get_param helper

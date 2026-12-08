@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from http import HTTPStatus
 from unittest.mock import patch
 
+import aiohttp
 import pytest
 from homeassistant import data_entry_flow
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
@@ -465,7 +466,7 @@ async def test_ai_task_plan_fills_the_entities(
     await planner.async_run()
     plan = _state(hass, entry, "sensor", "ai_plan")
     assert plan.state == "failed"
-    assert plan.attributes["error"] == "HomeAssistantError"
+    assert plan.attributes["error"] == "HomeAssistantError: no model"
 
 
 async def _press_replan(hass: HomeAssistant, entry) -> None:
@@ -503,11 +504,13 @@ async def test_without_heat_pump_or_entities_the_request_is_short(
     await planner.async_run()
     assert "entity_id" not in calls[0].data
     data = json.loads(calls[0].data["instructions"].split("JSON):\n")[1])
+    # In local time, like the request's "now".
     assert data["prices_eur_kwh"] == [
-        {"start": HOUR.isoformat(), "import": 0.3, "export": None}
+        {"start": dt_util.as_local(HOUR).isoformat(), "import": 0.3, "export": None}
     ]
     assert not {"solar_forecast", "heating", "loads", "outdoor_temp_c"} & set(data)
     assert planner.status == "ok"
+    assert planner.plan_attributes()["price_hours"] == 1
     assert (
         lookup_entity_id(hass, entry, "sensor", "SN_HYB", "em_ai_heating_action")
         is None
@@ -631,8 +634,66 @@ async def test_openai_endpoint_without_key_and_server_error(
     aioclient_mock.post(url, status=HTTPStatus.INTERNAL_SERVER_ERROR)
     await planner.async_run()
     assert planner.status == "failed"
-    assert planner.error == "ClientResponseError"
+    assert planner.error == "HTTP 500"
     assert "llm.local" not in caplog.text
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(url, exc=aiohttp.ClientConnectionError("llm.local:80"))
+    await planner.async_run()
+    assert planner.error == "cannot connect to the AI endpoint"
+    assert "llm.local" not in caplog.text
+
+    # An answer without choices.
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(url, json={"error": "model not loaded"})
+    await planner.async_run()
+    assert planner.error == "unexpected answer format (KeyError 'choices')"
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_a_run_says_what_went_wrong(
+    hass: HomeAssistant, client, ai_task, aioclient_mock: AiohttpClientMocker, caplog
+):
+    """A run without prices warns and still plans; a slow model, an error
+    without a message and an unexpected error each fail the run with a
+    readable error, and the status never stays at running."""
+    aioclient_mock.get(tariff_manager.ENERGYZERO_URL, status=500)
+    answers, _ = ai_task
+    entry = await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_AI_ENABLED: True,
+            CONF_EM_TARIFF_SUPPLIER: "other",
+            CONF_EM_TARIFF_SOURCE: PriceSource.DAY_AHEAD.value,
+        },
+    )
+    planner = entry.runtime_data.ai_planner
+    planner._tariff.import_slots = []
+    caplog.set_level("DEBUG", logger="custom_components.hyxi_cloud_dev.ai_planner")
+    answers.append({"slots": [{"start": _iso(0), "battery": "hold"}]})
+    await planner.async_run()
+    assert planner.status == "ok"
+    assert planner.price_hours == 0
+    assert "no electricity prices" in caplog.text
+    assert "new AI plan, 1 slot(s)" in caplog.text
+
+    answers.append(HomeAssistantError())
+    await planner.async_run()
+    assert planner.error == "HomeAssistantError"
+
+    with patch.object(planner, "_async_ask", side_effect=TimeoutError):
+        await planner.async_run()
+    assert planner.error == f"no answer within {ai_planner.REQUEST_TIMEOUT_S} s"
+
+    with patch.object(planner, "_async_snapshot", side_effect=AttributeError("x")):
+        await planner.async_run()
+    assert planner.status == "failed"
+    assert planner.error == "AttributeError"
+    assert not planner._running
+    # The plan from before is kept.
+    assert planner.current_slot() is not None
 
 
 # ── Running on its own ───────────────────────────────────────────────────
@@ -665,8 +726,10 @@ async def test_the_tick_plans_renews_retries_and_drops_an_old_plan(
     planner._running = False
     assert len(calls) == 1
 
-    # The plan ends in under two hours: renew.
-    assert planner._run_due(later)
+    # The plan ends in under two hours: renew, but not sooner than
+    # RETRY_AFTER after the last run.
+    assert not planner._run_due(planner.last_run + timedelta(minutes=5))
+    assert planner._run_due(planner.last_run + ai_planner.RETRY_AFTER)
     # A plan far ahead waits for the interval.
     planner.plan = Plan(
         created=NOW,

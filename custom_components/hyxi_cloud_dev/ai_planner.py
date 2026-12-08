@@ -70,7 +70,8 @@ _LOGGER = logging.getLogger(__name__)
 
 TICK = timedelta(minutes=1)
 REQUEST_TIMEOUT_S = 180
-# Wait after a failed run before trying again.
+# Wait after a failed run before trying again, and at least this long
+# between any two runs of the schedule.
 RETRY_AFTER = timedelta(minutes=15)
 # Ask again this long before the plan runs out.
 RENEW_BEFORE = timedelta(hours=2)
@@ -87,6 +88,35 @@ STATUS_OK = "ok"
 STATUS_FAILED = "failed"
 STATUS_INVALID = "invalid"
 STATUSES = [STATUS_WAITING, STATUS_RUNNING, STATUS_OK, STATUS_FAILED, STATUS_INVALID]
+
+
+# Errors a run can meet in normal use; anything else is also logged with its
+# traceback at debug level.
+EXPECTED_ERRORS = (
+    TimeoutError,
+    aiohttp.ClientError,
+    HomeAssistantError,
+    KeyError,
+    IndexError,
+    TypeError,
+    ValueError,
+)
+
+
+def describe_error(err: BaseException) -> str:
+    """What went wrong, for the log and the plan sensor, without the
+    request's URL or key."""
+    if isinstance(err, TimeoutError):
+        return f"no answer within {REQUEST_TIMEOUT_S} s"
+    if isinstance(err, aiohttp.ClientResponseError):
+        return f"HTTP {err.status} {err.message}".strip()
+    if isinstance(err, aiohttp.ClientConnectionError):
+        return "cannot connect to the AI endpoint"
+    if isinstance(err, HomeAssistantError) and (text := str(err)):
+        return f"{type(err).__name__}: {text}"
+    if isinstance(err, KeyError | IndexError):
+        return f"unexpected answer format ({type(err).__name__} {err})"
+    return type(err).__name__
 
 
 def chat_url(base_url: str) -> str:
@@ -149,6 +179,9 @@ class AIPlanner:
         self.error: str | None = None
         self.plan: Plan | None = None
         self.last_run: datetime | None = None
+        # Hours with an import price in the last request; None without a
+        # price source.
+        self.price_hours: int | None = None
         self._started: datetime | None = None
         self._running = False
         self._sent_setpoint: float | None = None
@@ -203,6 +236,7 @@ class AIPlanner:
             "backend": self.backend.value,
             "last_run": self.last_run.isoformat() if self.last_run else None,
             "error": self.error,
+            "price_hours": self.price_hours,
             "summary": plan.summary if plan else None,
             "created": plan.created.isoformat() if plan else None,
             "expected_cost": plan.expected_cost if plan else None,
@@ -233,8 +267,12 @@ class AIPlanner:
             return False
         if self.last_run is None:
             return True
+        if now - self.last_run < RETRY_AFTER:
+            # Also keeps a plan shorter than RENEW_BEFORE from asking again
+            # every minute.
+            return False
         if self.status in (STATUS_FAILED, STATUS_INVALID):
-            return now - self.last_run >= RETRY_AFTER
+            return True
         if self.plan is None or self.plan.end - now <= RENEW_BEFORE:
             return True
         return now - self.last_run >= self._interval
@@ -256,47 +294,66 @@ class AIPlanner:
         now = dt_util.utcnow()
         self.last_run = now
         try:
-            snapshot = await self._async_snapshot(now)
-            system, message = ai_plan.build_request(
-                snapshot,
-                int(self._horizon.total_seconds() // 3600),
-                self._comfort(),
-                self._notes,
-            )
-            async with asyncio.timeout(REQUEST_TIMEOUT_S):
-                answer = await self._async_ask(system, message)
-            plan = ai_plan.validate_plan(
-                ai_plan.extract_json(answer),
-                dt_util.utcnow(),
-                dt_util.get_default_time_zone(),
-                self._limits(),
-            )
+            plan = await self._async_plan(now)
         except PlanError as err:
             self.status = STATUS_INVALID
             self.error = str(err)
             _LOGGER.warning("Energy Manager: the AI plan was refused: %s", err)
-        except (
-            TimeoutError,
-            aiohttp.ClientError,
-            HomeAssistantError,
-            KeyError,
-            IndexError,
-            TypeError,
-            ValueError,
-        ) as err:
+        except Exception as err:  # pylint: disable=broad-exception-caught
             self.status = STATUS_FAILED
-            self.error = type(err).__name__
+            self.error = describe_error(err)
             _LOGGER.warning(
-                "Energy Manager: asking the AI for a plan failed: %s",
-                type(err).__name__,
+                "Energy Manager: asking the AI for a plan failed: %s", self.error
             )
+            if not isinstance(err, EXPECTED_ERRORS):
+                _LOGGER.debug("The AI planner's error", exc_info=err)
         else:
             self.plan = plan
             self.status = STATUS_OK
             self.error = None
+            _LOGGER.debug(
+                "Energy Manager: new AI plan, %d slot(s) until %s",
+                len(plan.slots),
+                plan.end.isoformat(),
+            )
         finally:
             self._running = False
         self._notify()
+
+    async def _async_plan(self, now: datetime) -> Plan:
+        snapshot = await self._async_snapshot(now)
+        if self._tariff is not None:
+            self.price_hours = len(snapshot["prices_eur_kwh"])
+            if not self.price_hours:
+                _LOGGER.warning(
+                    "Energy Manager: no electricity prices for the coming hours; "
+                    "the AI plans without them"
+                )
+        system, message = ai_plan.build_request(
+            snapshot,
+            int(self._horizon.total_seconds() // 3600),
+            self._comfort(),
+            self._notes,
+        )
+        _LOGGER.debug(
+            "Energy Manager: asking the AI (%s) for a plan, %d characters",
+            self.backend.value,
+            len(system) + len(message),
+        )
+        async with asyncio.timeout(REQUEST_TIMEOUT_S):
+            answer = await self._async_ask(system, message)
+        _LOGGER.debug(
+            "Energy Manager: the AI answered with %s",
+            f"{len(answer)} characters"
+            if isinstance(answer, str)
+            else type(answer).__name__,
+        )
+        return ai_plan.validate_plan(
+            ai_plan.extract_json(answer),
+            dt_util.utcnow(),
+            dt_util.get_default_time_zone(),
+            self._limits(),
+        )
 
     # ── Model ────────────────────────────────────────────────────────────
 
@@ -395,7 +452,11 @@ class AIPlanner:
         }
         if self._tariff is not None:
             snapshot["prices_eur_kwh"] = ai_plan.hourly_prices(
-                self._tariff.import_slots, self._tariff.export_slots, now, self._horizon
+                self._tariff.import_slots,
+                self._tariff.export_slots,
+                now,
+                self._horizon,
+                tz,
             )
         if solar := await self._async_solar_forecast(tz, now):
             snapshot["solar_forecast"] = solar
