@@ -1,7 +1,7 @@
 services:
   homeassistant:
     container_name: ha_dev_hyxi
-    image: ghcr.io/home-assistant/home-assistant:${HA_IMAGE_TAG:-stable}
+    image: ${HA_IMAGE:-ghcr.io/home-assistant/home-assistant}:${HA_IMAGE_TAG:-stable}
     pull_policy: always
     ports:
       - "8123:8123"
@@ -14,4 +14,7 @@ services:
       - ./ha_testing_config:/config
       # 2. Mounts your live code directly into the container's custom_components folder!
       - ../custom_components/hyxi_cloud_dev:/config/custom_components/hyxi_cloud_dev
-      - ../../hyxi-cloud-api:/workspaces/hyxi-cloud-api
+      # 3. The hyxi-cloud-api source: a sibling checkout by default, or the
+      #    checkout at the manifest's pinned version that `manage.sh sandbox`
+      #    sets through HYXI_API_DIR.
+      - ${HYXI_API_DIR:-../../hyxi-cloud-api}:/workspaces/hyxi-cloud-api

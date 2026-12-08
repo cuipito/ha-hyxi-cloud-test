@@ -18,6 +18,39 @@ check_channel() {
   esac
 }
 
+# Wipe the sandbox config, then copy the golden image in when there is one
+fresh_config() {
+  echo "🧹 Wiping old Sandbox..."
+  rm -rf -- ha_testing_config
+  mkdir -p -- ha_testing_config
+
+  if [[ -d "ha_testing_seed" ]]; then
+    echo "🌱 Seeding from Golden Image..."
+    cp -Rp -- ha_testing_seed/. ha_testing_config/
+  else
+    echo "⚠️ No ha_testing_seed found! Starting a fresh instance (Onboarding required)."
+  fi
+}
+
+# The exact hyxi-cloud-api version the integration's manifest.json requires
+pinned_api_version() {
+  python3 - ../custom_components <<'PY'
+import json
+import re
+import sys
+from pathlib import Path
+
+(manifest,) = Path(sys.argv[1]).glob("*/manifest.json")
+for requirement in json.loads(manifest.read_text())["requirements"]:
+    match = re.fullmatch(r"hyxi-cloud-api==(\S+)", requirement)
+    if match:
+        print(match.group(1))
+        break
+else:
+    sys.exit(f"❌ ERROR: no exact hyxi-cloud-api pin in {manifest}")
+PY
+}
+
 case "$ACTION" in
   sync-git)
     echo "☁️  Fetching latest from GitHub..."
@@ -77,16 +110,7 @@ case "$ACTION" in
     check_channel "$2"
     export HA_IMAGE_TAG="${2:-stable}"
 
-    echo "🧹 Wiping old Sandbox..."
-    rm -rf -- ha_testing_config
-    mkdir -p -- ha_testing_config
-
-    if [[ -d "ha_testing_seed" ]]; then
-        echo "🌱 Seeding from Golden Image..."
-        cp -Rp -- ha_testing_seed/. ha_testing_config/
-    else
-        echo "⚠️ No ha_testing_seed found! Starting a fresh instance (Onboarding required)."
-    fi
+    fresh_config
 
     echo "🚀 Starting Home Assistant (image tag: $HA_IMAGE_TAG)..."
     docker compose up -d || exit 1
@@ -96,6 +120,46 @@ case "$ACTION" in
     docker exec ha_dev_hyxi pip install -e /workspaces/hyxi-cloud-api
 
     echo "✅ Ready at http://localhost:8123"
+    ;;
+
+  sandbox)
+    # A clean sandbox with hyxi-cloud-api at the version manifest.json pins,
+    # onboarded and with the integration set up from sandbox_answers.json.
+    # Arguments after the channel go to sandbox_setup.py.
+    check_channel "$2"
+    export HA_IMAGE_TAG="${2:-stable}"
+
+    API_VERSION="$(pinned_api_version)" || exit 1
+    # Mount an empty folder where `start` mounts a hyxi-cloud-api checkout,
+    # so nothing on PYTHONPATH shadows the released package installed below.
+    HYXI_API_DIR="$SCRIPT_DIR/ha_testing_api"
+    export HYXI_API_DIR
+    rm -rf -- "$HYXI_API_DIR"
+    mkdir -p -- "$HYXI_API_DIR"
+
+    docker compose down
+    fresh_config
+
+    echo "🚀 Starting Home Assistant (image tag: $HA_IMAGE_TAG)..."
+    docker compose up -d || exit 1
+
+    # The release from PyPI, the same package Home Assistant installs for
+    # users. A git tag's source isn't the same: its __version__ is only set
+    # when the release is built.
+    echo "📦 Installing hyxi-cloud-api==$API_VERSION (pinned in manifest.json)..."
+    sleep 2
+    docker exec ha_dev_hyxi pip install --quiet --root-user-action=ignore --no-deps \
+      "hyxi-cloud-api==$API_VERSION" || exit 1
+    INSTALLED="$(docker exec ha_dev_hyxi python3 -c \
+      "import hyxi_cloud_api, importlib.metadata as m; print(m.version('hyxi-cloud-api'), hyxi_cloud_api.__version__)")"
+    if [[ "$INSTALLED" != "$API_VERSION $API_VERSION" ]]; then
+      echo "❌ ERROR: the container imports hyxi-cloud-api ${INSTALLED%% *}, expected $API_VERSION." >&2
+      exit 1
+    fi
+    echo "✅ hyxi-cloud-api $API_VERSION installed"
+
+    echo "📝 Filling in the setup screens..."
+    python3 sandbox_setup.py "${@:3}" || exit 1
     ;;
 
   stop)
@@ -136,7 +200,7 @@ case "$ACTION" in
     HYXI_INTEGRATION_TEST="1" python3 -m pytest tests/integration -v -p no:warnings
     ;;
   *)
-    printf "Usage: %s {start [stable|beta|dev]|stop|restart [stable|beta|dev]|ruff-check|ruff-format|ruff-fix|lint|test-integration}\n" "$0"
+    printf "Usage: %s {start [stable|beta|dev]|sandbox [stable|beta|dev] [setup options]|stop|restart [stable|beta|dev]|ruff-check|ruff-format|ruff-fix|lint|test-integration}\n" "$0"
     exit 1
     ;;
 
