@@ -12,6 +12,7 @@ No Home Assistant imports: card.py gathers the inputs and passes them in.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -22,6 +23,9 @@ from . import ai_plan
 SETTINGS = range(ai_plan.COMFORT_MIN, ai_plan.COMFORT_MAX + 1)
 # The longest EV charge the best start time is worked out for.
 EV_MAX_HOURS = 8
+# Of the energy a charger takes from the grid, what ends up in the car's
+# battery: charging losses are about a tenth.
+EV_CHARGE_EFFICIENCY = 0.9
 # The fewest hours of history the temperature model is fitted on, and the
 # least spread (°C, standard deviation) of temperatures it needs to tell the
 # heat pump's response from noise.
@@ -232,6 +236,19 @@ def heating_levels(
     return levels
 
 
+def unmanaged_cost(
+    prices: Sequence[float], target: float, model: UsageModel, outdoor: Sequence[float]
+) -> float:
+    """What heating costs without steering: the thermostat at the target
+    every hour, by the model."""
+    return _euros(
+        sum(
+            price * model.kwh(target, temp)
+            for price, temp in zip(prices, outdoor, strict=True)
+        )
+    )
+
+
 def _modelled_levels(
     prices: Sequence[float],
     target: float,
@@ -239,6 +256,7 @@ def _modelled_levels(
     model: UsageModel,
     outdoor: Sequence[float],
 ) -> list[dict[str, Any]]:
+    unmanaged = unmanaged_cost(prices, target, model, outdoor)
     levels = []
     for setting in SETTINGS:
         comfort = ai_plan.comfort_level(setting)
@@ -261,9 +279,12 @@ def _modelled_levels(
                 "hours": sum(heat),
                 "usage": usage,
                 "kwh": round(sum(usage), 1),
-                "cost": _euros(
-                    sum(p * kwh for p, kwh in zip(prices, usage, strict=True))
+                "cost": (
+                    cost := _euros(
+                        sum(p * kwh for p, kwh in zip(prices, usage, strict=True))
+                    )
                 ),
+                "saving": _euros(unmanaged - cost),
             }
         )
     return levels
@@ -299,8 +320,9 @@ def ev_levels(
 
 def best_windows(prices: Sequence[float], top_w: float) -> list[dict[str, Any]]:
     """For a charge of 1 to EV_MAX_HOURS hours: the coming hour to start in
-    for the lowest average price (the earliest of equals), that average and
-    what the charge costs at the charger's top power."""
+    for the lowest average price (the earliest of equals), that average,
+    what the charge costs at the charger's top power, and what it saves
+    against charging straight away."""
     windows = []
     for length in range(1, min(EV_MAX_HOURS, len(prices)) + 1):
         totals = [
@@ -308,18 +330,138 @@ def best_windows(prices: Sequence[float], top_w: float) -> list[dict[str, Any]]:
             for start in range(len(prices) - length + 1)
         ]
         best = min(range(len(totals)), key=totals.__getitem__)
+        kw = top_w / 1000
         windows.append(
             {
                 "hours": length,
                 "start": best,
                 "average": round(totals[best] / length, 4),
                 "kwh": round(top_w / 1000 * length, 1),
-                "cost": _euros(top_w / 1000 * totals[best]),
+                "cost": _euros(kw * totals[best]),
+                "now_cost": _euros(kw * totals[0]),
+                "saving": _euros(kw * (totals[0] - totals[best])),
             }
         )
     return windows
 
 
+@dataclass(frozen=True)
+class CarBattery:
+    """The car's battery: usable capacity, what it holds now (kWh) and how
+    full it should get (%)."""
+
+    capacity_kwh: float
+    level_kwh: float
+    target_pct: float
+
+    @property
+    def need_kwh(self) -> float:
+        """What it takes to reach the target, into the battery."""
+        return max(self.capacity_kwh * self.target_pct / 100 - self.level_kwh, 0.0)
+
+
+def car_level_kwh(value: Any, unit: str | None, capacity_kwh: float) -> float | None:
+    """What the car's battery holds, in kWh, from its charge level sensor:
+    a percentage, or an amount in kWh or Wh. None when it can't be read."""
+    try:
+        number = float(value)
+    except TypeError, ValueError:
+        return None
+    scale = {"%": capacity_kwh / 100, "kWh": 1.0, "Wh": 0.001}.get(unit or "")
+    if scale is None:
+        return None
+    return min(max(number * scale, 0.0), capacity_kwh)
+
+
+def car_charge(
+    prices: Sequence[float], top_w: float, car: CarBattery
+) -> dict[str, Any]:
+    """The charge the car needs to reach its target: the energy from the
+    grid (with EV_CHARGE_EFFICIENCY's losses), the hours it takes at the
+    charger's top power, and the cheapest run of coming hours to charge it
+    in, with what that costs against charging straight away. The energy is
+    spread evenly over the hours."""
+    need = car.need_kwh
+    grid = need / EV_CHARGE_EFFICIENCY
+    charge: dict[str, Any] = {
+        "capacity_kwh": round(car.capacity_kwh, 1),
+        "level_kwh": round(car.level_kwh, 1),
+        "soc": round(car.level_kwh / car.capacity_kwh * 100),
+        "target": round(car.target_pct),
+        "need_kwh": round(need, 1),
+        "grid_kwh": round(grid, 1),
+        "window": None,
+    }
+    if grid <= 0 or not prices or top_w <= 0:
+        return charge
+    hours = min(math.ceil(round(grid / (top_w / 1000), 6)), len(prices))
+    per_hour = grid / hours
+    totals = [
+        sum(prices[start : start + hours]) for start in range(len(prices) - hours + 1)
+    ]
+    best = min(range(len(totals)), key=totals.__getitem__)
+    charge["window"] = {
+        "hours": hours,
+        "start": best,
+        "average": round(totals[best] / hours, 4),
+        "kwh": round(grid, 1),
+        # Whether the charge fits in the coming hours at top power.
+        "fits": per_hour <= top_w / 1000 + 1e-9,
+        "cost": _euros(per_hour * totals[best]),
+        "now_cost": _euros(per_hour * totals[0]),
+        "saving": _euros(per_hour * (totals[0] - totals[best])),
+    }
+    return charge
+
+
+def battery_hours(
+    starts: Sequence[datetime],
+    entries: Iterable[tuple[datetime, str, float, float]],
+) -> dict[str, Any]:
+    """The battery's grid charging and selling per coming hour, from
+    (start, "charge" or "export", kWh, price) entries (slots of an hour or
+    less): per hour its index in starts, the action, kWh and the cost or
+    earnings; and the totals."""
+    index = {
+        start.replace(minute=0, second=0, microsecond=0): i
+        for i, start in enumerate(starts)
+    }
+    per_hour: dict[tuple[int, str], list[float]] = {}
+    for start, action, kwh, price in entries:
+        hour = index.get(start.replace(minute=0, second=0, microsecond=0))
+        if hour is None or kwh <= 0:
+            continue
+        totals = per_hour.setdefault((hour, action), [0.0, 0.0])
+        totals[0] += kwh
+        totals[1] += kwh * price
+    rows: list[dict[str, Any]] = [
+        {
+            "index": hour,
+            "action": action,
+            "kwh": round(kwh, 2),
+            "amount": _euros(amount),
+        }
+        for (hour, action), (kwh, amount) in sorted(per_hour.items())
+    ]
+
+    def total(action: str, key: str) -> float:
+        return round(sum(row[key] for row in rows if row["action"] == action), 2)
+
+    charge_cost, export_earnings = total("charge", "amount"), total("export", "amount")
+    return {
+        "hours": rows,
+        "charge_kwh": total("charge", "kwh"),
+        "charge_cost": charge_cost,
+        "export_kwh": total("export", "kwh"),
+        "export_earnings": export_earnings,
+        "net": _euros(export_earnings - charge_cost),
+    }
+
+
 def hours(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """The coming hours as the card draws them: start and import price."""
-    return [{"start": row["start"], "price": row["import"]} for row in rows]
+    """The coming hours as the card draws them: start, import price and
+    feed-in price (None when unknown)."""
+    return [
+        {"start": row["start"], "price": row["import"], "feed_in": row["export"]}
+        for row in rows
+    ]

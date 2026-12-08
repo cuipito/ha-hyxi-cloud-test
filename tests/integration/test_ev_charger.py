@@ -13,6 +13,8 @@ from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_BIG_LOAD_ENTITIES,
     CONF_EM_DRY_RUN,
     CONF_EM_ENABLED,
+    CONF_EM_EV_CAR_CAPACITY,
+    CONF_EM_EV_CAR_SOC_ENTITY,
     CONF_EM_EV_CURRENT_ENTITY,
     CONF_EM_EV_ENABLED,
     CONF_EM_EV_MAIN_FUSE,
@@ -738,6 +740,20 @@ async def test_the_charger_is_set_up_in_the_options(hass: HomeAssistant, client)
     )
     assert form["errors"] == {CONF_EM_EV_MAX_CURRENT: "ev_max_below_min"}
 
+    # The car's charge level needs its battery capacity.
+    form = await hass.config_entries.options.async_configure(
+        form["flow_id"],
+        {
+            CONF_EM_EV_SWITCH_ENTITY: SWITCH,
+            CONF_EM_EV_POWER_ENTITY: POWER,
+            CONF_EM_EV_MIN_CURRENT: 6,
+            CONF_EM_EV_MAX_CURRENT: 16,
+            CONF_EM_EV_PHASES: "3",
+            CONF_EM_EV_CAR_SOC_ENTITY: "sensor.car_soc",
+        },
+    )
+    assert form["errors"] == {CONF_EM_EV_CAR_CAPACITY: "ev_capacity_required"}
+
     # Going back shows the Energy Manager page again.
     back = await hass.config_entries.options.async_configure(
         form["flow_id"], {"go_back": True}
@@ -765,11 +781,15 @@ async def test_the_charger_is_set_up_in_the_options(hass: HomeAssistant, client)
             CONF_EM_EV_MAX_CURRENT: 16,
             CONF_EM_EV_PHASES: "1",
             CONF_EM_EV_VOLTAGE: 230,
+            CONF_EM_EV_CAR_SOC_ENTITY: "sensor.car_soc",
+            CONF_EM_EV_CAR_CAPACITY: 64,
         },
     )
     await hass.async_block_till_done()
     assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
     assert entry.options[CONF_EM_EV_PHASES] == 1
+    assert entry.options[CONF_EM_EV_CAR_SOC_ENTITY] == "sensor.car_soc"
+    assert entry.options[CONF_EM_EV_CAR_CAPACITY] == 64
     assert entry.options[CONF_EM_EV_SWITCH_ENTITY] == SWITCH
     assert CONF_EM_EV_MAIN_FUSE not in entry.options
 
@@ -781,6 +801,7 @@ async def test_the_charger_is_set_up_in_the_options(hass: HomeAssistant, client)
         ("switch", "em_ev_fast_charge"),
         ("number", "em_ev_battery_first_soc"),
         ("number", "em_ev_charge_level"),
+        ("number", "em_ev_target_soc"),
         ("sensor", "em_ev_charger"),
     ):
         assert lookup_entity_id(hass, entry, platform, "SN_HYB", key), key

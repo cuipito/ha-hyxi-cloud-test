@@ -241,6 +241,28 @@ class TariffManager:
             self._unsub()
             self._unsub = None
 
+    @property
+    def economics(self) -> tariff.Economics:
+        """The user's battery trading choices."""
+        return self._economics
+
+    def battery_schedule(
+        self, now: datetime | None = None
+    ) -> list[tariff.ScheduledSlot]:
+        """Where the price advice would charge the battery from the grid or
+        sell its energy over the coming slots (tariff.battery_schedule);
+        empty without a battery to look at."""
+        battery = self._battery_view()
+        if battery is None:
+            return []
+        return tariff.battery_schedule(
+            self.import_slots,
+            self.export_slots,
+            now or dt_util.utcnow(),
+            battery,
+            self._economics,
+        )
+
     def register_update_callback(self, cb: Callable[[], None]) -> None:
         """Call cb whenever the prices or the advice change."""
         self._callbacks.append(cb)

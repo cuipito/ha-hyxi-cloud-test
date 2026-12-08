@@ -589,6 +589,71 @@ def stored_value(
     return min(candidates) + econ.wear_cost
 
 
+@dataclass(frozen=True)
+class ScheduledSlot:
+    """A slot in which the price advice charges the battery from the grid
+    (GRID_CHARGE) or sells its energy (EXPORT), with the energy (Wh) and
+    the import or feed-in price."""
+
+    start: datetime
+    end: datetime
+    advice: Advice
+    energy_wh: float
+    price: float
+
+
+def battery_schedule(
+    slots: list[PriceSlot],
+    export_slots: list[PriceSlot],
+    now: datetime,
+    battery: BatteryView,
+    econ: Economics,
+) -> list[ScheduledSlot]:
+    """The coming slots in which advise would charge the battery from the
+    grid or sell its energy, from the battery as it is now: the cheapest
+    slots that fill its room and that dearer slots after them pay back, and
+    the best feed-in slots its energy covers whose price beats what a stored
+    kWh is worth. Each slot takes the battery's power for the slot, up to
+    the room or energy left."""
+    ahead = [s for s in slots if s.end > now]
+    if not ahead:
+        return []
+    hours = ahead[0].hours
+    scheduled: list[ScheduledSlot] = []
+    room = battery.room_wh
+    if econ.grid_charge and battery.solar_remaining_wh < room:
+        count = _slots_needed(room, battery.max_charge_w, hours)
+        for slot in sorted(ahead, key=lambda s: (s.price, s.start))[:count]:
+            later = [s.price for s in ahead if s.start > slot.start]
+            cost = slot.price / max(econ.efficiency, 0.01) + econ.wear_cost
+            if not later or max(later) <= cost:
+                continue
+            energy = min(battery.max_charge_w * slot.hours, room)
+            room -= energy
+            scheduled.append(
+                ScheduledSlot(
+                    slot.start, slot.end, Advice.GRID_CHARGE, energy, slot.price
+                )
+            )
+    export_slot = slot_at(export_slots, now)
+    value = stored_value(
+        ahead, export_slot.price if export_slot else None, battery, econ
+    )
+    if econ.export and value is not None:
+        available = battery.available_wh
+        export_ahead = [s for s in export_slots if s.end > now]
+        count = _slots_needed(available, battery.max_discharge_w, hours)
+        for slot in sorted(export_ahead, key=lambda s: (-s.price, s.start))[:count]:
+            if slot.price <= value:
+                continue
+            energy = min(battery.max_discharge_w * slot.hours, available)
+            available -= energy
+            scheduled.append(
+                ScheduledSlot(slot.start, slot.end, Advice.EXPORT, energy, slot.price)
+            )
+    return sorted(scheduled, key=lambda s: s.start)
+
+
 def advise(
     slots: list[PriceSlot],
     export_slots: list[PriceSlot],

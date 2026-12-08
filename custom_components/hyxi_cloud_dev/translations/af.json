@@ -187,6 +187,8 @@
           "em_ev_voltage": "Spanning per fase",
           "em_ev_main_fuse_a": "Hoofsekering per fase (opsioneel)",
           "em_ev_phase_current_entities": "Netstroom per fase (opsioneel)",
+          "em_ev_car_soc_entity": "Motor se laaivlak (opsioneel)",
+          "em_ev_car_capacity_kwh": "Motor se batterykapasiteit (opsioneel)",
           "go_back": "Gaan terug na die vorige bladsy"
         },
         "data_description": {
@@ -196,7 +198,9 @@
           "em_ev_min_current_a": "Die meeste motors het ten minste 6 A nodig.",
           "em_ev_phases": "As jy onseker is, kies drie fases: die laaier wag dan vir meer surplus, nooit minder nie.",
           "em_ev_main_fuse_a": "Met die netstroomsensors hieronder word die laaier teruggehou sodat geen fase oor 90% van die sekering gaan nie. Daarsonder bly die maksimum stroom daaronder.",
-          "em_ev_phase_current_entities": "Jou meter se stroomsensors in die volgorde L1, L2, L3. 'n Enkelfase-laaier word op L1 aanvaar."
+          "em_ev_phase_current_entities": "Jou meter se stroomsensors in die volgorde L1, L2, L3. 'n Enkelfase-laaier word op L1 aanvaar.",
+          "em_ev_car_soc_entity": "Die motor se laaitoestand uit sy eie integrasie: 'n sensor in % of in kWh (Wh werk ook). Met die batterykapasiteit bereken die Energy Manager-bladsy wat die motor nodig het om die EV-teikenlaaivlak te bereik en wat die laai kos.",
+          "em_ev_car_capacity_kwh": "Bruikbare kapasiteit van die motor se battery. Nodig saam met die laaivlak."
         }
       },
       "em_tariff_source": {
@@ -332,7 +336,8 @@
       "model_required": "Voer die model se naam in.",
       "ev_switch_required": "Kies die skakelaar wat die laaier aan- en afskakel.",
       "ev_max_below_min": "Die maksimum stroom kan nie laer as die minimum wees nie.",
-      "ev_power_required": "Kies die laaier se drywingsensor."
+      "ev_power_required": "Kies die laaier se drywingsensor.",
+      "ev_capacity_required": "Voer die motor se batterykapasiteit in: die laaivlak het dit nodig."
     }
   },
   "entity": {
@@ -1132,6 +1137,9 @@
       },
       "em_ev_charge_level": {
         "name": "EV-laaivlak"
+      },
+      "em_ev_target_soc": {
+        "name": "EV-teikenlaaivlak"
       }
     },
     "switch": {

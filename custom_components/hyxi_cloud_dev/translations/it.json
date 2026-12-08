@@ -187,6 +187,8 @@
           "em_ev_voltage": "Tensione per fase",
           "em_ev_main_fuse_a": "Fusibile principale per fase (facoltativo)",
           "em_ev_phase_current_entities": "Corrente di rete per fase (facoltativo)",
+          "em_ev_car_soc_entity": "Livello di carica dell'auto (facoltativo)",
+          "em_ev_car_capacity_kwh": "Capacità della batteria dell'auto (facoltativo)",
           "go_back": "Torna alla pagina precedente"
         },
         "data_description": {
@@ -196,7 +198,9 @@
           "em_ev_min_current_a": "La maggior parte delle auto richiede almeno 6 A.",
           "em_ev_phases": "Nel dubbio scegli tre fasi: la wallbox aspetta più surplus, mai meno.",
           "em_ev_main_fuse_a": "Con i sensori di corrente di rete qui sotto, la wallbox viene limitata così che nessuna fase superi il 90% del fusibile. Senza, la corrente massima resta sotto.",
-          "em_ev_phase_current_entities": "I sensori di corrente del tuo contatore, nell'ordine L1, L2, L3. Una wallbox monofase si suppone su L1."
+          "em_ev_phase_current_entities": "I sensori di corrente del tuo contatore, nell'ordine L1, L2, L3. Una wallbox monofase si suppone su L1.",
+          "em_ev_car_soc_entity": "Lo stato di carica dell'auto dalla sua integrazione: un sensore in % o in kWh (va bene anche Wh). Con la capacità della batteria, la pagina Energy Manager calcola quanto serve all'auto per raggiungere il livello di carica obiettivo VE e quanto costa caricarla.",
+          "em_ev_car_capacity_kwh": "Capacità utile della batteria dell'auto. Necessaria con il livello di carica."
         }
       },
       "em_tariff_source": {
@@ -332,7 +336,8 @@
       "model_required": "Inserisci il nome del modello.",
       "ev_switch_required": "Scegli l'interruttore che accende e spegne la wallbox.",
       "ev_max_below_min": "La corrente massima non può essere inferiore alla minima.",
-      "ev_power_required": "Scegli il sensore di potenza della wallbox."
+      "ev_power_required": "Scegli il sensore di potenza della wallbox.",
+      "ev_capacity_required": "Inserisci la capacità della batteria dell'auto: serve con il livello di carica."
     }
   },
   "entity": {
@@ -1132,6 +1137,9 @@
       },
       "em_ev_charge_level": {
         "name": "Livello di ricarica VE"
+      },
+      "em_ev_target_soc": {
+        "name": "VE: livello di carica obiettivo"
       }
     },
     "switch": {

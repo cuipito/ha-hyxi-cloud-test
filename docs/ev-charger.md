@@ -26,6 +26,14 @@ held back so no phase goes over 90% of the fuse. With the fuse alone, the
 maximum current stays under 90% of it. A phase sensor without a reading
 counts as full: nothing more is put on it.
 
+Optionally, the car's battery, so the Energy Manager page can price the
+charge the car really needs:
+
+| Setting | What |
+|---|---|
+| Car charge level | `sensor`, `number` or `input_number` from the car's own integration with its state of charge, in % or as the energy in the battery in kWh (Wh works too) |
+| Car battery capacity | The usable capacity in kWh. Needed with the charge level |
+
 ## Setting it up
 
 **Settings → Devices & services → HYXI → Configure**, turn on the Energy
@@ -43,6 +51,10 @@ This adds to the Energy Manager device:
 - **EV: battery first below SOC** number, 80% by default: below this SOC the
   battery gets the surplus first, up to its maximum charge power, and the
   car gets what's left. Set it to 0 to give the car the surplus first.
+- **EV target charge level** number, 80% by default, only with the car's
+  charge level: how full the car should get. The Energy Manager page prices
+  the charge up to it (see [dashboard-card.md](dashboard-card.md)); the
+  charger isn't stopped at it.
 - **EV charger** sensor: what the Energy Manager does with the charger, with
   the reason and the figures behind it as attributes.
 

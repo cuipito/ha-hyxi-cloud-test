@@ -187,6 +187,8 @@
           "em_ev_voltage": "Spanning per fase",
           "em_ev_main_fuse_a": "Hoofdzekering per fase (optioneel)",
           "em_ev_phase_current_entities": "Netstroom per fase (optioneel)",
+          "em_ev_car_soc_entity": "Laadniveau van de auto (optioneel)",
+          "em_ev_car_capacity_kwh": "Accucapaciteit van de auto (optioneel)",
           "go_back": "Terug naar de vorige pagina"
         },
         "data_description": {
@@ -196,7 +198,9 @@
           "em_ev_min_current_a": "De meeste auto's hebben minstens 6 A nodig.",
           "em_ev_phases": "Twijfel je, kies dan drie fasen: de laadpaal wacht dan op meer overschot, nooit op minder.",
           "em_ev_main_fuse_a": "Met de netstroomsensoren hieronder wordt de laadpaal teruggeschroefd zodat geen fase boven 90% van de zekering komt. Zonder die sensoren blijft de maximale stroom eronder.",
-          "em_ev_phase_current_entities": "De stroomsensoren van je slimme meter, in de volgorde L1, L2, L3. Een eenfase-laadpaal wordt op L1 verondersteld."
+          "em_ev_phase_current_entities": "De stroomsensoren van je slimme meter, in de volgorde L1, L2, L3. Een eenfase-laadpaal wordt op L1 verondersteld.",
+          "em_ev_car_soc_entity": "De laadtoestand van de auto uit zijn eigen integratie: een sensor in % of in kWh (Wh kan ook). Met de accucapaciteit berekent de energiebeheerpagina wat de auto nodig heeft om het EV-doellaadniveau te halen en wat het laden kost.",
+          "em_ev_car_capacity_kwh": "Bruikbare capaciteit van de accu van de auto. Nodig bij het laadniveau."
         }
       },
       "em_tariff_source": {
@@ -332,7 +336,8 @@
       "model_required": "Vul de naam van het model in.",
       "ev_switch_required": "Kies de schakelaar die de laadpaal aan- en uitzet.",
       "ev_max_below_min": "De maximale stroom kan niet lager zijn dan de minimale.",
-      "ev_power_required": "Kies de vermogenssensor van de laadpaal."
+      "ev_power_required": "Kies de vermogenssensor van de laadpaal.",
+      "ev_capacity_required": "Vul de accucapaciteit van de auto in: het laadniveau heeft die nodig."
     }
   },
   "entity": {
@@ -1132,6 +1137,9 @@
       },
       "em_ev_charge_level": {
         "name": "EV-laadniveau"
+      },
+      "em_ev_target_soc": {
+        "name": "EV-doellaadniveau"
       }
     },
     "switch": {

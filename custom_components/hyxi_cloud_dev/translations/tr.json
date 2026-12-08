@@ -187,6 +187,8 @@
           "em_ev_voltage": "Faz başına gerilim",
           "em_ev_main_fuse_a": "Faz başına ana sigorta (isteğe bağlı)",
           "em_ev_phase_current_entities": "Faz başına şebeke akımı (isteğe bağlı)",
+          "em_ev_car_soc_entity": "Aracın şarj seviyesi (isteğe bağlı)",
+          "em_ev_car_capacity_kwh": "Aracın batarya kapasitesi (isteğe bağlı)",
           "go_back": "Önceki sayfaya dön"
         },
         "data_description": {
@@ -196,7 +198,9 @@
           "em_ev_min_current_a": "Çoğu araba en az 6 A gerektirir.",
           "em_ev_phases": "Emin değilseniz üç faz seçin: şarj cihazı o zaman daha fazla fazlayı bekler, asla daha azını değil.",
           "em_ev_main_fuse_a": "Aşağıdaki şebeke akımı sensörleriyle şarj cihazı, hiçbir faz sigortanın %90'ını aşmayacak şekilde kısılır. Onlar olmadan en yüksek akım bunun altında kalır.",
-          "em_ev_phase_current_entities": "Sayacınızın akım sensörleri, L1, L2, L3 sırasıyla. Tek fazlı şarj cihazının L1'de olduğu varsayılır."
+          "em_ev_phase_current_entities": "Sayacınızın akım sensörleri, L1, L2, L3 sırasıyla. Tek fazlı şarj cihazının L1'de olduğu varsayılır.",
+          "em_ev_car_soc_entity": "Aracın kendi entegrasyonundan şarj durumu: % veya kWh cinsinden bir sensör (Wh de olur). Batarya kapasitesiyle Energy Manager sayfası, aracın EV hedef şarj seviyesine ulaşması için gerekeni ve şarjın maliyetini hesaplar.",
+          "em_ev_car_capacity_kwh": "Aracın bataryasının kullanılabilir kapasitesi. Şarj seviyesiyle birlikte gerekir."
         }
       },
       "em_tariff_source": {
@@ -332,7 +336,8 @@
       "model_required": "Model adını girin.",
       "ev_switch_required": "Şarj cihazını açıp kapatan anahtarı seçin.",
       "ev_max_below_min": "En yüksek akım en düşükten az olamaz.",
-      "ev_power_required": "Şarj cihazının güç sensörünü seçin."
+      "ev_power_required": "Şarj cihazının güç sensörünü seçin.",
+      "ev_capacity_required": "Aracın batarya kapasitesini gir: şarj seviyesi buna ihtiyaç duyar."
     }
   },
   "entity": {
@@ -1132,6 +1137,9 @@
       },
       "em_ev_charge_level": {
         "name": "EV şarj seviyesi"
+      },
+      "em_ev_target_soc": {
+        "name": "EV hedef şarj seviyesi"
       }
     },
     "switch": {

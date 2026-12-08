@@ -45,6 +45,8 @@ from .const import (
     CONF_EM_BIG_LOAD_ENTITIES,
     CONF_EM_DRY_RUN,
     CONF_EM_ENABLED,
+    CONF_EM_EV_CAR_CAPACITY,
+    CONF_EM_EV_CAR_SOC_ENTITY,
     CONF_EM_EV_CURRENT_ENTITY,
     CONF_EM_EV_ENABLED,
     CONF_EM_EV_MAIN_FUSE,
@@ -528,6 +530,18 @@ def _build_ev_charger_schema(options: Mapping[str, Any]) -> vol.Schema:
             ),
             vol.Optional(CONF_EM_EV_MAIN_FUSE): _amps(6, 250),
             **_optional_entity(CONF_EM_EV_PHASE_CURRENT_ENTITIES, "sensor", True),
+            **_optional_entity(
+                CONF_EM_EV_CAR_SOC_ENTITY, ["sensor", "number", "input_number"]
+            ),
+            vol.Optional(CONF_EM_EV_CAR_CAPACITY): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=5,
+                    max=250,
+                    step=0.5,
+                    unit_of_measurement="kWh",
+                    mode=selector.NumberSelectorMode.BOX,
+                )
+            ),
         }
     )
 
@@ -1848,6 +1862,10 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 user_input[CONF_EM_EV_MAX_CURRENT] < user_input[CONF_EM_EV_MIN_CURRENT]
             ):
                 errors[CONF_EM_EV_MAX_CURRENT] = "ev_max_below_min"
+            elif user_input.get(CONF_EM_EV_CAR_SOC_ENTITY) and not user_input.get(
+                CONF_EM_EV_CAR_CAPACITY
+            ):
+                errors[CONF_EM_EV_CAR_CAPACITY] = "ev_capacity_required"
             else:
                 for key in (
                     CONF_EM_EV_SWITCH_ENTITY,
@@ -1855,6 +1873,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                     CONF_EM_EV_POWER_ENTITY,
                     CONF_EM_EV_MAIN_FUSE,
                     CONF_EM_EV_PHASE_CURRENT_ENTITIES,
+                    CONF_EM_EV_CAR_SOC_ENTITY,
+                    CONF_EM_EV_CAR_CAPACITY,
                 ):
                     self._set_or_drop(key, user_input)
                 for key in (
@@ -1874,6 +1894,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 CONF_EM_EV_POWER_ENTITY,
                 CONF_EM_EV_MAIN_FUSE,
                 CONF_EM_EV_PHASE_CURRENT_ENTITIES,
+                CONF_EM_EV_CAR_SOC_ENTITY,
+                CONF_EM_EV_CAR_CAPACITY,
             )
             if key in options
         }

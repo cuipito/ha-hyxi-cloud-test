@@ -23,12 +23,13 @@ from homeassistant.util import dt as dt_util
 
 from . import ai_plan, card, comfort_preview
 from .ai_entities import planner_of
+from .ai_plan import BatteryAction
 from .const import (
     DOMAIN,
     EM_AI_DEFAULT_HORIZON,
     device_unique_id,
-    ev_charger_configured,
 )
+from .tariff import Advice
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -78,25 +79,25 @@ class ComfortPreviewSensor(SensorEntity):
         tariff.register_update_callback(self._refresh)
         self.async_on_remove(lambda: tariff.unregister_update_callback(self._refresh))
         planner = planner_of(self._coordinator)
+        watched: list[str | None] = []
         if planner is not None:
             planner.register_update_callback(self._refresh)
             self.async_on_remove(
                 lambda: planner.unregister_update_callback(self._refresh)
             )
-            watched = [
-                entity_id
-                for entity_id in (
-                    planner.climate_entity,
-                    self._setting_entity("ai_target_temperature"),
-                )
-                if entity_id
+            watched += [
+                planner.climate_entity,
+                self._setting_entity("ai_target_temperature"),
             ]
-            if watched:
-                self.async_on_remove(
-                    async_track_state_change_event(
-                        self.hass, watched, self._state_changed
-                    )
+        ev = self._ev()
+        if ev is not None and ev.config.car_soc_entity:
+            watched += [ev.config.car_soc_entity, self._setting_entity("ev_target_soc")]
+        if entity_ids := [entity_id for entity_id in watched if entity_id]:
+            self.async_on_remove(
+                async_track_state_change_event(
+                    self.hass, entity_ids, self._state_changed
                 )
+            )
         self.async_on_remove(async_track_time_interval(self.hass, self._tick, REFRESH))
         await self._async_load_usage()
         self._update_preview()
@@ -204,13 +205,15 @@ class ComfortPreviewSensor(SensorEntity):
             if planner is not None
             else timedelta(hours=EM_AI_DEFAULT_HORIZON)
         )
+        tariff = self._coordinator.tariff
         rows = ai_plan.hourly_prices(
-            self._coordinator.tariff.import_slots,
-            [],
+            tariff.import_slots,
+            tariff.export_slots,
             now,
             horizon,
             dt_util.get_default_time_zone(),
         )
+        starts = [datetime.fromisoformat(row["start"]) for row in rows]
         prices = [row["import"] for row in rows]
         preview: dict[str, Any] = {
             "card": card.CARD_ELEMENT,
@@ -219,7 +222,6 @@ class ComfortPreviewSensor(SensorEntity):
         inputs = planner.heating_preview_inputs() if planner is not None else None
         if inputs is not None:
             target, minimum, rated_w = inputs
-            starts = [datetime.fromisoformat(row["start"]) for row in rows]
             usage = comfort_preview.guessed_usage(starts, self._usage_profile)
             outdoor = self._outdoor(planner, starts)
             model = self._usage_model if outdoor is not None else None
@@ -258,7 +260,73 @@ class ComfortPreviewSensor(SensorEntity):
                 "levels": comfort_preview.ev_levels(prices, top_w, ev.grid_allowance_w),
                 "best": comfort_preview.best_windows(prices, top_w),
             }
+            if (car := self._car(ev.config)) is not None:
+                preview["ev"]["car"] = {
+                    "target_entity": self._setting_entity("ev_target_soc"),
+                    **comfort_preview.car_charge(prices, top_w, car),
+                }
+        preview["battery"] = self._battery(planner, starts, rows, now)
         self._preview = preview
+
+    def _battery(
+        self, planner, starts: list[datetime], rows: list[dict[str, Any]], now: datetime
+    ) -> dict[str, Any]:
+        """When the battery charges from the grid and sells to it over the
+        coming hours: by the AI plan while the Energy Manager follows it,
+        else by the price advice (which the Energy Manager doesn't act on by
+        itself)."""
+        engine = self._coordinator.engine
+        tariff = self._coordinator.tariff
+        econ = tariff.economics
+        plan = planner.plan if planner is not None else None
+        follow = plan is not None and bool(engine.em_param("ai_follow_plan"))
+        if follow:
+            entries = self._plan_entries(plan, engine, rows, econ)
+        else:
+            entries = [
+                (
+                    slot.start,
+                    "charge" if slot.advice is Advice.GRID_CHARGE else "export",
+                    slot.energy_wh / 1000,
+                    slot.price,
+                )
+                for slot in tariff.battery_schedule(now)
+            ]
+        return {
+            "source": "ai_plan" if follow else "advice",
+            "acted_on": follow,
+            "grid_charge": econ.grid_charge,
+            "export": econ.export,
+            **comfort_preview.battery_hours(starts, entries),
+        }
+
+    @staticmethod
+    def _plan_entries(
+        plan, engine, rows, econ
+    ) -> list[tuple[datetime, str, float, float]]:
+        """The AI plan's grid charging (charge slots, when charging from the
+        grid is allowed) and selling (discharge slots, when selling is
+        allowed), at the plan's power or the battery's top power."""
+        battery = engine.battery_view()
+        prices = {
+            datetime.fromisoformat(row["start"]): (row["import"], row["export"])
+            for row in rows
+        }
+        entries = []
+        for slot in plan.slots:
+            hours = (slot.end - slot.start).total_seconds() / 3600
+            import_price, export_price = prices.get(slot.start, (None, None))
+            if slot.battery is BatteryAction.CHARGE and econ.grid_charge:
+                action, top_w, price = "charge", battery.max_charge_w, import_price
+            elif slot.battery is BatteryAction.DISCHARGE and econ.export:
+                action, top_w, price = "export", battery.max_discharge_w, export_price
+            else:
+                continue
+            if price is None:
+                continue
+            kwh = min(slot.power_w or top_w, top_w) * hours / 1000
+            entries.append((slot.start, action, kwh, price))
+        return entries
 
     def _outdoor(self, planner, starts: list[datetime]) -> list[float] | None:
         """The outdoor temperature of each coming hour: the forecast's, else
@@ -268,6 +336,25 @@ class ComfortPreviewSensor(SensorEntity):
         if not temps or any(temp is None for temp in temps):
             return None
         return [float(temp) for temp in temps if temp is not None]
+
+    def _car(self, config) -> comfort_preview.CarBattery | None:
+        """The car's battery, from its charge level sensor, its capacity and
+        the target charge level; None without them."""
+        capacity = config.car_capacity_kwh
+        state = (
+            self.hass.states.get(config.car_soc_entity)
+            if config.car_soc_entity and capacity
+            else None
+        )
+        if state is None:
+            return None
+        level = comfort_preview.car_level_kwh(
+            state.state, state.attributes.get("unit_of_measurement"), capacity
+        )
+        if level is None:
+            return None
+        target = self._coordinator.engine.em_param("ev_target_soc")
+        return comfort_preview.CarBattery(capacity, level, float(target))
 
     def _ev(self):
         engine = self._coordinator.engine
@@ -285,12 +372,9 @@ class ComfortPreviewSensor(SensorEntity):
 
 
 def card_sensors(coordinator, sn: str, device_info: DeviceInfo) -> list[SensorEntity]:
-    """The preview sensor, when the Energy Manager reads prices and has a
-    heat pump or an EV charger to show."""
+    """The preview sensor, when the Energy Manager reads prices: there is
+    always the battery to show, and the heat pump and the EV charger when
+    they are set up."""
     if getattr(coordinator, "tariff", None) is None:
-        return []
-    planner = planner_of(coordinator)
-    heat_pump = planner is not None and planner.has_heat_pump
-    if not (heat_pump or ev_charger_configured(coordinator.entry.options)):
         return []
     return [ComfortPreviewSensor(coordinator, sn, device_info)]
