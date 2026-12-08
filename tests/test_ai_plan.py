@@ -80,6 +80,15 @@ def test_comfort_guidance(level, texts):
         assert text.lower() in guidance
 
 
+def test_comfort_level_reads_the_slider_by_its_comfort_end(monkeypatch):
+    # The slider puts comfort first at 0.
+    assert ai_plan.comfort_level(0) == 10
+    assert ai_plan.comfort_level(3) == 7
+    assert ai_plan.comfort_level(12) == 0
+    monkeypatch.setattr(ai_plan, "SLIDER_COMFORT_END", ai_plan.COMFORT_MAX)
+    assert ai_plan.comfort_level(3) == 3
+
+
 def test_clamp_comfort():
     assert ai_plan.clamp_comfort(12) == 10
     assert ai_plan.clamp_comfort(-1) == 0

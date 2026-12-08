@@ -23,6 +23,7 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 from hyxi_cloud_api import HyxiApiClient
 from hyxi_cloud_api import __version__ as API_VERSION
 
+from .card import async_register_card
 from .const import (
     BASE_URL_DEFAULT,
     CONF_ACCESS_KEY,
@@ -229,12 +230,14 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:  # NOSONAR
-    """Register the integration's services, once for all its entries.
+    """Register the integration's services and its dashboard card, once
+    for all its entries.
 
     Home Assistant awaits this with its configuration, which a
     config-entry-only integration has no use for.
     """
     setup_services(hass)
+    await async_register_card(hass)
     return True
 
 

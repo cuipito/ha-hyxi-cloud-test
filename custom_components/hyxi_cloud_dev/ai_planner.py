@@ -195,6 +195,54 @@ class AIPlanner:
         """Whether the user gave a thermostat for the heat pump."""
         return bool(self.climate_entity)
 
+    @property
+    def horizon(self) -> timedelta:
+        """How far ahead the planner looks."""
+        return self._horizon
+
+    @property
+    def heat_pump_power_entity(self) -> str | None:
+        """The heat pump's power sensor, when given."""
+        return self._hp_power_entity
+
+    @property
+    def heat_pump_cop_entity(self) -> str | None:
+        """The heat pump's COP sensor, when given."""
+        return self._hp_cop_entity
+
+    @property
+    def outdoor_entity(self) -> str | None:
+        """The outdoor temperature sensor, when given."""
+        return self._outdoor_entity
+
+    @property
+    def indoor_entity(self) -> str | None:
+        """The indoor temperature sensor, when given."""
+        return self._indoor_entity
+
+    def outdoor_now(self) -> float | None:
+        """The outdoor temperature now, from its sensor."""
+        return self._number(self._outdoor_entity)
+
+    async def async_outdoor_forecast(self, now: datetime) -> dict[datetime, float]:
+        """The weather entity's outdoor temperature per coming hour (by the
+        hour's start), when a weather entity is given."""
+        if not self._weather_entity:
+            return {}
+        return {
+            datetime.fromisoformat(row["start"]): row["temp_c"]
+            for row in await self._async_weather(now)
+        }
+
+    def heating_preview_inputs(self) -> tuple[float, float, float] | None:
+        """The target, minimum temperature and heat pump power (rated, else
+        HEAT_PUMP_DEFAULT_W) the comfort preview works from; None without a
+        heat pump or a target."""
+        target = self.target_temperature() if self.has_heat_pump else None
+        if target is None:
+            return None
+        return target, self._min_temp, self._hp_rated_w or HEAT_PUMP_DEFAULT_W
+
     # ── Lifecycle ────────────────────────────────────────────────────────
 
     def start(self) -> None:
@@ -404,7 +452,8 @@ class AIPlanner:
     # ── Inputs ───────────────────────────────────────────────────────────
 
     def _comfort(self) -> float:
-        return float(self._engine.em_param("ai_comfort"))
+        """The comfort level (10 comfort first) the slider asks for."""
+        return ai_plan.comfort_level(float(self._engine.em_param("ai_comfort")))
 
     def _limits(self) -> PlanLimits:
         return PlanLimits(

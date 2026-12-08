@@ -89,6 +89,13 @@ def get_translation_keys():
         for k in re.findall(r'super\(\).__init__\(coordinator, sn, "([a-z_]+)"', block):
             keys["sensor"].add(f"em_{k}")
 
+    # The dashboard card's preview sensor sets its own.
+    card_content = (
+        Path(__file__).parent / "../custom_components/hyxi_cloud_dev/card_entities.py"
+    ).read_text(encoding="utf-8")
+    for k in re.findall(r'_attr_translation_key = "([^"]+)"', card_content):
+        keys["sensor"].add(k)
+
     binary_path = (
         Path(__file__).parent / "../custom_components/hyxi_cloud_dev/binary_sensor.py"
     )

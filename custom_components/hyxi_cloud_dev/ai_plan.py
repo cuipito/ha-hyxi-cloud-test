@@ -33,6 +33,10 @@ from .tariff import PriceSlot, to_datetime, to_float
 SLOT = timedelta(hours=1)
 COMFORT_MIN = 0
 COMFORT_MAX = 10
+# Which end of the Comfort vs cost slider puts comfort first. Everything
+# below works on the comfort level (10 = comfort first); comfort_level turns
+# the slider's value into it, so flipping this flips the slider.
+SLIDER_COMFORT_END = COMFORT_MIN
 # Below this many watts a charge or discharge isn't worth a mode change.
 MIN_COMMAND_W = 100
 # The plan's slots may start up to this long before now (the current hour).
@@ -245,6 +249,15 @@ def build_request(
         parts.append(f"Notes from the home owner:\n{extra.strip()}")
     parts.append("Current data (JSON):\n" + json.dumps(snapshot, separators=(",", ":")))
     return system_prompt(hours, comfort, "heating" in snapshot), "\n\n".join(parts)
+
+
+def comfort_level(setting: float) -> float:
+    """The comfort level (0 cost first, 10 comfort first) for the Comfort vs
+    cost slider's value, by which end of the slider is comfort."""
+    setting = clamp_comfort(setting)
+    if SLIDER_COMFORT_END == COMFORT_MIN:
+        return COMFORT_MAX - setting
+    return setting
 
 
 def clamp_comfort(level: float) -> float:

@@ -992,6 +992,9 @@
       },
       "em_ev_charger": {
         "name": "EV şarj cihazı"
+      },
+      "em_comfort_preview": {
+        "name": "Konfor ve maliyet önizlemesi"
       }
     },
     "number": {

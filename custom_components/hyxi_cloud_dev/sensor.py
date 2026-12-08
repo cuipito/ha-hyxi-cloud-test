@@ -26,6 +26,7 @@ from homeassistant.util import dt as dt_util
 
 from . import em_debug
 from .ai_entities import ai_sensors
+from .card_entities import card_sensors
 from .const import (
     BATTERY_SENSORS,
     CONF_EM_ENABLED,
@@ -1620,6 +1621,7 @@ def _em_sensors(entry, coordinator) -> list[SensorEntity]:
         ),
         *tariff_sensors(coordinator, em_sn, em_device_info),
         *ai_sensors(coordinator, em_sn, em_device_info),
+        *card_sensors(coordinator, em_sn, em_device_info),
         *(
             [
                 EMEVChargerSensor(

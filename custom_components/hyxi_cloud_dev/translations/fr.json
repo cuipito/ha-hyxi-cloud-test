@@ -992,6 +992,9 @@
       },
       "em_ev_charger": {
         "name": "Borne de recharge"
+      },
+      "em_comfort_preview": {
+        "name": "Aperçu confort et coût"
       }
     },
     "number": {

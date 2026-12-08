@@ -992,6 +992,9 @@
       },
       "em_ev_charger": {
         "name": "Laadpaal"
+      },
+      "em_comfort_preview": {
+        "name": "Voorbeeld comfort en kosten"
       }
     },
     "number": {

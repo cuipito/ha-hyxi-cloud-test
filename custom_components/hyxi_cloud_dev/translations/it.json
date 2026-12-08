@@ -992,6 +992,9 @@
       },
       "em_ev_charger": {
         "name": "Wallbox"
+      },
+      "em_comfort_preview": {
+        "name": "Anteprima comfort e costo"
       }
     },
     "number": {

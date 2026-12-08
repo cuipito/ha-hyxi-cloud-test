@@ -992,6 +992,9 @@
       },
       "em_ev_charger": {
         "name": "Elbilsladdare"
+      },
+      "em_comfort_preview": {
+        "name": "Förhandsvisning av komfort och kostnad"
       }
     },
     "number": {

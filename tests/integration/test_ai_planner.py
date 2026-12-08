@@ -898,9 +898,9 @@ async def test_comfort_weighs_the_price_against_warmth(
     hass: HomeAssistant, client, ai_task, thermostat, aioclient_mock
 ):
     """In an expensive hour the thermostat only keeps the comfort floor,
-    however much the plan wants to preheat; a higher comfort setting heats
-    in more hours, and free energy (negative price or solar surplus) is
-    always worth heating with."""
+    however much the plan wants to preheat; a lower slider setting (comfort
+    first) heats in more hours, and free energy (negative price or solar
+    surplus) is always worth heating with."""
     aioclient_mock.get(tariff_manager.ENERGYZERO_URL, status=500)
     answers, calls = ai_task
     entry = await _setup(
@@ -936,13 +936,13 @@ async def test_comfort_weighs_the_price_against_warmth(
     assert sensor.attributes["worth_heating"] is False
     assert sensor.attributes["setpoint"] == 18.5
 
-    # Comfort 10: every hour is worth heating in.
-    await _set_comfort(hass, entry, 10)
+    # Slider 0, comfort first: every hour is worth heating in.
+    await _set_comfort(hass, entry, 0)
     await planner.async_apply_heating(NOW)
     assert thermostat[-1].data["temperature"] == 22.0
 
-    # Comfort 0: only free energy, otherwise the minimum.
-    await _set_comfort(hass, entry, 0)
+    # Slider 10, cost first: only free energy, otherwise the minimum.
+    await _set_comfort(hass, entry, 10)
     await planner.async_apply_heating(NOW)
     assert thermostat[-1].data["temperature"] == 16.5
     with patch.object(
