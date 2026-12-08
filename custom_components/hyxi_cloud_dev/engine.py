@@ -68,6 +68,7 @@ from .control import (
     CoalescingRunner,
     NotForwardedPause,
 )
+from .ev_charger import EVChargerConfig, EVChargerController
 from .surplus import SurplusTracker
 from .tariff import BatteryView
 
@@ -85,6 +86,9 @@ STALE_MIN_AGE = timedelta(minutes=2)
 # the self_consume fallback; a control write still pending by then is
 # abandoned.
 DECISION_TIMEOUT = RUN_TIMEOUT / 2
+
+# Longest the EV charger's step may take after a decision.
+EV_STEP_TIMEOUT = RUN_TIMEOUT / 4
 
 # The sun integration's fixed entity ID, read from in a few places below.
 _SUN_ENTITY_ID = "sun.sun"
@@ -138,6 +142,7 @@ class EMEntityConfig:
     extra_pv_entities: tuple[str, ...] = ()
     big_load_entities: tuple[str, ...] = ()
     forecast_entity: str | None = None
+    ev_charger: EVChargerConfig | None = None
 
 
 @dataclass
@@ -264,6 +269,13 @@ class EnergyManagerEngine:
 
         # The inputs of the last decision, for the decision trace.
         self._last_state: DecisionState | None = None
+
+        # The steered EV charger, when one is set up.
+        self.ev: EVChargerController | None = (
+            EVChargerController(hass, self, config.ev_charger)
+            if config.ev_charger is not None
+            else None
+        )
 
     # ── Properties for sensor entities ──────────────────────────────────
 
@@ -611,12 +623,16 @@ class EnergyManagerEngine:
         """Get the large loads' combined power in W.
 
         Each reading's size is used, since a meter may count consumption
-        as negative; a sensor without a reading adds nothing.
+        as negative; a sensor without a reading adds nothing. A steered EV
+        charger without a power sensor counts with the power it was given.
         """
-        return sum(
+        big_load = sum(
             abs(self._get_ha_power_w(entity_id))
             for entity_id in self._big_load_entities
         )
+        if self.ev is not None and self.ev.config.power_entity is None:
+            big_load += self.ev.commanded_w
+        return big_load
 
     def _get_base_load(self) -> float:
         """Get the home load without the large loads, in W."""
@@ -1845,6 +1861,8 @@ class EnergyManagerEngine:
             if self._stale:
                 self._clear_stale()
             self._set_decision("disabled")
+            if self.ev is not None:
+                await self.ev.async_pause()
             if self._should_return_to_self_consume():
                 _LOGGER.info(
                     "EM: Disabled — forcing self_consume from %s for %s",
@@ -1858,8 +1876,32 @@ class EnergyManagerEngine:
             return
 
         if self._check_stale():
+            await self._async_ev_fail_safe("No fresh data from the inverter")
             return
         await self._async_decide_or_fall_back()
+
+    async def _async_ev_step(self) -> None:
+        """Steer the EV charger after a decision; a failure there leaves the
+        battery's decision alone."""
+        if self.ev is None or self._last_state is None:
+            return
+        try:
+            async with asyncio.timeout(EV_STEP_TIMEOUT):
+                await self.ev.async_step(self._last_state)
+        except Exception:  # pylint: disable=broad-exception-caught
+            _LOGGER.warning("EM: steering the EV charger failed", exc_info=True)
+            self.ev.note_error()
+
+    async def _async_ev_fail_safe(self, why: str) -> None:
+        """Stop solar charging when the Energy Manager can't decide."""
+        if self.ev is None:
+            return
+        try:
+            async with asyncio.timeout(EV_STEP_TIMEOUT):
+                await self.ev.async_fail_safe(why)
+        except Exception:  # pylint: disable=broad-exception-caught
+            _LOGGER.warning("EM: stopping the EV charger failed", exc_info=True)
+            self.ev.note_error()
 
     async def _async_decide_or_fall_back(self) -> None:
         """Make a decision; on any failure, fall back to self_consume."""
@@ -1873,6 +1915,7 @@ class EnergyManagerEngine:
                 _LOGGER.exception("EM: Decision loop error")
             self._decision_failing = True
             self._set_decision("error")
+            await self._async_ev_fail_safe("The decision failed")
             if self._current_mode == "self_consume":
                 return
             # Safe fallback
@@ -1882,6 +1925,7 @@ class EnergyManagerEngine:
                 _LOGGER.debug("EM: Fallback self_consume also failed")
         else:
             self._decision_failing = False
+            await self._async_ev_step()
             em_debug.log_decision(self)
             # The decision sensor's trace shows the mode the decision sent.
             self._notify_sensors()

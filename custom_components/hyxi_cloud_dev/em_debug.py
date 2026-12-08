@@ -41,6 +41,7 @@ TRACE_KEYS = (
     "switches",
     "prices",
     "ai_plan_slot",
+    "ev_charger",
 )
 
 # Why each decision label was chosen, filled in from the decision's inputs.
@@ -243,9 +244,12 @@ def decision_trace(engine: EnergyManagerEngine) -> dict[str, Any]:
             "export_limiting": _switch(engine, "em_export_limiting"),
             "high_load_battery_assist": _switch(engine, "em_high_load_battery_assist"),
             "follow_ai_plan": bool(engine._get_param("ai_follow_plan")),
+            "ev_steering": bool(engine._get_param("ev_steering")),
+            "ev_fast_charge": bool(engine._get_param("ev_fast_charge")),
         },
         "prices": _prices(engine),
         "ai_plan_slot": _ai_slot(engine),
+        "ev_charger": engine.ev.trace() if engine.ev is not None else None,
     }
 
 
@@ -256,7 +260,7 @@ def log_decision(engine: EnergyManagerEngine) -> None:
     trace = decision_trace(engine)
     _LOGGER.debug(
         "EM %s DECISION %s -> mode %s: %s | inputs %s | night target %s | "
-        "switches %s | prices %s | AI plan slot %s",
+        "switches %s | prices %s | AI plan slot %s | EV charger %s",
         mask_sn(engine.sn),
         engine.decision,
         trace.get("mode"),
@@ -266,4 +270,5 @@ def log_decision(engine: EnergyManagerEngine) -> None:
         trace.get("switches"),
         trace.get("prices"),
         trace.get("ai_plan_slot"),
+        trace.get("ev_charger"),
     )

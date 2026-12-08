@@ -45,6 +45,16 @@ from .const import (
     CONF_EM_BIG_LOAD_ENTITIES,
     CONF_EM_DRY_RUN,
     CONF_EM_ENABLED,
+    CONF_EM_EV_CURRENT_ENTITY,
+    CONF_EM_EV_ENABLED,
+    CONF_EM_EV_MAIN_FUSE,
+    CONF_EM_EV_MAX_CURRENT,
+    CONF_EM_EV_MIN_CURRENT,
+    CONF_EM_EV_PHASE_CURRENT_ENTITIES,
+    CONF_EM_EV_PHASES,
+    CONF_EM_EV_POWER_ENTITY,
+    CONF_EM_EV_SWITCH_ENTITY,
+    CONF_EM_EV_VOLTAGE,
     CONF_EM_EXTRA_PV_ENTITIES,
     CONF_EM_FORECAST_ENTITY,
     CONF_EM_INVERTER_SN,
@@ -106,6 +116,11 @@ from .const import (
     EM_AI_DEFAULT_MIN_TEMP,
     EM_AI_DEFAULT_PREHEAT_OFFSET,
     EM_AI_OPTION_KEYS,
+    EM_EV_DEFAULT_MAX_CURRENT,
+    EM_EV_DEFAULT_MIN_CURRENT,
+    EM_EV_DEFAULT_PHASES,
+    EM_EV_DEFAULT_VOLTAGE,
+    EM_EV_OPTION_KEYS,
     EM_OPTION_KEYS,
     EM_TARIFF_OPTION_KEYS,
     ENTSOE_AREA_NL,
@@ -449,9 +464,69 @@ def _build_em_schema(
                 )
             ),
             vol.Optional(
+                CONF_EM_EV_ENABLED,
+                default=options.get(CONF_EM_EV_ENABLED, False),
+            ): selector.BooleanSelector(),
+            vol.Optional(
                 CONF_EM_AI_ENABLED,
                 default=options.get(CONF_EM_AI_ENABLED, False),
             ): selector.BooleanSelector(),
+        }
+    )
+
+
+def _amps(minimum: float, maximum: float) -> selector.NumberSelector:
+    return selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=minimum,
+            max=maximum,
+            step=1,
+            unit_of_measurement="A",
+            mode=selector.NumberSelectorMode.BOX,
+        )
+    )
+
+
+def _build_ev_charger_schema(options: Mapping[str, Any]) -> vol.Schema:
+    """Build the EV charger page: its entities and electrical settings."""
+    return vol.Schema(
+        {
+            # Optional, so the page can go back with it empty.
+            **_optional_entity(CONF_EM_EV_SWITCH_ENTITY, ["switch", "input_boolean"]),
+            **_optional_entity(CONF_EM_EV_CURRENT_ENTITY, ["number", "input_number"]),
+            **_optional_entity(CONF_EM_EV_POWER_ENTITY, "sensor"),
+            vol.Required(
+                CONF_EM_EV_MIN_CURRENT,
+                default=options.get(CONF_EM_EV_MIN_CURRENT, EM_EV_DEFAULT_MIN_CURRENT),
+            ): _amps(1, 32),
+            vol.Required(
+                CONF_EM_EV_MAX_CURRENT,
+                default=options.get(CONF_EM_EV_MAX_CURRENT, EM_EV_DEFAULT_MAX_CURRENT),
+            ): _amps(1, 80),
+            vol.Required(
+                CONF_EM_EV_PHASES,
+                default=str(options.get(CONF_EM_EV_PHASES, EM_EV_DEFAULT_PHASES)),
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=["1", "3"],
+                    mode=selector.SelectSelectorMode.LIST,
+                    translation_key="em_ev_phases",
+                )
+            ),
+            vol.Required(
+                CONF_EM_EV_VOLTAGE,
+                default=options.get(CONF_EM_EV_VOLTAGE, EM_EV_DEFAULT_VOLTAGE),
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=100,
+                    max=260,
+                    step=1,
+                    unit_of_measurement="V",
+                    mode=selector.NumberSelectorMode.BOX,
+                )
+            ),
+            vol.Optional(CONF_EM_EV_MAIN_FUSE): _amps(6, 250),
+            **_optional_entity(CONF_EM_EV_PHASE_CURRENT_ENTITIES, "sensor", True),
         }
     )
 
@@ -1719,6 +1794,7 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
             CONF_EM_TARIFF_SUPPLIER, SUPPLIER_NONE
         )
         self._options[CONF_EM_AI_ENABLED] = user_input.get(CONF_EM_AI_ENABLED, False)
+        self._options[CONF_EM_EV_ENABLED] = user_input.get(CONF_EM_EV_ENABLED, False)
 
     async def async_step_energy_manager(self, user_input=None):
         """Configure the Energy Manager -- P1 entity, forecast, inverter SN."""
@@ -1730,11 +1806,12 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
             return await self.async_step_go_back()
         if user_input is not None:
             self._save_energy_manager_input(user_input)
-            if self._options[CONF_EM_TARIFF_SUPPLIER] != SUPPLIER_NONE:
-                return await self.async_step_em_tariff_source()
-            for key in EM_TARIFF_OPTION_KEYS:
-                self._options.pop(key, None)
-            return await self._async_after_tariffs()
+            if self._options[CONF_EM_EV_ENABLED]:
+                return await self.async_step_em_ev_charger()
+            for key in EM_EV_OPTION_KEYS:
+                if key != CONF_EM_EV_ENABLED:
+                    self._options.pop(key, None)
+            return await self._async_after_ev_charger()
 
         # Build inverter SN options from coordinator data. EM drives the
         # battery through the same set_mode_* surface the manual mode buttons
@@ -1755,6 +1832,64 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         )
 
         return self.async_show_form(step_id="energy_manager", data_schema=schema)
+
+    async def async_step_em_ev_charger(self, user_input=None):
+        """The EV charger the Energy Manager steers."""
+        errors: dict[str, str] = {}
+        if user_input is not None and user_input.get(GO_BACK):
+            return await self.async_step_go_back()
+        if user_input is not None:
+            if not user_input.get(CONF_EM_EV_SWITCH_ENTITY):
+                errors[CONF_EM_EV_SWITCH_ENTITY] = "ev_switch_required"
+            elif (
+                user_input[CONF_EM_EV_MAX_CURRENT] < user_input[CONF_EM_EV_MIN_CURRENT]
+            ):
+                errors[CONF_EM_EV_MAX_CURRENT] = "ev_max_below_min"
+            else:
+                for key in (
+                    CONF_EM_EV_SWITCH_ENTITY,
+                    CONF_EM_EV_CURRENT_ENTITY,
+                    CONF_EM_EV_POWER_ENTITY,
+                    CONF_EM_EV_MAIN_FUSE,
+                    CONF_EM_EV_PHASE_CURRENT_ENTITIES,
+                ):
+                    self._set_or_drop(key, user_input)
+                for key in (
+                    CONF_EM_EV_MIN_CURRENT,
+                    CONF_EM_EV_MAX_CURRENT,
+                    CONF_EM_EV_VOLTAGE,
+                ):
+                    self._options[key] = user_input[key]
+                self._options[CONF_EM_EV_PHASES] = int(user_input[CONF_EM_EV_PHASES])
+                return await self._async_after_ev_charger()
+        options = self._options
+        suggested = {
+            key: options[key]
+            for key in (
+                CONF_EM_EV_SWITCH_ENTITY,
+                CONF_EM_EV_CURRENT_ENTITY,
+                CONF_EM_EV_POWER_ENTITY,
+                CONF_EM_EV_MAIN_FUSE,
+                CONF_EM_EV_PHASE_CURRENT_ENTITIES,
+            )
+            if key in options
+        }
+        return self.async_show_form(
+            step_id="em_ev_charger",
+            data_schema=self.add_suggested_values_to_schema(
+                _build_ev_charger_schema(options), suggested
+            ),
+            errors=errors,
+        )
+
+    async def _async_after_ev_charger(self):
+        """The price pages when a supplier is picked; otherwise what comes
+        after them."""
+        if self._options[CONF_EM_TARIFF_SUPPLIER] != SUPPLIER_NONE:
+            return await self.async_step_em_tariff_source()
+        for key in EM_TARIFF_OPTION_KEYS:
+            self._options.pop(key, None)
+        return await self._async_after_tariffs()
 
     def _supplier(self):
         return SUPPLIERS_BY_KEY.get(

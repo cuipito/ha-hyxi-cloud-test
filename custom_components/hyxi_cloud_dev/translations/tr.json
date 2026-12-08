@@ -162,6 +162,7 @@
           "em_loop_interval": "Karar Döngüsü Aralığı (saniye)",
           "em_dry_run": "Deneme Modu (API çağrısı yok)",
           "em_tariff_supplier": "Enerji tedarikçisi (dinamik fiyatlar)",
+          "em_ev_enabled": "EV şarj cihazı (isteğe bağlı)",
           "em_ai_enabled": "Yapay zekâ enerji planlayıcı (isteğe bağlı)",
           "go_back": "Önceki sayfaya dön"
         },
@@ -169,7 +170,33 @@
           "em_extra_pv_entities": "Bu cihazın ölçmediği güneş invertörlerinin (ör. SolarEdge) güç sensörleri. Enerji Yöneticisi bataryanın güneşten şarj edilip edilmeyeceğine karar verirken bunların üretimi bu cihazın kendi PV'sine eklenir. Birkaç saniyede bir güncellenen sensörler kullanın.",
           "em_big_load_entities": "EV şarj cihazı veya ısı pompası gibi büyük yüklerin güç sensörleri. Enerji Yöneticisi aküyü bunlara boşaltmaz: biri çalışırken ve güneş onu karşılamadığında akü yalnızca evin geri kalanını karşılar ve yüksek yük akü desteği bunları hesaba katmaz. Birkaç saniyede bir güncellenen sensörler kullanın. Enerji panosundan önerilir: son 30 günde bir saat içinde 1 kWh veya daha fazla tüketen cihazlar. Su ısıtıcısı gibi kısa tepeler ve buzdolabı gibi küçük sürekli yükler dahil edilmez.",
           "em_tariff_supplier": "Energy Manager'ın dinamik elektrik fiyatlarınızı okuyabilmesi için tedarikçinizi seçin. Sabit fiyatlı sözleşmede \"No dynamic prices\" seçeneğini koruyun.",
+          "em_ev_enabled": "Energy Manager bir EV şarj cihazını açıp kapatsın ve şarj akımını güneş fazlasına göre ayarlasın. Ayarları sonraki sayfada.",
           "em_ai_enabled": "Bir yapay zekâ modeli bataryayı, ısı pompasını ve büyük yükleri fiyatlara, güneş tahminine ve sıcaklıklara göre planlar. Veriler bir sonraki adımda seçtiğiniz modele gönderilir."
+        }
+      },
+      "em_ev_charger": {
+        "title": "EV şarj cihazı",
+        "description": "Şarj cihazınızın entegrasyonunun sağladığı varlıkları seçin; her marka çalışır. Energy Manager şarj cihazını yalnızca EV yönetimi anahtarı açıkken yönetir.",
+        "data": {
+          "em_ev_switch_entity": "Şarj cihazı aç/kapa anahtarı",
+          "em_ev_current_entity": "Şarj akımı sınırı (isteğe bağlı)",
+          "em_ev_power_entity": "Şarj cihazı güç sensörü (isteğe bağlı)",
+          "em_ev_min_current_a": "Faz başına en düşük akım",
+          "em_ev_max_current_a": "Faz başına en yüksek akım",
+          "em_ev_phases": "Fazlar",
+          "em_ev_voltage": "Faz başına gerilim",
+          "em_ev_main_fuse_a": "Faz başına ana sigorta (isteğe bağlı)",
+          "em_ev_phase_current_entities": "Faz başına şebeke akımı (isteğe bağlı)",
+          "go_back": "Önceki sayfaya dön"
+        },
+        "data_description": {
+          "em_ev_switch_entity": "Şarjı başlatan ve durduran bir switch veya input_boolean.",
+          "em_ev_current_entity": "Şarj cihazının kaç amper çekebileceğini ayarlayan bir number veya input_number. Olmadan şarj cihazı yalnızca en düşük akımda çalışır.",
+          "em_ev_power_entity": "Büyük yük sayılır, böylece pil arabaya boşalmaz. Olmadan Energy Manager şarj cihazına verdiği gücü sayar.",
+          "em_ev_min_current_a": "Çoğu araba en az 6 A gerektirir.",
+          "em_ev_phases": "Emin değilseniz üç faz seçin: şarj cihazı o zaman daha fazla fazlayı bekler, asla daha azını değil.",
+          "em_ev_main_fuse_a": "Aşağıdaki şebeke akımı sensörleriyle şarj cihazı, hiçbir faz sigortanın %90'ını aşmayacak şekilde kısılır. Onlar olmadan en yüksek akım bunun altında kalır.",
+          "em_ev_phase_current_entities": "Sayacınızın akım sensörleri, L1, L2, L3 sırasıyla. Tek fazlı şarj cihazının L1'de olduğu varsayılır."
         }
       },
       "em_tariff_source": {
@@ -302,7 +329,9 @@
       "price_entity_missing": "Bu sensör yok. Önce fiyat entegrasyonunu kurup yapılandırın, ardından sensörünü seçin.",
       "api_key_required": "Jetonu girin.",
       "invalid_url": "http:// veya https:// ile başlayan bir URL girin.",
-      "model_required": "Model adını girin."
+      "model_required": "Model adını girin.",
+      "ev_switch_required": "Şarj cihazını açıp kapatan anahtarı seçin.",
+      "ev_max_below_min": "En yüksek akım en düşükten az olamaz."
     }
   },
   "entity": {
@@ -959,6 +988,9 @@
           "normal": "Normal",
           "preheat": "Ön ısıtma"
         }
+      },
+      "em_ev_charger": {
+        "name": "EV şarj cihazı"
       }
     },
     "number": {
@@ -1090,6 +1122,9 @@
       },
       "em_ai_target_temperature": {
         "name": "Hedef iç sıcaklık"
+      },
+      "em_ev_battery_first_soc": {
+        "name": "EV: SOC altında önce pil"
       }
     },
     "switch": {
@@ -1128,6 +1163,12 @@
       },
       "em_ai_steer_heating": {
         "name": "Isıtmayı yapay zekâ yönetir"
+      },
+      "em_ev_steering": {
+        "name": "EV yönetimi"
+      },
+      "em_ev_fast_charge": {
+        "name": "EV hızlı şarj"
       }
     },
     "button": {
@@ -1200,6 +1241,12 @@
         "charge": "Şarj",
         "discharge": "Deşarj",
         "self_consume": "Kendi tüketimi"
+      }
+    },
+    "em_ev_phases": {
+      "options": {
+        "1": "Tek faz",
+        "3": "Üç faz"
       }
     }
   },

@@ -162,6 +162,7 @@
           "em_loop_interval": "决策循环间隔（秒）",
           "em_dry_run": "演练模式（不调用 API）",
           "em_tariff_supplier": "电力供应商（动态电价）",
+          "em_ev_enabled": "电动车充电桩（可选）",
           "em_ai_enabled": "AI 能源规划器（可选）",
           "go_back": "返回上一页"
         },
@@ -169,7 +170,33 @@
           "em_extra_pv_entities": "本设备未计量的光伏逆变器（如 SolarEdge）的功率传感器。能源管理器决定是否用太阳能为电池充电时，会将它们的输出与本设备自身的光伏发电相加。请使用每隔几秒更新一次的传感器。",
           "em_big_load_entities": "电动汽车充电桩或热泵等大功率负载的功率传感器。能源管理器不会让电池向它们放电：当其中之一运行且太阳能无法覆盖时，电池只供应房屋其余部分，高负载电池辅助也会将其排除。请使用每隔几秒更新一次的传感器。根据能源仪表板建议：过去 30 天内在一小时内用电 1 kWh 或以上的设备。电水壶这类短时峰值和冰箱这类小的持续负载不包括在内。",
           "em_tariff_supplier": "选择你的供应商，让 Energy Manager 能读取你的动态电价。固定电价合同请保留 \"No dynamic prices\"。",
+          "em_ev_enabled": "让 Energy Manager 开关电动车充电桩，并按光伏余电设置充电电流。设置在下一页。",
           "em_ai_enabled": "让 AI 模型根据电价、光伏预测和温度规划电池、热泵和大功率负载。数据会发送到下一步选择的模型。"
+        }
+      },
+      "em_ev_charger": {
+        "title": "电动车充电桩",
+        "description": "选择充电桩集成提供的实体；任何品牌都可以。只有在“电动车控制”开关打开时，Energy Manager 才会控制充电桩。",
+        "data": {
+          "em_ev_switch_entity": "充电桩开关",
+          "em_ev_current_entity": "充电电流上限（可选）",
+          "em_ev_power_entity": "充电桩功率传感器（可选）",
+          "em_ev_min_current_a": "每相最小电流",
+          "em_ev_max_current_a": "每相最大电流",
+          "em_ev_phases": "相数",
+          "em_ev_voltage": "每相电压",
+          "em_ev_main_fuse_a": "每相总保险（可选）",
+          "em_ev_phase_current_entities": "每相电网电流（可选）",
+          "go_back": "返回上一页"
+        },
+        "data_description": {
+          "em_ev_switch_entity": "用于开始和停止充电的 switch 或 input_boolean。",
+          "em_ev_current_entity": "设置充电桩可用电流（安培）的 number 或 input_number。没有它时，充电桩只以最小电流充电。",
+          "em_ev_power_entity": "计为大负载，电池不会向车辆放电。没有它时，Energy Manager 按分配给充电桩的功率计算。",
+          "em_ev_min_current_a": "大多数车辆至少需要 6 A。",
+          "em_ev_phases": "不确定时选择三相：充电桩会等待更多余电，绝不会更少。",
+          "em_ev_main_fuse_a": "配合下方的电网电流传感器，会限制充电桩，使任何一相都不超过保险的 90%。没有这些传感器时，最大电流保持在其以下。",
+          "em_ev_phase_current_entities": "电表的电流传感器，按 L1、L2、L3 顺序。单相充电桩视为接在 L1 上。"
         }
       },
       "em_tariff_source": {
@@ -302,7 +329,9 @@
       "price_entity_missing": "该传感器不存在。请先安装并设置电价集成，然后选择其传感器。",
       "api_key_required": "请输入令牌。",
       "invalid_url": "请输入以 http:// 或 https:// 开头的 URL。",
-      "model_required": "请输入模型名称。"
+      "model_required": "请输入模型名称。",
+      "ev_switch_required": "请选择开关充电桩的开关。",
+      "ev_max_below_min": "最大电流不能低于最小电流。"
     }
   },
   "entity": {
@@ -959,6 +988,9 @@
           "normal": "正常",
           "preheat": "预热"
         }
+      },
+      "em_ev_charger": {
+        "name": "电动车充电桩"
       }
     },
     "number": {
@@ -1090,6 +1122,9 @@
       },
       "em_ai_target_temperature": {
         "name": "目标室内温度"
+      },
+      "em_ev_battery_first_soc": {
+        "name": "电动车：SOC 以下电池优先"
       }
     },
     "switch": {
@@ -1128,6 +1163,12 @@
       },
       "em_ai_steer_heating": {
         "name": "AI 控制供暖"
+      },
+      "em_ev_steering": {
+        "name": "电动车控制"
+      },
+      "em_ev_fast_charge": {
+        "name": "电动车快充"
       }
     },
     "button": {
@@ -1200,6 +1241,12 @@
         "charge": "充电",
         "discharge": "放电",
         "self_consume": "自用"
+      }
+    },
+    "em_ev_phases": {
+      "options": {
+        "1": "单相",
+        "3": "三相"
       }
     }
   },

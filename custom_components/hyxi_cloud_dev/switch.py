@@ -23,6 +23,7 @@ from .const import (
     DOMAIN,
     detect_phase_type,
     device_unique_id,
+    ev_charger_configured,
     get_raw_device_code,
     is_battery_control_enabled,
     is_control_capable_device_type,
@@ -179,6 +180,14 @@ def _build_em_switches(entry: ConfigEntry, coordinator) -> list[SwitchEntity]:
                     coordinator, em_sn, EMToggleDef("ai_steer_heating"), True
                 )
             )
+
+    if ev_charger_configured(entry.options):
+        entities.append(
+            EMToggleSwitch(coordinator, em_sn, EMToggleDef("ev_steering"), True)
+        )
+        entities.append(
+            EMToggleSwitch(coordinator, em_sn, EMToggleDef("ev_fast_charge"), True)
+        )
 
     # Export limiting — single-phase only (uses peak shaving controlId 1021)
     em_dev_data = coordinator.data.get(em_sn, {})
@@ -516,6 +525,8 @@ class EMToggleSwitch(SwitchEntity, RestoreEntity):
         "export_limiting": "mdi:transmission-tower-off",
         "ai_follow_plan": "mdi:robot-happy-outline",
         "ai_steer_heating": "mdi:thermostat-auto",
+        "ev_steering": "mdi:ev-station",
+        "ev_fast_charge": "mdi:car-electric",
     }
 
     def __init__(

@@ -162,6 +162,7 @@
           "em_loop_interval": "Päätössilmukan aikaväli (sekuntia)",
           "em_dry_run": "Testitila (ei API-kutsuja)",
           "em_tariff_supplier": "Sähkönmyyjä (dynaamiset hinnat)",
+          "em_ev_enabled": "Sähköauton laturi (valinnainen)",
           "em_ai_enabled": "Tekoälyenergiasuunnittelija (valinnainen)",
           "go_back": "Palaa edelliselle sivulle"
         },
@@ -169,7 +170,33 @@
           "em_extra_pv_entities": "Niiden aurinkoinvertterien tehoanturit, joita tämä laite ei mittaa, kuten SolarEdge. Niiden tuotto lisätään tämän laitteen omaan aurinkotuotantoon, kun Energianhallinta päättää, ladataanko akkua aurinkosähköllä. Käytä antureita, jotka päivittyvät muutaman sekunnin välein.",
           "em_big_load_entities": "Suurten kuormien, kuten sähköauton laturin tai lämpöpumpun, tehoanturit. Energianhallinta ei pura akkua niihin: kun jokin niistä on käynnissä eikä aurinko kata sitä, akku kattaa vain muun talon kulutuksen, ja suuren kuorman akkutuki jättää ne huomiotta. Käytä antureita, jotka päivittyvät muutaman sekunnin välein. Ehdotettu Energia-kojelaudalta: laitteet, jotka käyttivät viimeisten 30 päivän aikana tunnin sisällä 1 kWh tai enemmän. Lyhyet piikit, kuten vedenkeitin, ja pienet tasaiset kuormat, kuten jääkaappi, jätetään pois.",
           "em_tariff_supplier": "Valitse sähkönmyyjäsi, jotta Energy Manager voi lukea dynaamiset sähkönhintasi. Pidä \"No dynamic prices\" kiinteähintaisessa sopimuksessa.",
+          "em_ev_enabled": "Anna Energy Managerin kytkeä sähköauton laturi ja säätää latausvirtaa aurinkoylijäämän mukaan. Asetukset tulevat seuraavalla sivulla.",
           "em_ai_enabled": "Tekoälymalli suunnittelee akun, lämpöpumpun ja suuret kuormat hintojen, aurinkoennusteen ja lämpötilojen perusteella. Tiedot lähetetään seuraavaksi valitsemallesi mallille."
+        }
+      },
+      "em_ev_charger": {
+        "title": "Sähköauton laturi",
+        "description": "Valitse laturisi integraation tarjoamat entiteetit; mikä tahansa merkki käy. Energy Manager ohjaa laturia vain, kun Sähköauton ohjaus -kytkin on päällä.",
+        "data": {
+          "em_ev_switch_entity": "Laturin päälle/pois-kytkin",
+          "em_ev_current_entity": "Latausvirran raja (valinnainen)",
+          "em_ev_power_entity": "Laturin tehoanturi (valinnainen)",
+          "em_ev_min_current_a": "Pienin virta vaihetta kohden",
+          "em_ev_max_current_a": "Suurin virta vaihetta kohden",
+          "em_ev_phases": "Vaiheet",
+          "em_ev_voltage": "Jännite vaihetta kohden",
+          "em_ev_main_fuse_a": "Pääsulake vaihetta kohden (valinnainen)",
+          "em_ev_phase_current_entities": "Verkkovirta vaihetta kohden (valinnainen)",
+          "go_back": "Palaa edelliselle sivulle"
+        },
+        "data_description": {
+          "em_ev_switch_entity": "Switch tai input_boolean, joka käynnistää ja pysäyttää latauksen.",
+          "em_ev_current_entity": "Number tai input_number, joka asettaa, montako ampeeria laturi saa ottaa. Ilman sitä laturi toimii vain pienimmällä virralla.",
+          "em_ev_power_entity": "Lasketaan suureksi kuormaksi, jotta akku ei purkaudu autoon. Ilman sitä Energy Manager laskee laturille antamansa tehon.",
+          "em_ev_min_current_a": "Useimmat autot tarvitsevat vähintään 6 A.",
+          "em_ev_phases": "Jos et ole varma, valitse kolme vaihetta: laturi odottaa silloin enemmän ylijäämää, ei koskaan vähemmän.",
+          "em_ev_main_fuse_a": "Alla olevien verkkovirta-anturien kanssa laturia rajoitetaan, ettei mikään vaihe ylitä 90 % sulakkeesta. Ilman niitä suurin virta pysyy sen alla.",
+          "em_ev_phase_current_entities": "Sähkömittarisi virta-anturit järjestyksessä L1, L2, L3. Yksivaiheisen laturin oletetaan olevan L1:ssä."
         }
       },
       "em_tariff_source": {
@@ -302,7 +329,9 @@
       "price_entity_missing": "Tätä anturia ei ole. Asenna ja määritä hintaintegraatio ensin ja valitse sitten sen anturi.",
       "api_key_required": "Anna tunniste.",
       "invalid_url": "Anna URL, joka alkaa http:// tai https://.",
-      "model_required": "Anna mallin nimi."
+      "model_required": "Anna mallin nimi.",
+      "ev_switch_required": "Valitse kytkin, joka kytkee laturin päälle ja pois.",
+      "ev_max_below_min": "Suurin virta ei voi olla pienintä pienempi."
     }
   },
   "entity": {
@@ -959,6 +988,9 @@
           "normal": "Normaali",
           "preheat": "Esilämmitys"
         }
+      },
+      "em_ev_charger": {
+        "name": "Sähköauton laturi"
       }
     },
     "number": {
@@ -1090,6 +1122,9 @@
       },
       "em_ai_target_temperature": {
         "name": "Tavoitesisälämpötila"
+      },
+      "em_ev_battery_first_soc": {
+        "name": "Sähköauto: akku ensin alle SOC"
       }
     },
     "switch": {
@@ -1128,6 +1163,12 @@
       },
       "em_ai_steer_heating": {
         "name": "Tekoäly ohjaa lämmitystä"
+      },
+      "em_ev_steering": {
+        "name": "Sähköauton ohjaus"
+      },
+      "em_ev_fast_charge": {
+        "name": "Sähköauton pikalataus"
       }
     },
     "button": {
@@ -1200,6 +1241,12 @@
         "charge": "Lataus",
         "discharge": "Purku",
         "self_consume": "Omakäyttö"
+      }
+    },
+    "em_ev_phases": {
+      "options": {
+        "1": "Yksivaiheinen",
+        "3": "Kolmivaiheinen"
       }
     }
   },

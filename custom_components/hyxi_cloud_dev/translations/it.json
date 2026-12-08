@@ -162,6 +162,7 @@
           "em_loop_interval": "Intervallo Ciclo Decisionale (secondi)",
           "em_dry_run": "Modalità Simulazione (nessuna chiamata API)",
           "em_tariff_supplier": "Fornitore di energia (prezzi dinamici)",
+          "em_ev_enabled": "Wallbox (facoltativo)",
           "em_ai_enabled": "Pianificatore energetico IA (facoltativo)",
           "go_back": "Torna alla pagina precedente"
         },
@@ -169,7 +170,33 @@
           "em_extra_pv_entities": "Sensori di potenza di inverter solari che questo dispositivo non misura, come un SolarEdge. La loro produzione viene sommata al FV proprio di questo dispositivo quando il Gestore Energia decide se caricare la batteria dal solare. Usa sensori che si aggiornano ogni pochi secondi.",
           "em_big_load_entities": "Sensori di potenza di grandi carichi come una wallbox o una pompa di calore. Il Gestore Energia non scarica la batteria su di essi: mentre uno è in funzione e il solare non lo copre, la batteria copre solo il resto della casa, e l'assistenza batteria per carico elevato li esclude. Usa sensori che si aggiornano ogni pochi secondi. Suggeriti dalla dashboard Energia: dispositivi che hanno consumato 1 kWh o più in un'ora negli ultimi 30 giorni. Picchi brevi come un bollitore e piccoli carichi costanti come un frigorifero sono esclusi.",
           "em_tariff_supplier": "Scegli il tuo fornitore perché l'Energy Manager possa leggere i tuoi prezzi dinamici dell'elettricità. Lascia \"No dynamic prices\" per un contratto a prezzo fisso.",
+          "em_ev_enabled": "Lascia che l'Energy Manager accenda una wallbox e ne regoli la corrente in base al surplus solare. Le impostazioni seguono nella pagina successiva.",
           "em_ai_enabled": "Un modello di IA pianifica batteria, pompa di calore e grandi carichi in base a prezzi, previsione solare e temperature. I dati vanno al modello che scegli dopo."
+        }
+      },
+      "em_ev_charger": {
+        "title": "Wallbox",
+        "description": "Scegli le entità fornite dall'integrazione della tua wallbox; va bene qualsiasi marca. L'Energy Manager pilota la wallbox solo quando l'interruttore Controllo VE è acceso.",
+        "data": {
+          "em_ev_switch_entity": "Interruttore on/off della wallbox",
+          "em_ev_current_entity": "Limite di corrente di carica (facoltativo)",
+          "em_ev_power_entity": "Sensore di potenza della wallbox (facoltativo)",
+          "em_ev_min_current_a": "Corrente minima per fase",
+          "em_ev_max_current_a": "Corrente massima per fase",
+          "em_ev_phases": "Fasi",
+          "em_ev_voltage": "Tensione per fase",
+          "em_ev_main_fuse_a": "Fusibile principale per fase (facoltativo)",
+          "em_ev_phase_current_entities": "Corrente di rete per fase (facoltativo)",
+          "go_back": "Torna alla pagina precedente"
+        },
+        "data_description": {
+          "em_ev_switch_entity": "Uno switch o input_boolean che avvia e ferma la carica.",
+          "em_ev_current_entity": "Un number o input_number che imposta quanti ampere può assorbire la wallbox. Senza, la wallbox carica solo alla corrente minima.",
+          "em_ev_power_entity": "Conta come carico grande, così la batteria non si scarica nell'auto. Senza, l'Energy Manager conta la potenza data alla wallbox.",
+          "em_ev_min_current_a": "La maggior parte delle auto richiede almeno 6 A.",
+          "em_ev_phases": "Nel dubbio scegli tre fasi: la wallbox aspetta più surplus, mai meno.",
+          "em_ev_main_fuse_a": "Con i sensori di corrente di rete qui sotto, la wallbox viene limitata così che nessuna fase superi il 90% del fusibile. Senza, la corrente massima resta sotto.",
+          "em_ev_phase_current_entities": "I sensori di corrente del tuo contatore, nell'ordine L1, L2, L3. Una wallbox monofase si suppone su L1."
         }
       },
       "em_tariff_source": {
@@ -302,7 +329,9 @@
       "price_entity_missing": "Quel sensore non esiste. Installa e configura prima l'integrazione dei prezzi, poi scegli il suo sensore.",
       "api_key_required": "Inserisci il token.",
       "invalid_url": "Inserisci un URL che inizi con http:// o https://.",
-      "model_required": "Inserisci il nome del modello."
+      "model_required": "Inserisci il nome del modello.",
+      "ev_switch_required": "Scegli l'interruttore che accende e spegne la wallbox.",
+      "ev_max_below_min": "La corrente massima non può essere inferiore alla minima."
     }
   },
   "entity": {
@@ -959,6 +988,9 @@
           "normal": "Normale",
           "preheat": "Preriscaldamento"
         }
+      },
+      "em_ev_charger": {
+        "name": "Wallbox"
       }
     },
     "number": {
@@ -1090,6 +1122,9 @@
       },
       "em_ai_target_temperature": {
         "name": "Temperatura interna desiderata"
+      },
+      "em_ev_battery_first_soc": {
+        "name": "VE: prima la batteria sotto SOC"
       }
     },
     "switch": {
@@ -1128,6 +1163,12 @@
       },
       "em_ai_steer_heating": {
         "name": "L'IA gestisce il riscaldamento"
+      },
+      "em_ev_steering": {
+        "name": "Controllo VE"
+      },
+      "em_ev_fast_charge": {
+        "name": "Ricarica rapida VE"
       }
     },
     "button": {
@@ -1200,6 +1241,12 @@
         "charge": "Carica",
         "discharge": "Scarica",
         "self_consume": "Autoconsumo"
+      }
+    },
+    "em_ev_phases": {
+      "options": {
+        "1": "Monofase",
+        "3": "Trifase"
       }
     }
   },

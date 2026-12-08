@@ -44,6 +44,7 @@ from .const import (
     detect_phase_type,
     device_unique_id,
     entry_stable_key,
+    ev_charger_configured,
     get_raw_device_code,
     get_software_version,
     is_battery_control_enabled,
@@ -62,6 +63,7 @@ from .entity import (
     via_device_id,
     via_device_link,
 )
+from .ev_charger import EV_TRACE_KEYS
 from .tariff_entities import tariff_sensors
 
 if TYPE_CHECKING:
@@ -1618,6 +1620,17 @@ def _em_sensors(entry, coordinator) -> list[SensorEntity]:
         ),
         *tariff_sensors(coordinator, em_sn, em_device_info),
         *ai_sensors(coordinator, em_sn, em_device_info),
+        *(
+            [
+                EMEVChargerSensor(
+                    coordinator,
+                    em_sn,
+                    EMSensorDef("ev_charger", em_device_info, icon="mdi:ev-station"),
+                )
+            ]
+            if ev_charger_configured(entry.options)
+            else []
+        ),
     ]
 
 
@@ -2739,3 +2752,27 @@ class EMDecisionSensor(EMSensor):
         if not engine:
             return None
         return em_debug.decision_trace(engine)
+
+
+class EMEVChargerSensor(EMSensor):
+    """What the Energy Manager does with the EV charger, with why and the
+    figures behind it as attributes."""
+
+    # The figures change every decision; the recorder keeps only the state.
+    _unrecorded_attributes = frozenset(EV_TRACE_KEYS)
+
+    def _ev(self):
+        engine = self._coordinator.engine
+        return engine.ev if engine else None
+
+    @property
+    def native_value(self) -> str | None:
+        """The charger's state."""
+        ev = self._ev()
+        return str(ev.status) if ev else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """The last step's reason and figures."""
+        ev = self._ev()
+        return ev.trace() if ev else None

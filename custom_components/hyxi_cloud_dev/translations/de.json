@@ -162,6 +162,7 @@
           "em_loop_interval": "Entscheidungsintervall (Sekunden)",
           "em_dry_run": "Testmodus (keine API-Aufrufe)",
           "em_tariff_supplier": "Energieversorger (dynamische Preise)",
+          "em_ev_enabled": "Wallbox (optional)",
           "em_ai_enabled": "KI-Energieplaner (optional)",
           "go_back": "Zurück zur vorherigen Seite"
         },
@@ -169,7 +170,33 @@
           "em_extra_pv_entities": "Leistungssensoren von Solarwechselrichtern, die dieses Gerät nicht misst, z. B. eines SolarEdge. Ihre Leistung wird zur eigenen PV dieses Geräts addiert, wenn der Energie-Manager entscheidet, ob die Batterie mit Solarstrom geladen wird. Verwenden Sie Sensoren, die sich alle paar Sekunden aktualisieren.",
           "em_big_load_entities": "Leistungssensoren großer Verbraucher wie einer Wallbox oder einer Wärmepumpe. Der Energie-Manager entlädt die Batterie nicht in diese Verbraucher: Solange einer läuft und Solarstrom ihn nicht deckt, deckt die Batterie nur den Rest des Hauses, und die Batterieunterstützung bei hoher Last lässt sie außen vor. Verwenden Sie Sensoren, die sich alle paar Sekunden aktualisieren. Vorschläge aus dem Energie-Dashboard: Geräte, die in den letzten 30 Tagen innerhalb einer Stunde 1 kWh oder mehr verbraucht haben. Kurze Spitzen wie ein Wasserkocher und kleine Dauerlasten wie ein Kühlschrank bleiben außen vor.",
           "em_tariff_supplier": "Wähle deinen Versorger, damit der Energy Manager deine dynamischen Strompreise lesen kann. Behalte \"No dynamic prices\" bei einem Festpreisvertrag.",
+          "em_ev_enabled": "Lass den Energy Manager eine Wallbox schalten und ihren Ladestrom nach dem Solarüberschuss einstellen. Die Einstellungen folgen auf der nächsten Seite.",
           "em_ai_enabled": "Ein KI-Modell plant Batterie, Wärmepumpe und große Verbraucher anhand von Preisen, Solarprognose und Temperaturen. Die Daten gehen an das Modell, das Sie als Nächstes wählen."
+        }
+      },
+      "em_ev_charger": {
+        "title": "Wallbox",
+        "description": "Wähle die Entitäten, die die Integration deiner Wallbox bereitstellt; jede Marke funktioniert. Der Energy Manager steuert die Wallbox nur, solange der Schalter EV-Steuerung an ist.",
+        "data": {
+          "em_ev_switch_entity": "Ein/Aus-Schalter der Wallbox",
+          "em_ev_current_entity": "Ladestromgrenze (optional)",
+          "em_ev_power_entity": "Leistungssensor der Wallbox (optional)",
+          "em_ev_min_current_a": "Minimaler Strom pro Phase",
+          "em_ev_max_current_a": "Maximaler Strom pro Phase",
+          "em_ev_phases": "Phasen",
+          "em_ev_voltage": "Spannung pro Phase",
+          "em_ev_main_fuse_a": "Hauptsicherung pro Phase (optional)",
+          "em_ev_phase_current_entities": "Netzstrom pro Phase (optional)",
+          "go_back": "Zurück zur vorherigen Seite"
+        },
+        "data_description": {
+          "em_ev_switch_entity": "Ein switch oder input_boolean, der das Laden startet und stoppt.",
+          "em_ev_current_entity": "Ein number oder input_number, das festlegt, wie viele Ampere die Wallbox ziehen darf. Ohne lädt sie nur mit dem minimalen Strom.",
+          "em_ev_power_entity": "Zählt als großer Verbraucher, damit die Batterie nicht ins Auto entlädt. Ohne zählt der Energy Manager die Leistung, die er der Wallbox gegeben hat.",
+          "em_ev_min_current_a": "Die meisten Autos brauchen mindestens 6 A.",
+          "em_ev_phases": "Im Zweifel drei Phasen wählen: Die Wallbox wartet dann auf mehr Überschuss, nie auf weniger.",
+          "em_ev_main_fuse_a": "Mit den Netzstromsensoren unten wird die Wallbox gedrosselt, damit keine Phase über 90 % der Sicherung kommt. Ohne sie bleibt der maximale Strom darunter.",
+          "em_ev_phase_current_entities": "Die Stromsensoren deines Netzzählers in der Reihenfolge L1, L2, L3. Eine einphasige Wallbox wird auf L1 angenommen."
         }
       },
       "em_tariff_source": {
@@ -302,7 +329,9 @@
       "price_entity_missing": "Diesen Sensor gibt es nicht. Installiere und richte zuerst die Preisintegration ein und wähle dann ihren Sensor.",
       "api_key_required": "Gib das Token ein.",
       "invalid_url": "Geben Sie eine URL ein, die mit http:// oder https:// beginnt.",
-      "model_required": "Gib den Namen des Modells ein."
+      "model_required": "Gib den Namen des Modells ein.",
+      "ev_switch_required": "Wähle den Schalter, der die Wallbox ein- und ausschaltet.",
+      "ev_max_below_min": "Der maximale Strom darf nicht unter dem minimalen liegen."
     }
   },
   "entity": {
@@ -959,6 +988,9 @@
           "normal": "Normal",
           "preheat": "Vorheizen"
         }
+      },
+      "em_ev_charger": {
+        "name": "Wallbox"
       }
     },
     "number": {
@@ -1090,6 +1122,9 @@
       },
       "em_ai_target_temperature": {
         "name": "Ziel-Innentemperatur"
+      },
+      "em_ev_battery_first_soc": {
+        "name": "EV: Batterie zuerst unter SOC"
       }
     },
     "switch": {
@@ -1128,6 +1163,12 @@
       },
       "em_ai_steer_heating": {
         "name": "KI steuert Heizung"
+      },
+      "em_ev_steering": {
+        "name": "EV-Steuerung"
+      },
+      "em_ev_fast_charge": {
+        "name": "EV-Schnellladen"
       }
     },
     "button": {
@@ -1200,6 +1241,12 @@
         "charge": "Laden",
         "discharge": "Entladen",
         "self_consume": "Eigenverbrauch"
+      }
+    },
+    "em_ev_phases": {
+      "options": {
+        "1": "Einphasig",
+        "3": "Dreiphasig"
       }
     }
   },

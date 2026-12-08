@@ -640,6 +640,7 @@ def _async_setup_energy_manager(
         return
 
     from .engine import EMEntityConfig, EnergyManagerEngine
+    from .ev_charger import EVChargerConfig
 
     em_config = EMEntityConfig(
         sn=em_sn,
@@ -647,6 +648,7 @@ def _async_setup_energy_manager(
         extra_pv_entities=tuple(entry.options.get(CONF_EM_EXTRA_PV_ENTITIES, ())),
         big_load_entities=tuple(large_load_entities(entry.options)),
         forecast_entity=entry.options.get(CONF_EM_FORECAST_ENTITY),
+        ev_charger=EVChargerConfig.from_options(entry.options),
     )
     engine = EnergyManagerEngine(hass, coordinator, em_config)
     coordinator.engine = engine

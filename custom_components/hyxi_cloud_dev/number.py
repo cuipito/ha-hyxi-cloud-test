@@ -26,6 +26,7 @@ from .const import (
     EM_DEFAULTS,
     detect_phase_type,
     device_unique_id,
+    ev_charger_configured,
     get_raw_device_code,
     is_battery_control_enabled,
     is_control_capable_device_type,
@@ -319,6 +320,11 @@ EM_AI_TARGET_TEMPERATURE = EMNumberDef(
     "ai_target_temperature", "°C", 5, 30, 0.5, "mdi:home-thermometer-outline"
 )
 
+# Created only with a steered EV charger.
+EM_EV_BATTERY_FIRST_SOC = EMNumberDef(
+    "ev_battery_first_soc", "%", 0, 100, 5, "mdi:battery-arrow-up"
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -439,6 +445,8 @@ def _build_em_numbers(
             entities.append(
                 EMParameterNumber(coordinator, em_sn, EM_AI_TARGET_TEMPERATURE)
             )
+    if ev_charger_configured(entry.options):
+        entities.append(EMParameterNumber(coordinator, em_sn, EM_EV_BATTERY_FIRST_SOC))
     return entities
 
 

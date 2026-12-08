@@ -162,6 +162,7 @@
           "em_loop_interval": "判定ループ間隔 (秒)",
           "em_dry_run": "ドライラン モード (API呼び出しなし)",
           "em_tariff_supplier": "電力会社（変動料金）",
+          "em_ev_enabled": "EV充電器（任意）",
           "em_ai_enabled": "AI エネルギープランナー（任意）",
           "go_back": "前のページに戻る"
         },
@@ -169,7 +170,33 @@
           "em_extra_pv_entities": "このデバイスが計測していないソーラーインバーター（SolarEdge など）の電力センサー。エネルギーマネージャーが太陽光でバッテリーを充電するかどうかを判断する際、その出力がこのデバイス自身の PV に加算されます。数秒ごとに更新されるセンサーを使用してください。",
           "em_big_load_entities": "EV充電器やヒートポンプなど大型負荷の電力センサー。エネルギーマネージャーはこれらにバッテリーを放電しません。いずれかが稼働中で太陽光で賄えない間、バッテリーは家のその他の負荷だけを賄い、高負荷バッテリーアシストもこれらを除外します。数秒ごとに更新されるセンサーを使用してください。エネルギーダッシュボードから提案：過去30日間に1時間以内で1 kWh以上を使用したデバイス。電気ケトルのような短いピークや冷蔵庫のような小さな常時負荷は除外されます。",
           "em_tariff_supplier": "Energy Manager が変動電気料金を読み取れるように電力会社を選択してください。固定料金の契約では \"No dynamic prices\" のままにします。",
+          "em_ev_enabled": "Energy ManagerがEV充電器をオン/オフし、太陽光の余剰に合わせて充電電流を設定します。設定は次のページにあります。",
           "em_ai_enabled": "AI モデルが料金、太陽光予測、気温をもとにバッテリー、ヒートポンプ、大型負荷を計画します。データは次に選ぶモデルに送られます。"
+        }
+      },
+      "em_ev_charger": {
+        "title": "EV充電器",
+        "description": "充電器の統合が提供するエンティティを選んでください。どのメーカーでも使えます。Energy Managerは「EV制御」スイッチがオンの間だけ充電器を制御します。",
+        "data": {
+          "em_ev_switch_entity": "充電器のオン/オフスイッチ",
+          "em_ev_current_entity": "充電電流の上限（任意）",
+          "em_ev_power_entity": "充電器の電力センサー（任意）",
+          "em_ev_min_current_a": "1相あたりの最小電流",
+          "em_ev_max_current_a": "1相あたりの最大電流",
+          "em_ev_phases": "相数",
+          "em_ev_voltage": "1相あたりの電圧",
+          "em_ev_main_fuse_a": "1相あたりの主ブレーカー（任意）",
+          "em_ev_phase_current_entities": "相ごとの系統電流（任意）",
+          "go_back": "前のページに戻る"
+        },
+        "data_description": {
+          "em_ev_switch_entity": "充電を開始・停止するswitchまたはinput_boolean。",
+          "em_ev_current_entity": "充電器が使える電流（A）を設定するnumberまたはinput_number。なければ最小電流でのみ充電します。",
+          "em_ev_power_entity": "大きな負荷として数えられ、バッテリーが車へ放電しません。なければEnergy Managerは充電器に与えた電力を数えます。",
+          "em_ev_min_current_a": "ほとんどの車は6 A以上が必要です。",
+          "em_ev_phases": "迷ったら3相を選んでください。充電器はより多くの余剰を待ち、少なすぎることはありません。",
+          "em_ev_main_fuse_a": "下の系統電流センサーがあれば、どの相もブレーカーの90%を超えないよう充電器を抑えます。なければ最大電流をその下に保ちます。",
+          "em_ev_phase_current_entities": "電力メーターの電流センサーをL1、L2、L3の順に。単相の充電器はL1にあるものとします。"
         }
       },
       "em_tariff_source": {
@@ -302,7 +329,9 @@
       "price_entity_missing": "そのセンサーは存在しません。まず料金統合をインストールして設定し、そのセンサーを選択してください。",
       "api_key_required": "トークンを入力してください。",
       "invalid_url": "http:// または https:// で始まる URL を入力してください。",
-      "model_required": "モデル名を入力してください。"
+      "model_required": "モデル名を入力してください。",
+      "ev_switch_required": "充電器をオン/オフするスイッチを選んでください。",
+      "ev_max_below_min": "最大電流は最小電流より小さくできません。"
     }
   },
   "entity": {
@@ -959,6 +988,9 @@
           "normal": "通常",
           "preheat": "予熱"
         }
+      },
+      "em_ev_charger": {
+        "name": "EV充電器"
       }
     },
     "number": {
@@ -1090,6 +1122,9 @@
       },
       "em_ai_target_temperature": {
         "name": "目標室温"
+      },
+      "em_ev_battery_first_soc": {
+        "name": "EV：SOC未満はバッテリー優先"
       }
     },
     "switch": {
@@ -1128,6 +1163,12 @@
       },
       "em_ai_steer_heating": {
         "name": "AI が暖房を制御"
+      },
+      "em_ev_steering": {
+        "name": "EV制御"
+      },
+      "em_ev_fast_charge": {
+        "name": "EV急速充電"
       }
     },
     "button": {
@@ -1200,6 +1241,12 @@
         "charge": "充電",
         "discharge": "放電",
         "self_consume": "自家消費"
+      }
+    },
+    "em_ev_phases": {
+      "options": {
+        "1": "単相",
+        "3": "3相"
       }
     }
   },

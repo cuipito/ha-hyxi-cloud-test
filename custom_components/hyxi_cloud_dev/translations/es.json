@@ -162,6 +162,7 @@
           "em_loop_interval": "Intervalo del Bucle de Decisión (segundos)",
           "em_dry_run": "Modo de Prueba (sin llamadas API)",
           "em_tariff_supplier": "Proveedor de energía (precios dinámicos)",
+          "em_ev_enabled": "Cargador de VE (opcional)",
           "em_ai_enabled": "Planificador de energía con IA (opcional)",
           "go_back": "Volver a la página anterior"
         },
@@ -169,7 +170,33 @@
           "em_extra_pv_entities": "Sensores de potencia de inversores solares que este dispositivo no mide, como un SolarEdge. Su producción se suma a la FV propia de este dispositivo cuando el Gestor de Energía decide si cargar la batería con energía solar. Use sensores que se actualicen cada pocos segundos.",
           "em_big_load_entities": "Sensores de potencia de grandes cargas como un cargador de vehículo eléctrico o una bomba de calor. El Gestor de Energía no descarga la batería en ellas: mientras una funciona y la energía solar no la cubre, la batería solo cubre el resto de la casa, y la asistencia de batería por carga alta las excluye. Use sensores que se actualicen cada pocos segundos. Sugeridos desde el panel de Energía: dispositivos que consumieron 1 kWh o más en una hora en los últimos 30 días. Se excluyen picos cortos como un hervidor y cargas pequeñas constantes como una nevera.",
           "em_tariff_supplier": "Elige tu proveedor para que el Energy Manager pueda leer tus precios dinámicos de electricidad. Deja \"No dynamic prices\" si tienes un contrato de precio fijo.",
+          "em_ev_enabled": "Deja que el Energy Manager encienda un cargador de VE y ajuste su corriente según el excedente solar. Sus ajustes vienen en la página siguiente.",
           "em_ai_enabled": "Un modelo de IA planifica la batería, la bomba de calor y las cargas grandes según precios, previsión solar y temperaturas. Los datos van al modelo que elija a continuación."
+        }
+      },
+      "em_ev_charger": {
+        "title": "Cargador de VE",
+        "description": "Elige las entidades que ofrece la integración de tu cargador; sirve cualquier marca. El Energy Manager solo controla el cargador mientras el interruptor Control de VE está encendido.",
+        "data": {
+          "em_ev_switch_entity": "Interruptor de encendido del cargador",
+          "em_ev_current_entity": "Límite de corriente de carga (opcional)",
+          "em_ev_power_entity": "Sensor de potencia del cargador (opcional)",
+          "em_ev_min_current_a": "Corriente mínima por fase",
+          "em_ev_max_current_a": "Corriente máxima por fase",
+          "em_ev_phases": "Fases",
+          "em_ev_voltage": "Tensión por fase",
+          "em_ev_main_fuse_a": "Fusible principal por fase (opcional)",
+          "em_ev_phase_current_entities": "Corriente de red por fase (opcional)",
+          "go_back": "Volver a la página anterior"
+        },
+        "data_description": {
+          "em_ev_switch_entity": "Un switch o input_boolean que inicia y detiene la carga.",
+          "em_ev_current_entity": "Un number o input_number que fija cuántos amperios puede tomar el cargador. Sin él, el cargador funciona solo a su corriente mínima.",
+          "em_ev_power_entity": "Cuenta como carga grande, para que la batería no se descargue en el coche. Sin él, el Energy Manager cuenta la potencia que dio al cargador.",
+          "em_ev_min_current_a": "La mayoría de los coches necesitan al menos 6 A.",
+          "em_ev_phases": "Si dudas, elige tres fases: el cargador espera entonces más excedente, nunca menos.",
+          "em_ev_main_fuse_a": "Con los sensores de corriente de red de abajo, el cargador se limita para que ninguna fase supere el 90 % del fusible. Sin ellos, la corriente máxima queda por debajo.",
+          "em_ev_phase_current_entities": "Los sensores de corriente de tu contador, en el orden L1, L2, L3. Un cargador monofásico se supone en L1."
         }
       },
       "em_tariff_source": {
@@ -302,7 +329,9 @@
       "price_entity_missing": "Ese sensor no existe. Instala y configura primero la integración de precios y luego elige su sensor.",
       "api_key_required": "Introduce el token.",
       "invalid_url": "Introduzca una URL que empiece por http:// o https://.",
-      "model_required": "Introduce el nombre del modelo."
+      "model_required": "Introduce el nombre del modelo.",
+      "ev_switch_required": "Elige el interruptor que enciende y apaga el cargador.",
+      "ev_max_below_min": "La corriente máxima no puede ser menor que la mínima."
     }
   },
   "entity": {
@@ -959,6 +988,9 @@
           "normal": "Normal",
           "preheat": "Precalentar"
         }
+      },
+      "em_ev_charger": {
+        "name": "Cargador de VE"
       }
     },
     "number": {
@@ -1090,6 +1122,9 @@
       },
       "em_ai_target_temperature": {
         "name": "Temperatura interior objetivo"
+      },
+      "em_ev_battery_first_soc": {
+        "name": "VE: batería primero bajo SOC"
       }
     },
     "switch": {
@@ -1128,6 +1163,12 @@
       },
       "em_ai_steer_heating": {
         "name": "La IA controla la calefacción"
+      },
+      "em_ev_steering": {
+        "name": "Control de VE"
+      },
+      "em_ev_fast_charge": {
+        "name": "Carga rápida de VE"
       }
     },
     "button": {
@@ -1200,6 +1241,12 @@
         "charge": "Carga",
         "discharge": "Descarga",
         "self_consume": "Autoconsumo"
+      }
+    },
+    "em_ev_phases": {
+      "options": {
+        "1": "Monofásico",
+        "3": "Trifásico"
       }
     }
   },

@@ -162,6 +162,7 @@
           "em_loop_interval": "Besluitlus-interval (sekondes)",
           "em_dry_run": "Toetsmodus (geen API-oproepe)",
           "em_tariff_supplier": "Energieverskaffer (dinamiese pryse)",
+          "em_ev_enabled": "EV-laaier (opsioneel)",
           "em_ai_enabled": "KI-energiebeplanner (opsioneel)",
           "go_back": "Gaan terug na die vorige bladsy"
         },
@@ -169,7 +170,33 @@
           "em_extra_pv_entities": "Drywingsensors van sonomsetters wat hierdie toestel nie meet nie, soos 'n SolarEdge. Hul uitset word by hierdie toestel se eie PV getel wanneer die Energiebestuurder besluit of die battery uit son gelaai moet word. Gebruik sensors wat elke paar sekondes opdateer.",
           "em_big_load_entities": "Kragsensors van groot verbruikers soos 'n EV-laaier of 'n hittepomp. Die Energiebestuurder ontlaai nie die battery in hulle in nie: terwyl een loop en son dit nie dek nie, dek die battery net die res van die huis, en battery-ondersteuning by hoë las laat hulle uit. Gebruik sensors wat elke paar sekondes opdateer. Voorgestel uit die Energie-paneelbord: toestelle wat in die afgelope 30 dae binne een uur 1 kWh of meer gebruik het. Kort pieke soos 'n ketel en klein bestendige verbruikers soos 'n yskas word uitgelaat.",
           "em_tariff_supplier": "Kies jou verskaffer sodat die Energy Manager jou dinamiese elektrisiteitspryse kan lees. Hou \"No dynamic prices\" vir 'n vaste kontrak.",
+          "em_ev_enabled": "Laat die Energy Manager 'n EV-laaier aan- en afskakel en sy laaistroom volgens sonsurplus stel. Die instellings volg op die volgende bladsy.",
           "em_ai_enabled": "Laat 'n KI-model die battery, hittepomp en groot verbruikers beplan volgens pryse, sonvoorspelling en temperature. Die data gaan na die model wat jy hierna kies."
+        }
+      },
+      "em_ev_charger": {
+        "title": "EV-laaier",
+        "description": "Kies die entiteite wat jou laaier se integrasie verskaf; enige handelsmerk werk. Die Energy Manager stuur die laaier net terwyl die EV-sturing-skakelaar aan is.",
+        "data": {
+          "em_ev_switch_entity": "Laaier se aan/af-skakelaar",
+          "em_ev_current_entity": "Laaistroomlimiet (opsioneel)",
+          "em_ev_power_entity": "Laaier se drywingsensor (opsioneel)",
+          "em_ev_min_current_a": "Minimum stroom per fase",
+          "em_ev_max_current_a": "Maksimum stroom per fase",
+          "em_ev_phases": "Fases",
+          "em_ev_voltage": "Spanning per fase",
+          "em_ev_main_fuse_a": "Hoofsekering per fase (opsioneel)",
+          "em_ev_phase_current_entities": "Netstroom per fase (opsioneel)",
+          "go_back": "Gaan terug na die vorige bladsy"
+        },
+        "data_description": {
+          "em_ev_switch_entity": "'n switch of input_boolean wat laai begin en stop.",
+          "em_ev_current_entity": "'n number of input_number wat stel hoeveel ampère die laaier mag trek. Daarsonder laai dit net teen die minimum stroom.",
+          "em_ev_power_entity": "Tel as 'n groot las, sodat die battery nie in die motor ontlaai nie. Daarsonder tel die Energy Manager die drywing wat dit die laaier gegee het.",
+          "em_ev_min_current_a": "Die meeste motors het ten minste 6 A nodig.",
+          "em_ev_phases": "As jy onseker is, kies drie fases: die laaier wag dan vir meer surplus, nooit minder nie.",
+          "em_ev_main_fuse_a": "Met die netstroomsensors hieronder word die laaier teruggehou sodat geen fase oor 90% van die sekering gaan nie. Daarsonder bly die maksimum stroom daaronder.",
+          "em_ev_phase_current_entities": "Jou meter se stroomsensors in die volgorde L1, L2, L3. 'n Enkelfase-laaier word op L1 aanvaar."
         }
       },
       "em_tariff_source": {
@@ -302,7 +329,9 @@
       "price_entity_missing": "Daardie sensor bestaan nie. Installeer en stel eers die prysintegrasie op, en kies dan sy sensor.",
       "api_key_required": "Voer die token in.",
       "invalid_url": "Voer 'n URL in wat met http:// of https:// begin.",
-      "model_required": "Voer die model se naam in."
+      "model_required": "Voer die model se naam in.",
+      "ev_switch_required": "Kies die skakelaar wat die laaier aan- en afskakel.",
+      "ev_max_below_min": "Die maksimum stroom kan nie laer as die minimum wees nie."
     }
   },
   "entity": {
@@ -959,6 +988,9 @@
           "normal": "Normaal",
           "preheat": "Voorverhit"
         }
+      },
+      "em_ev_charger": {
+        "name": "EV-laaier"
       }
     },
     "number": {
@@ -1090,6 +1122,9 @@
       },
       "em_ai_target_temperature": {
         "name": "Teiken-binnetemperatuur"
+      },
+      "em_ev_battery_first_soc": {
+        "name": "EV: battery eerste onder SOC"
       }
     },
     "switch": {
@@ -1128,6 +1163,12 @@
       },
       "em_ai_steer_heating": {
         "name": "KI stuur verhitting"
+      },
+      "em_ev_steering": {
+        "name": "EV-sturing"
+      },
+      "em_ev_fast_charge": {
+        "name": "EV-snellaai"
       }
     },
     "button": {
@@ -1200,6 +1241,12 @@
         "charge": "Laai",
         "discharge": "Ontlaai",
         "self_consume": "Self-verbruik"
+      }
+    },
+    "em_ev_phases": {
+      "options": {
+        "1": "Enkelfase",
+        "3": "Driefase"
       }
     }
   },

@@ -162,6 +162,7 @@
           "em_loop_interval": "Interval rozhodovací smyčky (sekundy)",
           "em_dry_run": "Zkušební režim (bez volání API)",
           "em_tariff_supplier": "Dodavatel energie (dynamické ceny)",
+          "em_ev_enabled": "Nabíječka EV (volitelné)",
           "em_ai_enabled": "AI plánovač energie (volitelné)",
           "go_back": "Zpět na předchozí stránku"
         },
@@ -169,7 +170,33 @@
           "em_extra_pv_entities": "Senzory výkonu solárních střídačů, které toto zařízení neměří, například SolarEdge. Jejich výkon se přičte k vlastní FV výrobě tohoto zařízení, když Energetický manažer rozhoduje, zda nabíjet baterii ze slunce. Použijte senzory, které se aktualizují každých několik sekund.",
           "em_big_load_entities": "Senzory výkonu velkých spotřebičů, jako je nabíječka elektromobilu nebo tepelné čerpadlo. Správce energie do nich nevybíjí baterii: dokud některý běží a slunce ho nepokryje, baterie kryje jen zbytek domu a podpora baterie při vysoké zátěži je nezapočítává. Použijte senzory, které se aktualizují každých pár sekund. Navrženo z energetického panelu: zařízení, která za posledních 30 dní spotřebovala během jedné hodiny 1 kWh nebo více. Krátké špičky jako rychlovarná konvice a malé stálé spotřebiče jako lednice se vynechávají.",
           "em_tariff_supplier": "Vyberte svého dodavatele, aby Energy Manager mohl číst vaše dynamické ceny elektřiny. U smlouvy s pevnou cenou ponechte \"No dynamic prices\".",
+          "em_ev_enabled": "Nechte Energy Manager zapínat nabíječku EV a nastavovat její proud podle solárního přebytku. Nastavení následuje na další stránce.",
           "em_ai_enabled": "AI model naplánuje baterii, tepelné čerpadlo a velké spotřebiče podle cen, solární předpovědi a teplot. Data jdou do modelu, který zvolíte dále."
+        }
+      },
+      "em_ev_charger": {
+        "title": "Nabíječka EV",
+        "description": "Vyberte entity, které poskytuje integrace vaší nabíječky; funguje jakákoli značka. Energy Manager řídí nabíječku jen tehdy, když je zapnutý přepínač Řízení EV.",
+        "data": {
+          "em_ev_switch_entity": "Vypínač nabíječky",
+          "em_ev_current_entity": "Limit nabíjecího proudu (volitelné)",
+          "em_ev_power_entity": "Senzor výkonu nabíječky (volitelné)",
+          "em_ev_min_current_a": "Minimální proud na fázi",
+          "em_ev_max_current_a": "Maximální proud na fázi",
+          "em_ev_phases": "Fáze",
+          "em_ev_voltage": "Napětí na fázi",
+          "em_ev_main_fuse_a": "Hlavní jistič na fázi (volitelné)",
+          "em_ev_phase_current_entities": "Proud ze sítě na fázi (volitelné)",
+          "go_back": "Zpět na předchozí stránku"
+        },
+        "data_description": {
+          "em_ev_switch_entity": "switch nebo input_boolean, který spouští a zastavuje nabíjení.",
+          "em_ev_current_entity": "number nebo input_number, který určuje, kolik ampér smí nabíječka odebírat. Bez něj nabíječka běží jen na minimální proud.",
+          "em_ev_power_entity": "Počítá se jako velká zátěž, aby se baterie nevybíjela do auta. Bez něj Energy Manager počítá výkon, který nabíječce přidělil.",
+          "em_ev_min_current_a": "Většina aut potřebuje alespoň 6 A.",
+          "em_ev_phases": "Pokud si nejste jisti, zvolte tři fáze: nabíječka pak čeká na větší přebytek, nikdy menší.",
+          "em_ev_main_fuse_a": "Se senzory proudu ze sítě níže se nabíječka omezí, aby žádná fáze nepřekročila 90 % jističe. Bez nich zůstává maximální proud pod ním.",
+          "em_ev_phase_current_entities": "Proudové senzory vašeho elektroměru v pořadí L1, L2, L3. Jednofázová nabíječka se předpokládá na L1."
         }
       },
       "em_tariff_source": {
@@ -302,7 +329,9 @@
       "price_entity_missing": "Tento senzor neexistuje. Nejprve nainstalujte a nastavte cenovou integraci a poté vyberte její senzor.",
       "api_key_required": "Zadejte token.",
       "invalid_url": "Zadejte URL začínající http:// nebo https://.",
-      "model_required": "Zadejte název modelu."
+      "model_required": "Zadejte název modelu.",
+      "ev_switch_required": "Vyberte přepínač, který nabíječku zapíná a vypíná.",
+      "ev_max_below_min": "Maximální proud nemůže být nižší než minimální."
     }
   },
   "entity": {
@@ -959,6 +988,9 @@
           "normal": "Normální",
           "preheat": "Předehřev"
         }
+      },
+      "em_ev_charger": {
+        "name": "Nabíječka EV"
       }
     },
     "number": {
@@ -1090,6 +1122,9 @@
       },
       "em_ai_target_temperature": {
         "name": "Cílová vnitřní teplota"
+      },
+      "em_ev_battery_first_soc": {
+        "name": "EV: nejdřív baterie pod SOC"
       }
     },
     "switch": {
@@ -1128,6 +1163,12 @@
       },
       "em_ai_steer_heating": {
         "name": "AI řídí vytápění"
+      },
+      "em_ev_steering": {
+        "name": "Řízení EV"
+      },
+      "em_ev_fast_charge": {
+        "name": "Rychlé nabíjení EV"
       }
     },
     "button": {
@@ -1200,6 +1241,12 @@
         "charge": "Nabíjení",
         "discharge": "Vybíjení",
         "self_consume": "Vlastní spotřeba"
+      }
+    },
+    "em_ev_phases": {
+      "options": {
+        "1": "Jednofázová",
+        "3": "Třífázová"
       }
     }
   },

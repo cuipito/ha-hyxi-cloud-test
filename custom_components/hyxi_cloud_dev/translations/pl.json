@@ -162,6 +162,7 @@
           "em_loop_interval": "Interwał pętli decyzyjnej (sekundy)",
           "em_dry_run": "Tryb próbny (bez wywołań API)",
           "em_tariff_supplier": "Sprzedawca energii (ceny dynamiczne)",
+          "em_ev_enabled": "Ładowarka EV (opcjonalnie)",
           "em_ai_enabled": "Planer energii AI (opcjonalnie)",
           "go_back": "Wróć do poprzedniej strony"
         },
@@ -169,7 +170,33 @@
           "em_extra_pv_entities": "Czujniki mocy falowników fotowoltaicznych, których to urządzenie nie mierzy, np. SolarEdge. Ich produkcja jest dodawana do własnej produkcji PV tego urządzenia, gdy Menedżer Energii decyduje, czy ładować baterię energią słoneczną. Używaj czujników aktualizowanych co kilka sekund.",
           "em_big_load_entities": "Czujniki mocy dużych odbiorników, takich jak ładowarka samochodu elektrycznego lub pompa ciepła. Menedżer energii nie rozładowuje do nich baterii: gdy któryś działa, a słońce go nie pokrywa, bateria pokrywa tylko resztę domu, a wsparcie baterii przy dużym obciążeniu je pomija. Używaj czujników aktualizowanych co kilka sekund. Sugerowane z panelu Energia: urządzenia, które w ciągu ostatnich 30 dni zużyły 1 kWh lub więcej w ciągu jednej godziny. Krótkie szczyty, jak czajnik, i małe stałe odbiorniki, jak lodówka, są pomijane.",
           "em_tariff_supplier": "Wybierz sprzedawcę, aby Energy Manager mógł odczytywać Twoje dynamiczne ceny energii. Przy umowie ze stałą ceną zostaw \"No dynamic prices\".",
+          "em_ev_enabled": "Pozwól Energy Managerowi włączać ładowarkę EV i ustawiać jej prąd według nadwyżki słonecznej. Ustawienia są na następnej stronie.",
           "em_ai_enabled": "Model AI planuje baterię, pompę ciepła i duże odbiorniki na podstawie cen, prognozy PV i temperatur. Dane trafiają do modelu wybranego w następnym kroku."
+        }
+      },
+      "em_ev_charger": {
+        "title": "Ładowarka EV",
+        "description": "Wybierz encje, które udostępnia integracja Twojej ładowarki; działa każda marka. Energy Manager steruje ładowarką tylko wtedy, gdy przełącznik Sterowanie EV jest włączony.",
+        "data": {
+          "em_ev_switch_entity": "Włącznik ładowarki",
+          "em_ev_current_entity": "Limit prądu ładowania (opcjonalnie)",
+          "em_ev_power_entity": "Czujnik mocy ładowarki (opcjonalnie)",
+          "em_ev_min_current_a": "Minimalny prąd na fazę",
+          "em_ev_max_current_a": "Maksymalny prąd na fazę",
+          "em_ev_phases": "Fazy",
+          "em_ev_voltage": "Napięcie na fazę",
+          "em_ev_main_fuse_a": "Bezpiecznik główny na fazę (opcjonalnie)",
+          "em_ev_phase_current_entities": "Prąd sieci na fazę (opcjonalnie)",
+          "go_back": "Wróć do poprzedniej strony"
+        },
+        "data_description": {
+          "em_ev_switch_entity": "switch lub input_boolean, który uruchamia i zatrzymuje ładowanie.",
+          "em_ev_current_entity": "number lub input_number, który ustawia, ile amperów może pobierać ładowarka. Bez niego ładowarka działa tylko na prądzie minimalnym.",
+          "em_ev_power_entity": "Liczy się jako duże obciążenie, aby bateria nie rozładowywała się do samochodu. Bez niego Energy Manager liczy moc, którą przydzielił ładowarce.",
+          "em_ev_min_current_a": "Większość samochodów potrzebuje co najmniej 6 A.",
+          "em_ev_phases": "W razie wątpliwości wybierz trzy fazy: ładowarka czeka wtedy na większą nadwyżkę, nigdy mniejszą.",
+          "em_ev_main_fuse_a": "Z czujnikami prądu sieci poniżej ładowarka jest ograniczana, by żadna faza nie przekroczyła 90% bezpiecznika. Bez nich maksymalny prąd pozostaje poniżej niego.",
+          "em_ev_phase_current_entities": "Czujniki prądu Twojego licznika w kolejności L1, L2, L3. Ładowarka jednofazowa jest przyjmowana na L1."
         }
       },
       "em_tariff_source": {
@@ -302,7 +329,9 @@
       "price_entity_missing": "Ten czujnik nie istnieje. Najpierw zainstaluj i skonfiguruj integrację cen, a potem wybierz jej czujnik.",
       "api_key_required": "Wpisz token.",
       "invalid_url": "Wpisz URL zaczynający się od http:// lub https://.",
-      "model_required": "Wpisz nazwę modelu."
+      "model_required": "Wpisz nazwę modelu.",
+      "ev_switch_required": "Wybierz przełącznik, który włącza i wyłącza ładowarkę.",
+      "ev_max_below_min": "Prąd maksymalny nie może być niższy niż minimalny."
     }
   },
   "entity": {
@@ -959,6 +988,9 @@
           "normal": "Normalny",
           "preheat": "Podgrzewanie"
         }
+      },
+      "em_ev_charger": {
+        "name": "Ładowarka EV"
       }
     },
     "number": {
@@ -1090,6 +1122,9 @@
       },
       "em_ai_target_temperature": {
         "name": "Docelowa temperatura wewnętrzna"
+      },
+      "em_ev_battery_first_soc": {
+        "name": "EV: najpierw bateria poniżej SOC"
       }
     },
     "switch": {
@@ -1128,6 +1163,12 @@
       },
       "em_ai_steer_heating": {
         "name": "AI steruje ogrzewaniem"
+      },
+      "em_ev_steering": {
+        "name": "Sterowanie EV"
+      },
+      "em_ev_fast_charge": {
+        "name": "Szybkie ładowanie EV"
       }
     },
     "button": {
@@ -1200,6 +1241,12 @@
         "charge": "Ładowanie",
         "discharge": "Rozładowanie",
         "self_consume": "Autokonsumpcja"
+      }
+    },
+    "em_ev_phases": {
+      "options": {
+        "1": "Jednofazowa",
+        "3": "Trójfazowa"
       }
     }
   },
