@@ -187,6 +187,8 @@
           "em_ev_voltage": "Napięcie na fazę",
           "em_ev_main_fuse_a": "Bezpiecznik główny na fazę (opcjonalnie)",
           "em_ev_phase_current_entities": "Prąd sieci na fazę (opcjonalnie)",
+          "em_ev_car_soc_entity": "Poziom naładowania auta (opcjonalnie)",
+          "em_ev_car_capacity_kwh": "Pojemność baterii auta (opcjonalnie)",
           "go_back": "Wróć do poprzedniej strony"
         },
         "data_description": {
@@ -196,7 +198,9 @@
           "em_ev_min_current_a": "Większość samochodów potrzebuje co najmniej 6 A.",
           "em_ev_phases": "W razie wątpliwości wybierz trzy fazy: ładowarka czeka wtedy na większą nadwyżkę, nigdy mniejszą.",
           "em_ev_main_fuse_a": "Z czujnikami prądu sieci poniżej ładowarka jest ograniczana, by żadna faza nie przekroczyła 90% bezpiecznika. Bez nich maksymalny prąd pozostaje poniżej niego.",
-          "em_ev_phase_current_entities": "Czujniki prądu Twojego licznika w kolejności L1, L2, L3. Ładowarka jednofazowa jest przyjmowana na L1."
+          "em_ev_phase_current_entities": "Czujniki prądu Twojego licznika w kolejności L1, L2, L3. Ładowarka jednofazowa jest przyjmowana na L1.",
+          "em_ev_car_soc_entity": "Stan naładowania auta z jego własnej integracji: czujnik w % lub w kWh (Wh też działa). Z pojemnością baterii strona Energy Manager oblicza, czego auto potrzebuje do osiągnięcia docelowego poziomu naładowania EV i ile kosztuje ładowanie.",
+          "em_ev_car_capacity_kwh": "Użyteczna pojemność baterii auta. Potrzebna razem z poziomem naładowania."
         }
       },
       "em_tariff_source": {
@@ -332,7 +336,8 @@
       "model_required": "Wpisz nazwę modelu.",
       "ev_switch_required": "Wybierz przełącznik, który włącza i wyłącza ładowarkę.",
       "ev_max_below_min": "Prąd maksymalny nie może być niższy niż minimalny.",
-      "ev_power_required": "Wybierz czujnik mocy ładowarki."
+      "ev_power_required": "Wybierz czujnik mocy ładowarki.",
+      "ev_capacity_required": "Podaj pojemność baterii auta: poziom naładowania jej potrzebuje."
     }
   },
   "entity": {
@@ -1132,6 +1137,9 @@
       },
       "em_ev_charge_level": {
         "name": "Poziom ładowania EV"
+      },
+      "em_ev_target_soc": {
+        "name": "EV: docelowy poziom naładowania"
       }
     },
     "switch": {

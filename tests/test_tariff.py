@@ -465,3 +465,61 @@ def test_no_export_when_selling_is_off_or_nothing_refills():
     no_refill = tariff.advise(slots, exports, T0, battery, Economics(export=True))
     assert no_refill.advice is Advice.SELF_CONSUME
     assert no_refill.stored_value is None
+
+
+# ── Battery schedule ─────────────────────────────────────────────────────
+
+
+def test_battery_schedule_charges_cheap_and_sells_dear():
+    now = T0 + timedelta(minutes=10)
+    econ = Economics(grid_charge=True, export=True)
+    schedule = tariff.battery_schedule(
+        _hourly([0.30, 0.10, 0.40, 0.20]),
+        _hourly([0.05, 0.05, 0.35, 0.10]),
+        now,
+        _battery(),
+        econ,
+    )
+    assert [(s.start, s.advice, s.energy_wh, s.price) for s in schedule] == [
+        (T0 + timedelta(hours=1), Advice.GRID_CHARGE, 4000.0, 0.10),
+        (T0 + timedelta(hours=2), Advice.EXPORT, 4000.0, 0.35),
+    ]
+
+
+def test_battery_schedule_needs_a_payback_and_the_options():
+    now = T0
+    # The cheapest slot is the last: nothing dearer after it pays it back.
+    assert (
+        tariff.battery_schedule(
+            _hourly([0.30, 0.20, 0.10]),
+            [],
+            now,
+            _battery(),
+            Economics(grid_charge=True),
+        )
+        == []
+    )
+    # Solar fills the battery; selling isn't allowed.
+    assert (
+        tariff.battery_schedule(
+            _hourly([0.30, 0.10, 0.40]),
+            _hourly([0.5, 0.5, 0.5]),
+            now,
+            _battery(solar_remaining_wh=9000),
+            Economics(grid_charge=True),
+        )
+        == []
+    )
+    assert tariff.battery_schedule([], [], now, _battery(), Economics()) == []
+
+
+def test_battery_schedule_sells_only_above_the_stored_value():
+    schedule = tariff.battery_schedule(
+        _hourly([0.30, 0.10, 0.40]),
+        _hourly([0.05, 0.10, 0.11]),
+        T0,
+        _battery(soc=90, max_discharge_w=2000),
+        Economics(grid_charge=True, export=True),
+    )
+    # A stored kWh is worth 0.10 / 0.85: no feed-in price beats it.
+    assert schedule == []

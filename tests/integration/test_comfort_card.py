@@ -15,11 +15,14 @@ from pytest_homeassistant.components.recorder.common import (
 )
 
 from custom_components.hyxi_cloud_dev import card, tariff_manager
+from custom_components.hyxi_cloud_dev.ai_plan import BatteryAction, Plan, PlanSlot
 from custom_components.hyxi_cloud_dev.card_entities import REFRESH
 from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_AI_ENABLED,
     CONF_EM_AI_INDOOR_ENTITY,
     CONF_EM_AI_WEATHER_ENTITY,
+    CONF_EM_EV_CAR_CAPACITY,
+    CONF_EM_EV_CAR_SOC_ENTITY,
     CONF_EM_EV_CURRENT_ENTITY,
     CONF_EM_EV_ENABLED,
     CONF_EM_EV_MAX_CURRENT,
@@ -28,10 +31,12 @@ from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_EV_POWER_ENTITY,
     CONF_EM_EV_SWITCH_ENTITY,
     CONF_EM_EV_VOLTAGE,
+    CONF_EM_TARIFF_EXPORT,
+    CONF_EM_TARIFF_GRID_CHARGE,
     CONF_EM_TARIFF_SOURCE,
     CONF_EM_TARIFF_SUPPLIER,
 )
-from custom_components.hyxi_cloud_dev.tariff import PriceSlot, PriceSource
+from custom_components.hyxi_cloud_dev.tariff import BatteryView, PriceSlot, PriceSource
 from tests.integration.entries import lookup_entity_id
 from tests.integration.test_ai_planner import (
     AI_TASK,
@@ -207,6 +212,8 @@ async def test_preview_shows_every_ev_charge_level(
         "average": 0.2,
         "kwh": 11.0,
         "cost": round(11.04 * 0.2, 2),
+        "now_cost": round(11.04 * 0.2, 2),
+        "saving": 0,
     }
     assert [window["hours"] for window in ev["best"]] == [1, 2]
     assert ev["levels"][5] == {
@@ -408,23 +415,108 @@ async def test_preview_without_a_target_leaves_heating_out(
 
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
-@pytest.mark.parametrize(
-    "options",
-    [
-        # No prices to show.
-        AI_TASK | {CONF_EM_AI_WEATHER_ENTITY: ""} | EV,
-        # Prices, but nothing the sliders steer.
-        PRICES,
-        PRICES | {CONF_EM_AI_ENABLED: True},
-    ],
-)
-async def test_no_preview_without_prices_or_loads(
-    hass: HomeAssistant, client, aioclient_mock, options
-):
-    """The preview sensor needs prices and a heat pump or an EV charger."""
+async def test_no_preview_without_prices(hass: HomeAssistant, client, aioclient_mock):
+    """The preview sensor needs prices."""
     aioclient_mock.get(tariff_manager.ENERGYZERO_URL, status=500)
-    entry = await _setup(hass, client, options)
+    entry = await _setup(hass, client, AI_TASK | {CONF_EM_AI_WEATHER_ENTITY: ""} | EV)
     assert _preview(hass, entry) is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_battery_follows_the_price_advice(
+    hass: HomeAssistant, client, aioclient_mock
+):
+    """Without heat pump or EV charger the preview still shows the battery:
+    by the price advice, the hours it charges from the grid and sells, with
+    kWh, cost and earnings."""
+    aioclient_mock.get(tariff_manager.ENERGYZERO_URL, status=500)
+    entry = await _setup(
+        hass,
+        client,
+        PRICES | {CONF_EM_TARIFF_GRID_CHARGE: True, CONF_EM_TARIFF_EXPORT: True},
+    )
+    tariff = entry.runtime_data.tariff
+    tariff._battery_view = lambda: BatteryView(50, 10, 90, 10000, 4000, 4000, 1000)
+    tariff.export_slots = [
+        PriceSlot(HOUR + timedelta(hours=i), HOUR + timedelta(hours=i + 1), price)
+        for i, price in enumerate([0.05, 0.05, 0.35, 0.10])
+    ]
+    _set_prices(entry, [0.30, 0.10, 0.40, 0.20])
+    await hass.async_block_till_done()
+
+    attrs = _preview(hass, entry).attributes
+    assert "heat_pump" not in attrs
+    assert "ev" not in attrs
+    assert [hour["feed_in"] for hour in attrs["hours"]] == [0.05, 0.05, 0.35, 0.10]
+    battery = attrs["battery"]
+    assert battery["source"] == "advice"
+    assert battery["acted_on"] is False
+    assert battery["grid_charge"] is True
+    assert battery["hours"] == [
+        {"index": 1, "action": "charge", "kwh": 4.0, "amount": 0.4},
+        {"index": 2, "action": "export", "kwh": 4.0, "amount": 1.4},
+    ]
+    assert battery["net"] == 1.0
+    # Without a battery to look at, the advice has nothing to schedule.
+    tariff._battery_view = lambda: None
+    assert tariff.battery_schedule() == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_battery_follows_the_ai_plan(hass: HomeAssistant, client, aioclient_mock):
+    """While the Energy Manager follows the AI plan, the battery's grid
+    charging and selling come from the plan's charge and discharge slots,
+    as far as the price settings allow them."""
+    aioclient_mock.get(tariff_manager.ENERGYZERO_URL, status=500)
+    entry = await _setup(
+        hass,
+        client,
+        PRICES
+        | {
+            CONF_EM_AI_ENABLED: True,
+            CONF_EM_TARIFF_GRID_CHARGE: True,
+            CONF_EM_TARIFF_EXPORT: True,
+        },
+    )
+    planner = entry.runtime_data.ai_planner
+    hour = timedelta(hours=1)
+    planner.plan = Plan(
+        NOW,
+        (
+            PlanSlot(HOUR, HOUR + hour, BatteryAction.CHARGE, 2000),
+            PlanSlot(HOUR + hour, HOUR + 2 * hour, BatteryAction.DISCHARGE),
+            PlanSlot(HOUR + 2 * hour, HOUR + 3 * hour, BatteryAction.HOLD),
+            # No price for this hour.
+            PlanSlot(HOUR + 5 * hour, HOUR + 6 * hour, BatteryAction.CHARGE),
+        ),
+    )
+    tariff = entry.runtime_data.tariff
+    tariff.export_slots = [
+        PriceSlot(HOUR + hour, HOUR + 2 * hour, 0.3),
+    ]
+    await hass.services.async_call(
+        "switch",
+        "turn_on",
+        {"entity_id": _entity(hass, entry, "switch", "ai_follow_plan")},
+        blocking=True,
+    )
+    with patch.object(
+        entry.runtime_data.engine,
+        "battery_view",
+        return_value=BatteryView(50, 10, 90, 10000, 3000, 2500, 1000),
+    ):
+        _set_prices(entry, [0.10, 0.40, 0.20])
+        await hass.async_block_till_done()
+
+    battery = _preview(hass, entry).attributes["battery"]
+    assert battery["source"] == "ai_plan"
+    assert battery["acted_on"] is True
+    assert battery["hours"] == [
+        {"index": 0, "action": "charge", "kwh": 2.0, "amount": 0.2},
+        {"index": 1, "action": "export", "kwh": 2.5, "amount": 0.75},
+    ]
 
 
 @pytest.mark.asyncio
@@ -485,3 +577,72 @@ def test_card_defines_the_element_the_sensor_names():
     source = card.CARD_FILE.read_text(encoding="utf-8")
     assert f'const CARD = "{card.CARD_ELEMENT}";' in source
     assert f'const PANEL = "{card.PANEL_ELEMENT}";' in source
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_ev_preview_prices_the_charge_the_car_needs(
+    hass: HomeAssistant, client, aioclient_mock
+):
+    """With the car's charge level and battery capacity the EV preview holds
+    the charge it needs up to the target charge level, the cheapest hours to
+    charge it in, and what that costs against charging straight away. It
+    follows the car's charge level and the target as they change."""
+    aioclient_mock.get(tariff_manager.ENERGYZERO_URL, status=500)
+    hass.states.async_set("sensor.car_soc", "40", {"unit_of_measurement": "%"})
+    entry = await _setup(
+        hass,
+        client,
+        EV
+        | PRICES
+        | {CONF_EM_EV_CAR_SOC_ENTITY: "sensor.car_soc", CONF_EM_EV_CAR_CAPACITY: 60},
+    )
+    _set_prices(entry, [0.40, 0.20, 0.10, 0.30])
+    await hass.async_block_till_done()
+
+    target = _entity(hass, entry, "number", "ev_target_soc")
+    car = _preview(hass, entry).attributes["ev"]["car"]
+    # 60 kWh x 80% - 24 kWh = 24 kWh into the car, 26.7 kWh from the grid:
+    # three hours at 11.04 kW, 8.9 kWh each.
+    per_hour = 24 / 0.9 / 3
+    assert car == {
+        "target_entity": target,
+        "capacity_kwh": 60.0,
+        "level_kwh": 24.0,
+        "soc": 40,
+        "target": 80,
+        "need_kwh": 24.0,
+        "grid_kwh": 26.7,
+        "window": {
+            "hours": 3,
+            "start": 1,
+            "average": 0.2,
+            "kwh": 26.7,
+            "fits": True,
+            "cost": round(per_hour * 0.6, 2),
+            "now_cost": round(per_hour * 0.7, 2),
+            "saving": round(per_hour * 0.1, 2),
+        },
+    }
+
+    hass.states.async_set("sensor.car_soc", "30", {"unit_of_measurement": "kWh"})
+    await hass.async_block_till_done()
+    car = _preview(hass, entry).attributes["ev"]["car"]
+    assert car["need_kwh"] == 18.0
+    assert car["window"]["hours"] == 2
+
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": target, "value": 50}, blocking=True
+    )
+    await hass.async_block_till_done()
+    car = _preview(hass, entry).attributes["ev"]["car"]
+    assert car["need_kwh"] == 0
+    assert car["window"] is None
+
+    for value, unit in (("unknown", "%"), ("50", "mi")):
+        hass.states.async_set("sensor.car_soc", value, {"unit_of_measurement": unit})
+        await hass.async_block_till_done()
+        assert "car" not in _preview(hass, entry).attributes["ev"]
+    hass.states.async_remove("sensor.car_soc")
+    await hass.async_block_till_done()
+    assert "car" not in _preview(hass, entry).attributes["ev"]

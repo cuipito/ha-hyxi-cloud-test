@@ -187,6 +187,8 @@
           "em_ev_voltage": "Feszültség fázisonként",
           "em_ev_main_fuse_a": "Főbiztosíték fázisonként (opcionális)",
           "em_ev_phase_current_entities": "Hálózati áram fázisonként (opcionális)",
+          "em_ev_car_soc_entity": "Az autó töltöttségi szintje (opcionális)",
+          "em_ev_car_capacity_kwh": "Az autó akkumulátorkapacitása (opcionális)",
           "go_back": "Vissza az előző oldalra"
         },
         "data_description": {
@@ -196,7 +198,9 @@
           "em_ev_min_current_a": "A legtöbb autónak legalább 6 A kell.",
           "em_ev_phases": "Ha bizonytalan, válasszon három fázist: a töltő ekkor több többletre vár, sosem kevesebbre.",
           "em_ev_main_fuse_a": "Az alábbi hálózati áramszenzorokkal a töltőt visszafogja, hogy egyik fázis se lépje túl a biztosíték 90%-át. Nélkülük a maximális áram alatta marad.",
-          "em_ev_phase_current_entities": "A mérőóra áramszenzorai L1, L2, L3 sorrendben. Az egyfázisú töltőt L1-en feltételezi."
+          "em_ev_phase_current_entities": "A mérőóra áramszenzorai L1, L2, L3 sorrendben. Az egyfázisú töltőt L1-en feltételezi.",
+          "em_ev_car_soc_entity": "Az autó töltöttségi állapota a saját integrációjából: szenzor %-ban vagy kWh-ban (Wh is jó). Az akkumulátorkapacitással az Energy Manager oldal kiszámolja, mennyi kell az autónak az EV cél töltöttségi szintjéhez, és mennyibe kerül a töltés.",
+          "em_ev_car_capacity_kwh": "Az autó akkumulátorának hasznos kapacitása. A töltöttségi szinthez szükséges."
         }
       },
       "em_tariff_source": {
@@ -332,7 +336,8 @@
       "model_required": "Add meg a modell nevét.",
       "ev_switch_required": "Válassza ki a töltőt be- és kikapcsoló kapcsolót.",
       "ev_max_below_min": "A maximális áram nem lehet kisebb a minimálisnál.",
-      "ev_power_required": "Válassza ki a töltő teljesítményszenzorát."
+      "ev_power_required": "Válassza ki a töltő teljesítményszenzorát.",
+      "ev_capacity_required": "Add meg az autó akkumulátorkapacitását: a töltöttségi szinthez szükséges."
     }
   },
   "entity": {
@@ -1132,6 +1137,9 @@
       },
       "em_ev_charge_level": {
         "name": "EV töltési szint"
+      },
+      "em_ev_target_soc": {
+        "name": "EV cél töltöttségi szint"
       }
     },
     "switch": {

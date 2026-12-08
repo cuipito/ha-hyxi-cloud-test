@@ -9,16 +9,20 @@
  *
  *   type: custom:hyxi-dev-comfort-card
  *   entity: sensor.<energy manager>_comfort_and_cost_preview
- *   show: heat_pump      # optional: heat_pump or ev, else both with tabs
+ *   show: heat_pump      # optional: heat_pump, ev or battery, else all with tabs
  *   title: Comfort & cost  # optional
  *
  * The same file defines the sidebar's Energy Manager page (PANEL), which shows
  * the card for every preview sensor, so it is there without a dashboard.
+ *
+ * The battery tab has no slider: it shows the hours the battery charges from
+ * the grid and sells to it, with the kWh, the cost and the earnings.
  */
 
 const CARD = "hyxi-dev-comfort-card";
 const PANEL = "hyxi-dev-energy-panel";
 const BLUE = "#165EFF";
+const MODES = ["heat_pump", "ev", "battery"];
 
 const TEXT = {
   en: {
@@ -66,7 +70,6 @@ const TEXT = {
     expected_cost: "Expected cost",
     guessed_kwh: "≈ {kwh} kWh, from its history",
     modelled_kwh: "≈ {kwh} kWh in {n} h",
-    saves: "{amount} less than comfort first",
     model_note: "Use estimated from the last {hours} h: about {base} W plus {slope} W per °C the house is warmer than outside (fit {r2}), with the {source}.",
     model_note_cop: "Use estimated from the last {hours} h: the house needs about {slope} W of heat per °C it is warmer than outside (fit {r2}), and the heat pump's COP is about {cop0} at 0 °C and {cop7} at 7 °C, with the {source}.",
     forecast: "weather forecast",
@@ -80,7 +83,37 @@ const TEXT = {
     avg: "avg {price}",
     best_window: "Cheapest hours",
     best_note: "Best start is the cheapest run of hours at the charger's top power; the Energy Manager doesn't start the charger at that time by itself yet.",
-    panel_empty: "Nothing to show yet: the Energy Manager needs prices and a heat pump or an EV charger.",
+    panel_empty: "Nothing to show yet: the Energy Manager needs prices.",
+    battery: "Battery",
+    without_steering: "Without steering",
+    this_setting: "This setting",
+    charge_now_cost: "Charging now",
+    best_start_cost: "Best start",
+    you_save: "You save",
+    same_cost: "No saving",
+    from_grid: "From the grid",
+    to_grid: "To the grid",
+    net: "Net",
+    costs: "costs {amount}",
+    earns: "earns {amount}",
+    net_sub: "earned − paid",
+    charge_hour: "Charges from the grid",
+    export_hour: "Sells to the grid",
+    idle_hour: "Neither",
+    charge_row: "Charge",
+    export_row: "Sell",
+    no_battery_hours: "No grid charging or selling expected in the coming hours.",
+    source_plan: "From the AI plan, which the Energy Manager follows.",
+    source_advice: "From the price advice. The Energy Manager doesn't act on it by itself: turn on Follow AI plan to let it charge and sell.",
+    grid_charge_off: "Charging from the grid is off in the price settings.",
+    export_off: "Selling to the grid is off in the price settings.",
+    saving_note_hp: "Without steering, the thermostat holds {target} every hour.",
+    saving_note_ev: "Charging now: the same hours straight away, at the charger's top power.",
+    car: "Car",
+    car_needs: "needs {kwh} kWh to {target}%",
+    car_full: "at its {target}% target",
+    car_note: "The car's charge is worked out from its {capacity} kWh battery up to the EV target charge level ({target}%), with about 10% charging losses, spread evenly over the hours.",
+    car_no_fit: "It doesn't fit in the coming hours at the charger's top power.",
   },
   nl: {
     title: "Comfort & kosten",
@@ -127,7 +160,6 @@ const TEXT = {
     expected_cost: "Verwachte kosten",
     guessed_kwh: "≈ {kwh} kWh, uit de historie",
     modelled_kwh: "≈ {kwh} kWh in {n} u",
-    saves: "{amount} minder dan comfort eerst",
     model_note: "Verbruik geschat uit de laatste {hours} u: ongeveer {base} W plus {slope} W per °C dat het binnen warmer is dan buiten (fit {r2}), met de {source}.",
     model_note_cop: "Verbruik geschat uit de laatste {hours} u: het huis vraagt ongeveer {slope} W warmte per °C dat het binnen warmer is dan buiten (fit {r2}), en de COP van de warmtepomp is ongeveer {cop0} bij 0 °C en {cop7} bij 7 °C, met de {source}.",
     forecast: "weersverwachting",
@@ -141,7 +173,37 @@ const TEXT = {
     avg: "gem. {price}",
     best_window: "Goedkoopste uren",
     best_note: "Beste start is het goedkoopste blok uren op het volle laadvermogen; het energiebeheer start de laadpaal nog niet zelf op dat moment.",
-    panel_empty: "Nog niets te tonen: het energiebeheer heeft prijzen en een warmtepomp of laadpaal nodig.",
+    panel_empty: "Nog niets te tonen: het energiebeheer heeft prijzen nodig.",
+    battery: "Batterij",
+    without_steering: "Zonder sturing",
+    this_setting: "Deze stand",
+    charge_now_cost: "Nu laden",
+    best_start_cost: "Beste start",
+    you_save: "Je bespaart",
+    same_cost: "Geen besparing",
+    from_grid: "Van het net",
+    to_grid: "Naar het net",
+    net: "Netto",
+    costs: "kost {amount}",
+    earns: "levert {amount} op",
+    net_sub: "verdiend − betaald",
+    charge_hour: "Laadt van het net",
+    export_hour: "Verkoopt aan het net",
+    idle_hour: "Geen van beide",
+    charge_row: "Laden",
+    export_row: "Verkopen",
+    no_battery_hours: "Geen laden van of verkopen aan het net verwacht in de komende uren.",
+    source_plan: "Uit het AI-plan, dat het energiebeheer volgt.",
+    source_advice: "Uit het prijsadvies. Het energiebeheer voert dat niet zelf uit: zet AI-plan volgen aan om het te laten laden en verkopen.",
+    grid_charge_off: "Laden van het net staat uit in de prijsinstellingen.",
+    export_off: "Verkopen aan het net staat uit in de prijsinstellingen.",
+    saving_note_hp: "Zonder sturing houdt de thermostaat elk uur {target} aan.",
+    saving_note_ev: "Nu laden: hetzelfde aantal uren meteen, op het volle laadvermogen.",
+    car: "Auto",
+    car_needs: "nog {kwh} kWh tot {target}%",
+    car_full: "op het doel van {target}%",
+    car_note: "De laadbeurt is berekend met de accu van {capacity} kWh tot het EV-doellaadniveau ({target}%), met ongeveer 10% laadverlies, gelijk verdeeld over de uren.",
+    car_no_fit: "Op het volle laadvermogen past het niet in de komende uren.",
   },
 };
 
@@ -226,7 +288,7 @@ class HyxiComfortCard extends HTMLElement {
       return;
     }
     const attrs = this._stateObj.attributes;
-    const modes = ["heat_pump", "ev"].filter(
+    const modes = MODES.filter(
       (mode) => attrs[mode] && (!this._config.show || this._config.show === mode)
     );
     if (!modes.length) {
@@ -269,6 +331,7 @@ class HyxiComfortCard extends HTMLElement {
         </div>
         <div class="body">
           <div class="tiles"></div>
+          <div class="saving"></div>
           <div class="chart"></div>
           <div class="legend"></div>
           <div class="extra"></div>
@@ -319,6 +382,12 @@ class HyxiComfortCard extends HTMLElement {
     root.querySelectorAll(".tab").forEach((tab) =>
       tab.classList.toggle("active", tab.dataset.mode === this._mode)
     );
+    const hours = this._stateObj.attributes.hours || [];
+    root.querySelector(".slider").hidden = this._mode === "battery";
+    if (this._mode === "battery") {
+      this._battery(root, section, hours);
+      return;
+    }
     const saved = this._savedSetting(section);
     const input = root.querySelector("input");
     if (this._previewSetting === null || this._previewSetting === undefined) {
@@ -332,7 +401,6 @@ class HyxiComfortCard extends HTMLElement {
     input.value = String(this._previewSetting);
     const level = section.levels[this._previewSetting];
     const savedLevel = saved === null ? level : section.levels[saved];
-    const hours = this._stateObj.attributes.hours || [];
 
     if (this._mode === "heat_pump") {
       this._heatPump(root, section, level, savedLevel, hours);
@@ -384,6 +452,16 @@ class HyxiComfortCard extends HTMLElement {
       level.usage || section.usage ? `<span><i class="sw usage"></i>${this._t("guessed_use")}</span>` : ""
     );
     root.querySelector(".extra").innerHTML = "";
+    root.querySelector(".saving").innerHTML =
+      level.saving === undefined
+        ? ""
+        : this._saving(
+            this._t("without_steering"),
+            level.cost + level.saving,
+            this._t("this_setting"),
+            level.cost,
+            level.saving
+          );
     root.querySelector(".band").innerHTML = this._band(section, level);
     const model = section.model;
     const modelNote = model
@@ -397,21 +475,23 @@ class HyxiComfortCard extends HTMLElement {
           source: this._t(section.outdoor_source === "forecast" ? "forecast" : "outdoor_now"),
         })}`
       : "";
+    const savingNote =
+      level.saving === undefined
+        ? ""
+        : ` ${this._t("saving_note_hp", { target: `${this._number(section.target, 1)}\u00a0°C` })}`;
     root.querySelector(".note").textContent = hours.length
-      ? `${this._t("heat_note")}${modelNote}`
+      ? `${this._t("heat_note")}${modelNote}${savingNote}`
       : this._t("no_prices");
   }
 
   _costTile(section, level, hours) {
     const kwh = this._number(level.kwh, 1);
     if (section.usage_source === "temperature") {
-      const comfortFirst = section.levels[section.comfort_end === "low" ? 0 : 10];
-      const saved = comfortFirst.cost - level.cost;
-      const sub =
-        saved >= 0.01
-          ? this._t("saves", { amount: this._euro(saved) })
-          : this._t("modelled_kwh", { kwh, n: hours.length });
-      return this._tile(this._t("expected_cost"), this._euro(level.cost), sub);
+      return this._tile(
+        this._t("expected_cost"),
+        this._euro(level.cost),
+        this._t("modelled_kwh", { kwh, n: hours.length })
+      );
     }
     if (section.usage) {
       return this._tile(this._t("expected_cost"), this._euro(level.cost), this._t("guessed_kwh", { kwh }));
@@ -432,22 +512,31 @@ class HyxiComfortCard extends HTMLElement {
     root.querySelector(".left").textContent = this._t("solar_only");
     root.querySelector(".right").textContent = this._t("charge_now");
     root.querySelector("input").classList.add("reverse");
+    const car = section.car;
+    const best = car ? car.window : this._bestWindow(section);
     root.querySelector(".tiles").innerHTML = [
-      this._tile(
-        this._t("grid_power"),
-        level.allowance_w ? `${this._number(level.allowance_w / 1000, 1)}\u00a0kW` : this._t("none"),
-        level.allowance_w ? `/ ${this._number(section.top_w / 1000, 1)}\u00a0kW` : this._t("surplus")
-      ),
-      ...this._bestTiles(section, hours, level),
+      car
+        ? this._tile(
+            this._t("car"),
+            `${car.soc}%`,
+            car.need_kwh > 0
+              ? this._t("car_needs", { kwh: this._number(car.need_kwh, 1), target: car.target })
+              : this._t("car_full", { target: car.target })
+          )
+        : this._tile(
+            this._t("grid_power"),
+            level.allowance_w ? `${this._number(level.allowance_w / 1000, 1)}\u00a0kW` : this._t("none"),
+            level.allowance_w ? `/ ${this._number(section.top_w / 1000, 1)}\u00a0kW` : this._t("surplus")
+          ),
+      ...this._bestTiles(best, hours, level),
     ].join("");
-    const best = this._bestWindow(section);
     root.querySelector(".chart").innerHTML = this._chart(hours, on, savedOn, null, { best });
     root.querySelector(".legend").innerHTML = this._legend(
       this._t("grid_hour"),
       this._t("surplus_hour"),
       best ? `<span><i class="sw best"></i>${this._t("best_window")}</span>` : ""
     );
-    root.querySelector(".extra").innerHTML = (section.best || []).length
+    root.querySelector(".extra").innerHTML = !car && (section.best || []).length
       ? `<span class="chips-label">${this._t("charge_for")}</span>${section.best
           .map(
             (window) =>
@@ -455,10 +544,110 @@ class HyxiComfortCard extends HTMLElement {
           )
           .join("")}`
       : "";
+    root.querySelector(".saving").innerHTML =
+      best && best.now_cost !== undefined
+        ? this._saving(
+            this._t("charge_now_cost"),
+            best.now_cost,
+            this._t("best_start_cost"),
+            best.cost,
+            best.saving
+          )
+        : "";
     root.querySelector(".band").innerHTML = "";
+    const carNote = car
+      ? ` ${this._t("car_note", { capacity: this._number(car.capacity_kwh, 1), target: car.target })}${
+          best && !best.fits ? ` ${this._t("car_no_fit")}` : ""
+        }`
+      : "";
     root.querySelector(".note").textContent = hours.length
-      ? `${this._t("best_note")} ${this._t("ev_note")}`
+      ? `${this._t("best_note")}${carNote} ${this._t("saving_note_ev")} ${this._t("ev_note")}`
       : this._t("no_prices");
+  }
+
+  _battery(root, section, hours) {
+    const actions = hours.map(() => "idle");
+    (section.hours || []).forEach((hour) => {
+      actions[hour.index] = hour.action;
+    });
+    root.querySelector(".tiles").innerHTML = [
+      this._tile(
+        this._t("from_grid"),
+        `${this._number(section.charge_kwh, 1)}\u00a0kWh`,
+        this._t("costs", { amount: this._euro(section.charge_cost) })
+      ),
+      this._tile(
+        this._t("to_grid"),
+        `${this._number(section.export_kwh, 1)}\u00a0kWh`,
+        this._t("earns", { amount: this._euro(section.export_earnings) })
+      ),
+      this._tile(
+        this._t("net"),
+        `${section.net < 0 ? "−" : "+"}${this._euro(Math.abs(section.net))}`,
+        this._t("net_sub")
+      ),
+    ].join("");
+    root.querySelector(".saving").innerHTML = "";
+    root.querySelector(".chart").innerHTML = this._chart(hours, actions, actions, null, {
+      battery: section.hours || [],
+    });
+    root.querySelector(".legend").innerHTML = `<span><i class="sw charge"></i>${this._t("charge_hour")}</span>
+      <span><i class="sw export"></i>${this._t("export_hour")}</span>
+      <span><i class="sw off"></i>${this._t("idle_hour")}</span>`;
+    root.querySelector(".extra").innerHTML = this._batteryRows(section, hours);
+    root.querySelector(".band").innerHTML = "";
+    const notes = [this._t(section.source === "ai_plan" ? "source_plan" : "source_advice")];
+    if (!section.grid_charge) notes.push(this._t("grid_charge_off"));
+    if (!section.export) notes.push(this._t("export_off"));
+    root.querySelector(".note").textContent = hours.length
+      ? notes.join(" ")
+      : this._t("no_prices");
+  }
+
+  _batteryRows(section, hours) {
+    // Runs of hours with the same action, as one row each.
+    const runs = [];
+    (section.hours || []).forEach((hour) => {
+      const last = runs[runs.length - 1];
+      if (last && last.action === hour.action && last.end === hour.index) {
+        last.end = hour.index + 1;
+        last.kwh += hour.kwh;
+        last.amount += hour.amount;
+      } else {
+        runs.push({ action: hour.action, start: hour.index, end: hour.index + 1, kwh: hour.kwh, amount: hour.amount });
+      }
+    });
+    if (!runs.length) {
+      return hours.length ? `<div class="rows-empty">${this._t("no_battery_hours")}</div>` : "";
+    }
+    const clock = (index) =>
+      index < hours.length
+        ? hours[index].start.slice(11, 16)
+        : `${String((Number(hours[hours.length - 1].start.slice(11, 13)) + 1) % 24).padStart(2, "0")}:00`;
+    return `<div class="rows">${runs
+      .map((run) => {
+        const charge = run.action === "charge";
+        return `<div class="row ${run.action}"><i class="sw ${run.action}"></i>
+          <span class="when">${clock(run.start)}–${clock(run.end)}</span>
+          <span class="what">${this._t(charge ? "charge_row" : "export_row")}</span>
+          <span class="kwh">${this._number(run.kwh, 1)}\u00a0kWh</span>
+          <span class="amount">${charge ? "−" : "+"}${this._euro(run.amount)}</span></div>`;
+      })
+      .join("")}</div>`;
+  }
+
+  _saving(label, before, afterLabel, after, saving) {
+    const share = before > 0 ? Math.round((saving / before) * 100) : 0;
+    const width = before > 0 ? Math.max(0, Math.min(100, (after / before) * 100)) : 100;
+    const result =
+      saving >= 0.01
+        ? `${this._t("you_save")} <b>${this._euro(saving)}</b> (${share}%)`
+        : this._t("same_cost");
+    return `<div class="compare">
+        <div class="bar-row"><span class="name">${label}</span><span class="track-bar"><i style="width:100%"></i></span><b>${this._euro(before)}</b></div>
+        <div class="bar-row now"><span class="name">${afterLabel}</span><span class="track-bar"><i style="width:${width}%"></i></span><b>${this._euro(after)}</b></div>
+      </div>
+      <div class="result${saving >= 0.01 ? " good" : ""}">${result}</div>`;
   }
 
   _bestWindow(section) {
@@ -468,8 +657,7 @@ class HyxiComfortCard extends HTMLElement {
     return best.find((window) => window.hours === wanted) || best[best.length - 1];
   }
 
-  _bestTiles(section, hours, level) {
-    const best = this._bestWindow(section);
+  _bestTiles(best, hours, level) {
     if (!best) {
       return [
         this._tile(this._t("per_hour"), this._euro(level.cost_per_hour), this._t("average_price")),
@@ -528,9 +716,14 @@ class HyxiComfortCard extends HTMLElement {
       const x = left + i * step + gap / 2;
       const top_ = Math.min(y(hour.price), zero);
       const height = Math.max(Math.abs(y(hour.price) - zero), 1.5);
-      const cls = on[i] ? "bar on" : "bar off";
+      const cls =
+        typeof on[i] === "string"
+          ? `bar ${on[i] === "idle" ? "off" : on[i]}`
+          : on[i]
+            ? "bar on"
+            : "bar off";
       svg += `<rect class="${cls}" x="${x}" y="${top_}" width="${step - gap}" height="${height}" rx="${Math.min(3, (step - gap) / 2)}">
-        <title>${escape(hour.start.slice(11, 16))} · ${this._euro(hour.price, 3)}/kWh</title></rect>`;
+        <title>${escape(hour.start.slice(11, 16))} · ${this._euro(hour.price, 3)}/kWh${this._batteryTitle(extra.battery, i, hour)}</title></rect>`;
       if (on[i] !== savedOn[i]) {
         svg += `<circle class="changed" cx="${x + (step - gap) / 2}" cy="${top_ - 7}" r="3.5"/>`;
       }
@@ -560,6 +753,14 @@ class HyxiComfortCard extends HTMLElement {
     return `<svg viewBox="0 0 ${W} ${H}" role="img">${svg}</svg>`;
   }
 
+  _batteryTitle(battery, index, hour) {
+    const entry = (battery || []).find((item) => item.index === index);
+    if (!entry) return "";
+    const charge = entry.action === "charge";
+    const price = charge || hour.feed_in === null || hour.feed_in === undefined ? "" : ` @ ${this._euro(hour.feed_in, 3)}`;
+    return ` · ${this._t(charge ? "charge_row" : "export_row")} ${this._number(entry.kwh, 1)} kWh${price} · ${charge ? "−" : "+"}${this._euro(entry.amount)}`;
+  }
+
   _band(section, level) {
     const lo = Math.min(section.minimum, section.target) - 0.5;
     const hi = section.target + 0.5;
@@ -571,7 +772,7 @@ class HyxiComfortCard extends HTMLElement {
     return `<div class="track">
         <div class="range" style="left:${pos(level.floor)};right:calc(100% - ${pos(section.target)})"></div>
         <div class="mark min" style="left:${pos(section.minimum)}"><span>${this._t("minimum")}<br>${this._number(section.minimum, 1)}°</span></div>
-        <div class="mark floor" style="left:${pos(level.floor)}"><span>${this._t("floor")}<br>${this._number(level.floor, 1)}°</span></div>
+        ${level.floor < section.target ? `<div class="mark floor" style="left:${pos(level.floor)}"><span>${this._t("floor")}<br>${this._number(level.floor, 1)}°</span></div>` : ""}
         <div class="mark target" style="left:${pos(section.target)}"><span>${this._t("target")}<br>${this._number(section.target, 1)}°</span></div>
       </div>
       <div class="band-text">${text}</div>`;
@@ -614,8 +815,7 @@ class HyxiEnergyPanel extends HTMLElement {
     const configs = [];
     this._sensors().forEach((entity) => {
       const attrs = this._hass.states[entity].attributes;
-      ["heat_pump", "ev"]
-        .filter((show) => attrs[show])
+      MODES.filter((show) => attrs[show])
         .forEach((show) => configs.push({ entity, show }));
     });
     const key = JSON.stringify(configs);
@@ -719,6 +919,31 @@ const STYLE = `
   .ends { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--secondary-text-color); }
   .status { font-size: 0.75rem; color: var(--secondary-text-color); margin-top: 4px; min-height: 1em; }
   .note { font-size: 0.72rem; color: var(--secondary-text-color); margin-top: 8px; }
+  .slider[hidden] { display: none; }
+  .bar.charge { fill: var(--hyxi-blue); }
+  .bar.export { fill: #1db37a; }
+  .sw.charge { background: var(--hyxi-blue); }
+  .sw.export { background: #1db37a; }
+  .saving:empty { display: none; }
+  .saving { margin-top: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--divider-color, #e0e0e0); }
+  .bar-row { display: grid; grid-template-columns: 7.5em 1fr auto; align-items: center; gap: 8px; font-size: 0.78rem; margin: 3px 0; }
+  .bar-row b { color: var(--primary-text-color); font-weight: 600; }
+  .bar-row .name { color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track-bar { height: 8px; border-radius: 999px; background: var(--divider-color, #e0e0e0); overflow: hidden; }
+  .track-bar i { display: block; height: 100%; border-radius: 999px; background: var(--disabled-text-color, #9e9e9e); transition: width 0.2s ease; }
+  .bar-row.now .track-bar i { background: var(--hyxi-blue); }
+  .result { font-size: 0.82rem; margin-top: 4px; color: var(--secondary-text-color); }
+  .result.good { color: #128a5c; }
+  .result.good b { color: #128a5c; }
+  .rows { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+  .row { display: grid; grid-template-columns: 12px 7.5em 1fr auto auto; align-items: center; gap: 8px; font-size: 0.8rem;
+    padding: 5px 8px; border-radius: 10px; background: var(--hyxi-soft); }
+  .row .sw { border-radius: 3px; }
+  .row .kwh { color: var(--secondary-text-color); }
+  .row .amount { font-weight: 600; min-width: 4.5em; text-align: right; }
+  .row.charge .amount { color: var(--primary-text-color); }
+  .row.export .amount { color: #128a5c; }
+  .rows-empty { font-size: 0.8rem; color: var(--secondary-text-color); }
 `;
 
 if (!customElements.get(PANEL)) {

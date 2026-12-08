@@ -64,7 +64,7 @@ def test_ev_levels_without_prices_or_power():
 def test_hours():
     rows = [{"start": "2026-12-08T16:00:00+01:00", "import": 0.2, "export": None}]
     assert comfort_preview.hours(rows) == [
-        {"start": "2026-12-08T16:00:00+01:00", "price": 0.2}
+        {"start": "2026-12-08T16:00:00+01:00", "price": 0.2, "feed_in": None}
     ]
 
 
@@ -105,6 +105,8 @@ def test_best_windows_find_the_cheapest_run_of_hours():
         "average": 0.05,
         "kwh": 11.0,
         "cost": 0.55,
+        "now_cost": 3.3,
+        "saving": 2.75,
     }
     # 0.1 + 0.2 + 0.05 beats the rest; 0.2 + 0.05 is the cheapest pair.
     assert windows[1]["start"] == 2
@@ -206,6 +208,9 @@ def test_heating_levels_from_the_model_cost_every_hour():
     comfort, balanced, cost = levels[0], levels[5], levels[10]
     assert comfort["usage"] == [2.2, 1.2]
     assert comfort["kwh"] == 3.4
+    # Comfort first heats like no steering at all: it saves nothing.
+    assert comfort["saving"] == 0
+    assert cost["saving"] == pytest.approx(0.3 * 0.4 + 0.1 * 0.4)
     assert comfort["cost"] == pytest.approx(0.3 * 2.2 + 0.1 * 1.2)
     # Halfway: the dear hour keeps the 19 °C floor.
     assert balanced["usage"] == [2.0, 1.2]
@@ -216,3 +221,93 @@ def test_heating_levels_from_the_model_cost_every_hour():
         comfort_preview.HeatingInputs(21, 17, 2000, model=model, outdoor=[1]),
     )
     assert "usage" not in fallback[0]
+
+
+def test_battery_hours_add_up_per_hour():
+    starts = [datetime(2026, 12, 8, 1), datetime(2026, 12, 8, 2)]
+    battery = comfort_preview.battery_hours(
+        starts,
+        [
+            (datetime(2026, 12, 8, 1), "charge", 1.0, 0.10),
+            (datetime(2026, 12, 8, 1, 15), "charge", 1.0, 0.12),
+            (datetime(2026, 12, 8, 2, 30), "export", 2.0, 0.40),
+            # Outside the coming hours, or nothing.
+            (datetime(2026, 12, 8, 5), "export", 2.0, 0.40),
+            (datetime(2026, 12, 8, 2), "charge", 0.0, 0.40),
+        ],
+    )
+    assert battery == {
+        "hours": [
+            {"index": 0, "action": "charge", "kwh": 2.0, "amount": 0.22},
+            {"index": 1, "action": "export", "kwh": 2.0, "amount": 0.8},
+        ],
+        "charge_kwh": 2.0,
+        "charge_cost": 0.22,
+        "export_kwh": 2.0,
+        "export_earnings": 0.8,
+        "net": 0.58,
+    }
+
+
+@pytest.mark.parametrize(
+    ("value", "unit", "expected"),
+    [
+        ("50", "%", 30.0),
+        ("12.5", "kWh", 12.5),
+        ("12500", "Wh", 12.5),
+        # Held to the battery's capacity.
+        ("120", "%", 60.0),
+        ("-3", "kWh", 0.0),
+        # Unreadable.
+        ("unavailable", "%", None),
+        (None, "%", None),
+        ("50", "km", None),
+        ("50", None, None),
+    ],
+)
+def test_car_level_kwh(value, unit, expected):
+    assert comfort_preview.car_level_kwh(value, unit, 60.0) == expected
+
+
+def test_car_charge_picks_the_cheapest_hours_for_the_need():
+    car = comfort_preview.CarBattery(capacity_kwh=50, level_kwh=20, target_pct=80)
+    assert car.need_kwh == 20
+    charge = comfort_preview.car_charge([0.3, 0.1, 0.2, 0.4], 10000, car)
+    grid = 20 / comfort_preview.EV_CHARGE_EFFICIENCY
+    assert charge == {
+        "capacity_kwh": 50,
+        "level_kwh": 20,
+        "soc": 40,
+        "target": 80,
+        "need_kwh": 20,
+        "grid_kwh": round(grid, 1),
+        "window": {
+            "hours": 3,
+            "start": 0,
+            "average": 0.2,
+            "kwh": round(grid, 1),
+            "fits": True,
+            "cost": round(grid / 3 * 0.6, 2),
+            "now_cost": round(grid / 3 * 0.6, 2),
+            "saving": 0,
+        },
+    }
+
+
+def test_car_charge_that_does_not_fit_or_isnt_needed():
+    car = comfort_preview.CarBattery(capacity_kwh=80, level_kwh=0, target_pct=100)
+    # 88.9 kWh from the grid doesn't fit in two hours at 11 kW.
+    assert comfort_preview.car_charge([0.3, 0.1], 11000, car)["window"] == {
+        "hours": 2,
+        "start": 0,
+        "average": 0.2,
+        "kwh": 88.9,
+        "fits": False,
+        "cost": 17.78,
+        "now_cost": 17.78,
+        "saving": 0,
+    }
+    full = comfort_preview.CarBattery(capacity_kwh=80, level_kwh=70, target_pct=80)
+    assert full.need_kwh == 0
+    assert comfort_preview.car_charge([0.3], 11000, full)["window"] is None
+    assert comfort_preview.car_charge([], 11000, car)["window"] is None

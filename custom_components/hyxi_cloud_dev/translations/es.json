@@ -187,6 +187,8 @@
           "em_ev_voltage": "Tensión por fase",
           "em_ev_main_fuse_a": "Fusible principal por fase (opcional)",
           "em_ev_phase_current_entities": "Corriente de red por fase (opcional)",
+          "em_ev_car_soc_entity": "Nivel de carga del coche (opcional)",
+          "em_ev_car_capacity_kwh": "Capacidad de la batería del coche (opcional)",
           "go_back": "Volver a la página anterior"
         },
         "data_description": {
@@ -196,7 +198,9 @@
           "em_ev_min_current_a": "La mayoría de los coches necesitan al menos 6 A.",
           "em_ev_phases": "Si dudas, elige tres fases: el cargador espera entonces más excedente, nunca menos.",
           "em_ev_main_fuse_a": "Con los sensores de corriente de red de abajo, el cargador se limita para que ninguna fase supere el 90 % del fusible. Sin ellos, la corriente máxima queda por debajo.",
-          "em_ev_phase_current_entities": "Los sensores de corriente de tu contador, en el orden L1, L2, L3. Un cargador monofásico se supone en L1."
+          "em_ev_phase_current_entities": "Los sensores de corriente de tu contador, en el orden L1, L2, L3. Un cargador monofásico se supone en L1.",
+          "em_ev_car_soc_entity": "El estado de carga del coche desde su propia integración: un sensor en % o en kWh (Wh también sirve). Con la capacidad de la batería, la página del Energy Manager calcula lo que necesita el coche para llegar al nivel de carga objetivo del VE y lo que cuesta cargarlo.",
+          "em_ev_car_capacity_kwh": "Capacidad útil de la batería del coche. Necesaria con el nivel de carga."
         }
       },
       "em_tariff_source": {
@@ -332,7 +336,8 @@
       "model_required": "Introduce el nombre del modelo.",
       "ev_switch_required": "Elige el interruptor que enciende y apaga el cargador.",
       "ev_max_below_min": "La corriente máxima no puede ser menor que la mínima.",
-      "ev_power_required": "Elige el sensor de potencia del cargador."
+      "ev_power_required": "Elige el sensor de potencia del cargador.",
+      "ev_capacity_required": "Introduce la capacidad de la batería del coche: el nivel de carga la necesita."
     }
   },
   "entity": {
@@ -1132,6 +1137,9 @@
       },
       "em_ev_charge_level": {
         "name": "Nivel de carga de VE"
+      },
+      "em_ev_target_soc": {
+        "name": "VE: nivel de carga objetivo"
       }
     },
     "switch": {

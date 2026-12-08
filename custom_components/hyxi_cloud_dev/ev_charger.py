@@ -53,6 +53,8 @@ from homeassistant.core import HomeAssistant, State
 
 from . import grid_limits
 from .const import (
+    CONF_EM_EV_CAR_CAPACITY,
+    CONF_EM_EV_CAR_SOC_ENTITY,
     CONF_EM_EV_CURRENT_ENTITY,
     CONF_EM_EV_MAIN_FUSE,
     CONF_EM_EV_MAX_CURRENT,
@@ -199,6 +201,8 @@ class EVChargerConfig:
     voltage: float = EM_EV_DEFAULT_VOLTAGE
     main_fuse_a: float | None = None
     phase_current_entities: tuple[str, ...] = ()
+    car_soc_entity: str | None = None
+    car_capacity_kwh: float | None = None
 
     @classmethod
     def from_options(cls, options: Mapping[str, Any]) -> EVChargerConfig | None:
@@ -206,6 +210,7 @@ class EVChargerConfig:
         if not ev_charger_configured(options):
             return None
         fuse = options.get(CONF_EM_EV_MAIN_FUSE)
+        capacity = options.get(CONF_EM_EV_CAR_CAPACITY)
         min_a = float(options.get(CONF_EM_EV_MIN_CURRENT, EM_EV_DEFAULT_MIN_CURRENT))
         max_a = float(options.get(CONF_EM_EV_MAX_CURRENT, EM_EV_DEFAULT_MAX_CURRENT))
         return cls(
@@ -220,6 +225,8 @@ class EVChargerConfig:
             phase_current_entities=tuple(
                 options.get(CONF_EM_EV_PHASE_CURRENT_ENTITIES, ())
             )[:3],
+            car_soc_entity=options.get(CONF_EM_EV_CAR_SOC_ENTITY) or None,
+            car_capacity_kwh=float(capacity) if capacity else None,
         )
 
     @property

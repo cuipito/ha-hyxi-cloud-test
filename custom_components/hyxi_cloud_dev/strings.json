@@ -188,6 +188,8 @@
           "em_ev_voltage": "Voltage per phase",
           "em_ev_main_fuse_a": "Main fuse per phase (optional)",
           "em_ev_phase_current_entities": "Grid current per phase (optional)",
+          "em_ev_car_soc_entity": "Car charge level (optional)",
+          "em_ev_car_capacity_kwh": "Car battery capacity (optional)",
           "go_back": "Go back to the previous page"
         },
         "data_description": {
@@ -197,7 +199,9 @@
           "em_ev_min_current_a": "Most cars need at least 6 A.",
           "em_ev_phases": "When unsure, pick three phases: the charger then waits for more surplus, never less.",
           "em_ev_main_fuse_a": "With the grid current sensors below, the charger is held back so no phase goes over 90% of the fuse. Without them, the maximum current stays under it.",
-          "em_ev_phase_current_entities": "Your grid meter's current sensors, in phase order L1, L2, L3. A single-phase charger is taken to be on L1."
+          "em_ev_phase_current_entities": "Your grid meter's current sensors, in phase order L1, L2, L3. A single-phase charger is taken to be on L1.",
+          "em_ev_car_soc_entity": "The car's state of charge from its own integration: a sensor in % or in kWh (Wh works too). With the battery capacity, the Energy Manager page works out what the car needs to reach the EV target charge level and what charging it costs.",
+          "em_ev_car_capacity_kwh": "Usable capacity of the car's battery. Needed with the charge level."
         }
       },
       "em_tariff_source": {
@@ -333,7 +337,8 @@
       "model_required": "Enter the model name.",
       "ev_switch_required": "Pick the switch that turns the charger on and off.",
       "ev_max_below_min": "The maximum current can't be below the minimum.",
-      "ev_power_required": "Pick the charger's power sensor."
+      "ev_power_required": "Pick the charger's power sensor.",
+      "ev_capacity_required": "Enter the car's battery capacity: the charge level needs it."
     }
   },
   "entity": {
@@ -1133,6 +1138,9 @@
       },
       "em_ev_charge_level": {
         "name": "EV charge level"
+      },
+      "em_ev_target_soc": {
+        "name": "EV target charge level"
       }
     },
     "switch": {

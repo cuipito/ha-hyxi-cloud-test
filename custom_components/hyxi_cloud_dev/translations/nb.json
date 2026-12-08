@@ -187,6 +187,8 @@
           "em_ev_voltage": "Spenning per fase",
           "em_ev_main_fuse_a": "Hovedsikring per fase (valgfritt)",
           "em_ev_phase_current_entities": "Nettstrøm per fase (valgfritt)",
+          "em_ev_car_soc_entity": "Bilens ladenivå (valgfritt)",
+          "em_ev_car_capacity_kwh": "Bilens batterikapasitet (valgfritt)",
           "go_back": "Tilbake til forrige side"
         },
         "data_description": {
@@ -196,7 +198,9 @@
           "em_ev_min_current_a": "De fleste biler trenger minst 6 A.",
           "em_ev_phases": "Er du usikker, velg tre faser: laderen venter da på mer overskudd, aldri mindre.",
           "em_ev_main_fuse_a": "Med nettstrømsensorene nedenfor holdes laderen tilbake så ingen fase går over 90 % av sikringen. Uten dem holdes største strøm under den.",
-          "em_ev_phase_current_entities": "Strømmålerens strømsensorer i rekkefølgen L1, L2, L3. En enfaset lader antas å være på L1."
+          "em_ev_phase_current_entities": "Strømmålerens strømsensorer i rekkefølgen L1, L2, L3. En enfaset lader antas å være på L1.",
+          "em_ev_car_soc_entity": "Bilens ladetilstand fra dens egen integrasjon: en sensor i % eller i kWh (Wh fungerer også). Med batterikapasiteten regner Energy Manager-siden ut hva bilen trenger for å nå EV-målladenivået, og hva ladingen koster.",
+          "em_ev_car_capacity_kwh": "Brukbar kapasitet i bilens batteri. Trengs sammen med ladenivået."
         }
       },
       "em_tariff_source": {
@@ -332,7 +336,8 @@
       "model_required": "Skriv inn navnet på modellen.",
       "ev_switch_required": "Velg bryteren som slår laderen av og på.",
       "ev_max_below_min": "Største strøm kan ikke være under minste.",
-      "ev_power_required": "Velg laderens effektsensor."
+      "ev_power_required": "Velg laderens effektsensor.",
+      "ev_capacity_required": "Skriv inn bilens batterikapasitet: ladenivået trenger den."
     }
   },
   "entity": {
@@ -1132,6 +1137,9 @@
       },
       "em_ev_charge_level": {
         "name": "Elbil-ladenivå"
+      },
+      "em_ev_target_soc": {
+        "name": "EV-målladenivå"
       }
     },
     "switch": {

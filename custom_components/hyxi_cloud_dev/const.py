@@ -943,6 +943,10 @@ CONF_EM_EV_PHASES = "em_ev_phases"
 CONF_EM_EV_VOLTAGE = "em_ev_voltage"
 CONF_EM_EV_MAIN_FUSE = "em_ev_main_fuse_a"
 CONF_EM_EV_PHASE_CURRENT_ENTITIES = "em_ev_phase_current_entities"
+# The car's battery: its charge level (a sensor in % or in kWh/Wh) and its
+# usable capacity in kWh, for the charge the car needs.
+CONF_EM_EV_CAR_SOC_ENTITY = "em_ev_car_soc_entity"
+CONF_EM_EV_CAR_CAPACITY = "em_ev_car_capacity_kwh"
 EM_EV_DEFAULT_MIN_CURRENT = 6
 EM_EV_DEFAULT_MAX_CURRENT = 16
 # Three phases is the safe default: a single-phase charger taken for a
@@ -960,6 +964,8 @@ EM_EV_OPTION_KEYS = (
     CONF_EM_EV_VOLTAGE,
     CONF_EM_EV_MAIN_FUSE,
     CONF_EM_EV_PHASE_CURRENT_ENTITIES,
+    CONF_EM_EV_CAR_SOC_ENTITY,
+    CONF_EM_EV_CAR_CAPACITY,
 )
 # Read only by the 2.2 migration, which removes it from entries' options.
 CONF_EM_FORECAST_POWER_ENTITY = "em_forecast_power_entity"
@@ -1030,6 +1036,7 @@ EM_DEFAULTS: dict[str, int | float] = {
     "ai_comfort": 5,
     "ev_battery_first_soc": 80,
     "ev_charge_level": 0,
+    "ev_target_soc": 80,
     "ai_target_temperature": 20.5,
 }
 EM_LOOP_INTERVAL = 15  # seconds

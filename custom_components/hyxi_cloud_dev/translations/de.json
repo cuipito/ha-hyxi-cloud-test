@@ -187,6 +187,8 @@
           "em_ev_voltage": "Spannung pro Phase",
           "em_ev_main_fuse_a": "Hauptsicherung pro Phase (optional)",
           "em_ev_phase_current_entities": "Netzstrom pro Phase (optional)",
+          "em_ev_car_soc_entity": "Ladestand des Autos (optional)",
+          "em_ev_car_capacity_kwh": "Akkukapazität des Autos (optional)",
           "go_back": "Zurück zur vorherigen Seite"
         },
         "data_description": {
@@ -196,7 +198,9 @@
           "em_ev_min_current_a": "Die meisten Autos brauchen mindestens 6 A.",
           "em_ev_phases": "Im Zweifel drei Phasen wählen: Die Wallbox wartet dann auf mehr Überschuss, nie auf weniger.",
           "em_ev_main_fuse_a": "Mit den Netzstromsensoren unten wird die Wallbox gedrosselt, damit keine Phase über 90 % der Sicherung kommt. Ohne sie bleibt der maximale Strom darunter.",
-          "em_ev_phase_current_entities": "Die Stromsensoren deines Netzzählers in der Reihenfolge L1, L2, L3. Eine einphasige Wallbox wird auf L1 angenommen."
+          "em_ev_phase_current_entities": "Die Stromsensoren deines Netzzählers in der Reihenfolge L1, L2, L3. Eine einphasige Wallbox wird auf L1 angenommen.",
+          "em_ev_car_soc_entity": "Der Ladestand des Autos aus seiner eigenen Integration: ein Sensor in % oder in kWh (Wh geht auch). Mit der Akkukapazität berechnet die Energy-Manager-Seite, was das Auto bis zum EV-Ziel-Ladestand braucht und was das Laden kostet.",
+          "em_ev_car_capacity_kwh": "Nutzbare Kapazität des Autoakkus. Wird mit dem Ladestand benötigt."
         }
       },
       "em_tariff_source": {
@@ -332,7 +336,8 @@
       "model_required": "Gib den Namen des Modells ein.",
       "ev_switch_required": "Wähle den Schalter, der die Wallbox ein- und ausschaltet.",
       "ev_max_below_min": "Der maximale Strom darf nicht unter dem minimalen liegen.",
-      "ev_power_required": "Wähle den Leistungssensor der Wallbox."
+      "ev_power_required": "Wähle den Leistungssensor der Wallbox.",
+      "ev_capacity_required": "Gib die Akkukapazität des Autos ein: der Ladestand braucht sie."
     }
   },
   "entity": {
@@ -1132,6 +1137,9 @@
       },
       "em_ev_charge_level": {
         "name": "EV-Ladestufe"
+      },
+      "em_ev_target_soc": {
+        "name": "EV-Ziel-Ladestand"
       }
     },
     "switch": {
