@@ -13,6 +13,7 @@ from custom_components.hyxi_cloud_dev.tariff import (
     Economics,
     PriceSlot,
     PriceSource,
+    PriceStatus,
 )
 
 AMS = timezone(timedelta(hours=1))
@@ -59,13 +60,13 @@ def test_sources_put_the_integration_first_and_enever_only_with_a_code():
         PriceSource.DAY_AHEAD,
         PriceSource.ENTSOE,
     ]
-    eneco = tariff.SUPPLIERS_BY_KEY["eneco"]
-    assert PriceSource.ENEVER not in tariff.sources_for(eneco)
+    greenchoice = tariff.SUPPLIERS_BY_KEY["greenchoice"]
+    assert PriceSource.ENEVER not in tariff.sources_for(greenchoice)
 
 
 def test_suppliers_without_an_integration_are_offered_market_ones():
-    eneco = tariff.SUPPLIERS_BY_KEY["eneco"]
-    assert tariff.integrations_for(eneco) == tariff.MARKET_INTEGRATIONS
+    greenchoice = tariff.SUPPLIERS_BY_KEY["greenchoice"]
+    assert tariff.integrations_for(greenchoice) == tariff.MARKET_INTEGRATIONS
     tibber = tariff.SUPPLIERS_BY_KEY["tibber"]
     assert tariff.integrations_for(tibber)[0] is tariff.TIBBER
 
@@ -210,6 +211,91 @@ def test_parse_enever():
     assert slots[0].hours == 0.25
     assert tariff.parse_enever({"data": "x"}, "ZP", AMS) == []
     assert tariff.parse_enever(None, "ZP", AMS) == []
+
+
+def test_parse_enever_feed_with_local_times():
+    """Enever's feed gives local times without an offset and prices as
+    strings; each hour lasts until the next."""
+    payload = {
+        "status": "true",
+        "data": [
+            {"datum": "2026-12-08 00:00:00", "prijs": "0.11", "prijsBE": "0.286865"},
+            {"datum": "2026-12-08 01:00:00", "prijs": "0.09", "prijsBE": "0.262629"},
+        ],
+        "code": "5",
+    }
+    slots = tariff.parse_enever(payload, "BE", AMS)
+    assert [slot.price for slot in slots] == [0.286865, 0.262629]
+    assert slots[0].start == datetime(2026, 12, 7, 23, 0, tzinfo=UTC)
+    assert slots[0].end == slots[1].start
+    assert slots[1].hours == 1
+
+
+def test_enever_error():
+    assert tariff.enever_error({"status": "true", "data": []}) is None
+    assert tariff.enever_error({"data": "Token ongeldig", "code": "2"}) is (
+        PriceStatus.INVALID_TOKEN
+    )
+    assert tariff.enever_error({"data": "Limiet bereikt", "code": 6}) is (
+        PriceStatus.TOKEN_LIMIT_REACHED
+    )
+    assert tariff.enever_error({"data": "x", "code": "9"}) is PriceStatus.FETCH_FAILED
+    assert tariff.enever_error("<html>") is PriceStatus.FETCH_FAILED
+
+
+# Enever's supplier codes, as the Enever integration lists them.
+ENEVER_CODES = {
+    "ANWB": "anwb",
+    "BE": "budget",
+    "CB": "coolblue",
+    "ED": "energiedirect",
+    "EE": "easyenergy",
+    "EG": "energiek",
+    "EN": "eneco",
+    "ES": "essent",
+    "EVO": "energie_vanons",
+    "EZ": "energyzero",
+    "FR": "frank",
+    "GSL": "groenestroom_lokaal",
+    "HE": "hegg",
+    "IN": "innova",
+    "MDE": "mijndomein",
+    "NE": "nextenergy",
+    "PE": "pure_energie",
+    "QU": "quatt",
+    "SS": "samsam",
+    "TI": "tibber",
+    "VDB": "vandebron",
+    "VF": "vattenfall",
+    "VON": "vrij_op_naam",
+    "WE": "wout",
+    "ZP": "zonneplan",
+}
+
+
+def test_enever_codes_match_enevers_list():
+    """Every supplier Enever lists has its code, and no other supplier has
+    one."""
+    assert {
+        s.enever_code: s.key for s in tariff.SUPPLIERS if s.enever_code
+    } == ENEVER_CODES
+
+
+def test_enever_integration_attributes():
+    """The Enever integration's prices_today list holds datetimes under
+    "time"; prices_tomorrow is None until tomorrow's prices are out."""
+    start = datetime(2026, 12, 8, 0, 0, tzinfo=AMS)
+    attributes = {
+        "today_average": 0.3,
+        "prices_today": [
+            {"time": start + timedelta(hours=hour), "price": price}
+            for hour, price in enumerate((0.31, 0.29))
+        ],
+        "prices_tomorrow": None,
+    }
+    slots = tariff.find_slot_lists(attributes, AMS)
+    assert [slot.price for slot in slots] == [0.31, 0.29]
+    assert slots[0].end == slots[1].start
 
 
 ENTSOE_XML = """<?xml version="1.0" encoding="UTF-8"?>
