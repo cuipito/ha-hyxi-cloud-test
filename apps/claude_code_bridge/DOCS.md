@@ -18,7 +18,7 @@ This app runs [Claude Code](https://code.claude.com/docs/en/overview) headless (
    claude setup-token
    ```
 
-   Approve in the browser; the terminal prints a token that is valid for one year. It isn't saved anywhere.
+   Approve in the browser; the terminal prints a token that is valid for one year and starts with `sk-ant-oat`. It isn't saved anywhere. Copy all of it: the terminal may wrap it over two lines, and the app drops line breaks and spaces from it.
 2. Paste it into the app's **Configuration** tab as `oauth_token`, save, and start the app.
 3. The **Log** tab shows the Claude Code version and `Listening on port 8099`. A warning `No Claude sign-in` means the token is missing.
 
@@ -64,7 +64,7 @@ The planner's **AI plan** sensor shows the HTTP status and reason in its `error`
 
 | `error` | Meaning |
 |---|---|
-| `HTTP 503 Claude Code is not signed in: ...` | No token, or the token expired or was revoked. Run `claude setup-token` again |
+| `HTTP 503 Claude Code is not signed in: ...` | No token, or Anthropic rejected it (`Invalid bearer token`: copied incompletely, expired or revoked). Run `claude setup-token` again |
 | `HTTP 429 Claude usage limit: ...` | Your subscription's usage limit is reached; the planner retries after 15 minutes |
 | `HTTP 504 no answer from Claude Code within 150 s` | The run took longer than `timeout`. Try `haiku`, or a shorter planner horizon |
 | `HTTP 404 unknown model: ...` | The model name isn't one Claude Code knows |

@@ -255,6 +255,15 @@ def test_conversation_and_content_parts(serve: Any, config_dir: Path) -> None:
             "Claude Code is not signed in: Not logged in - Please run /login",
         ),
         (
+            {
+                "is_error": True,
+                "result": "Failed to authenticate. API Error: 401 Invalid bearer token",
+                "api_error_status": 401,
+            },
+            503,
+            "Claude Code is not signed in: Failed to authenticate",
+        ),
+        (
             {"is_error": True, "result": "limit", "api_error": "rate_limit"},
             429,
             "Claude usage limit",
@@ -419,7 +428,7 @@ def test_load_settings(tmp_path: Path) -> None:
     options.write_text(
         json.dumps(
             {
-                "oauth_token": "from-options",
+                "oauth_token": ' "sk-ant-oat01-abc\n def" ',
                 "model": "sonnet",
                 "timeout": 5,
                 "effort": "default",
@@ -428,7 +437,7 @@ def test_load_settings(tmp_path: Path) -> None:
         )
     )
     settings = bridge.load_settings(options, {})
-    assert settings.oauth_token == "from-options"
+    assert settings.oauth_token == "sk-ant-oat01-abcdef"
     assert settings.model == "sonnet"
     assert settings.timeout == 10
     assert settings.effort == ""

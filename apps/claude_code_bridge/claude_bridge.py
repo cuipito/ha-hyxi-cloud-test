@@ -43,6 +43,9 @@ MODEL_ALIASES = ("haiku", "sonnet", "opus", "fable")
 # Request model names that mean "the app's default model".
 DEFAULT_MODEL_NAMES = frozenset({"", "default", "claude", "claude-code"})
 EFFORTS = frozenset({"low", "medium", "high", "xhigh", "max"})
+AUTH_ERRORS = frozenset(
+    {"no_credential", "authentication_failed", "oauth_org_not_allowed"}
+)
 # Reason phrases are sent as Latin-1; keep them plain ASCII.
 NON_ASCII_RE = re.compile(r"[^\x20-\x7e\s]")
 MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:\[\]-]{0,99}$")
@@ -116,14 +119,20 @@ def load_settings(
         timeout=max(10, int(pick("timeout", DEFAULT_TIMEOUT_S))),
         effort=effort if effort in EFFORTS else "",
         api_key=str(pick("api_key", "")).strip(),
-        oauth_token=str(
+        oauth_token=clean_token(
             env.get("CLAUDE_CODE_OAUTH_TOKEN") or options.get("oauth_token") or ""
-        ).strip(),
+        ),
         config_dir=str(pick("config_dir", DEFAULT_CONFIG_DIR)),
         port=int(pick("port", DEFAULT_PORT)),
         claude=str(pick("claude", "claude")),
         log_level=str(pick("log_level", "info")).lower(),
     )
+
+
+def clean_token(value: Any) -> str:
+    """The token without the line breaks, spaces and quotes a copy from a
+    terminal can bring along."""
+    return re.sub(r"\s+", "", str(value)).strip("'\"")
 
 
 # ── Request → prompt ─────────────────────────────────────────────────────
@@ -256,7 +265,7 @@ def result_error(result: dict[str, Any]) -> BridgeError:
     message = one_line(str(result.get("result") or kind))
     if kind == "rate_limit" or result.get("api_error_status") == 429:
         return BridgeError(429, f"Claude usage limit: {message}", kind)
-    if kind in ("no_credential", "authentication_failed", "oauth_org_not_allowed"):
+    if kind in AUTH_ERRORS or result.get("api_error_status") in (401, 403):
         return BridgeError(503, f"Claude Code is not signed in: {message}", kind)
     if kind == "model_not_found":
         return BridgeError(404, f"unknown model: {message}", kind)
