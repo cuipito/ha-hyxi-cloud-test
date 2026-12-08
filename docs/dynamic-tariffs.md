@@ -40,9 +40,8 @@ free token (250 requests a month).
 
 ## Suppliers
 
-"Enever" is the supplier's code in Enever's feed (price field `prijs<code>`).
-Codes marked * are inferred from Enever's parameter list, whose legend omits
-them.
+"Enever" is the supplier's code in Enever's feed (price field `prijs<code>`),
+as the [Enever integration](https://github.com/MvRens/ha-enever) lists them.
 
 | Supplier | Quarter-hour prices | Home Assistant integration | Enever | Other ways |
 |---|---|---|---|---|
@@ -51,12 +50,12 @@ them.
 | Coolblue Energie | Yes | – | CB | – |
 | DELTA Energie | No | – | – | App |
 | easyEnergy | Yes | easyEnergy (core) | EE | easyEnergy public API |
-| Eneco | No | – | – | App |
+| Eneco | No | – | EN | App |
 | Energiedirect | Not stated | – | ED | Regelneef app |
-| Energiek | Yes | – | – | – |
+| Energiek | Yes | – | EG | – |
 | Energie VanOns | No | EnergyZero (core, virtual) | EVO | EnergyZero public API |
 | EnergyZero | Yes | EnergyZero (core) | EZ | Public API, no key |
-| ENGIE | No | – | EG* | App |
+| ENGIE | No | – | – | App |
 | Essent | No | Essent (core, since 2025.12, no login) | ES | – |
 | Frank Energie | Yes | Frank Energie (HACS) | FR | Public GraphQL API |
 | Greenchoice | Yes | – | – | App |
@@ -72,10 +71,10 @@ them.
 | SamSam | Not stated | – | SS | – |
 | Tibber | Yes | Tibber (core, token; `tibber.get_prices`) | TI | GraphQL API with token |
 | Vandebron | No | – | VDB | App |
-| Vattenfall | No | – | VF* | App |
+| Vattenfall | No | – | VF | App |
 | Vrij op naam | Not stated | – | VON | – |
 | Wout Energie | Not stated | – | WE | – |
-| ZonderGas | Not stated | EnergyZero (core, virtual) | ZG | EnergyZero public API |
+| ZonderGas | Not stated | EnergyZero (core, virtual) | – | EnergyZero public API |
 | Zonneplan | Yes | Zonneplan (core, since 2026.10, email code) and Zonneplan ONE (HACS) | ZP | – |
 | Zonopnaam | No | – | – | Monthly PDF only |
 
@@ -105,6 +104,8 @@ the recommended one first:
    lists of start/price entries), or calls the integration's price action for
    EnergyZero, easyEnergy, Nord Pool and Tibber. Units in ct/kWh or EUR/MWh
    are converted. A sensor without a list gives at least the current price.
+   With the Enever integration installed, its sensor for the chosen supplier
+   is suggested.
 2. **Enever price feed**, for suppliers Enever lists: asks for the Enever
    token. Prices are all-in. The Energy Manager asks for today's prices once a
    day and tomorrow's from 13:00, retrying at most hourly, about three
@@ -129,6 +130,13 @@ Three entities appear on the Energy Manager device:
 - **Electricity Price** (EUR/kWh): the all-in import price now, with the
   coming prices (`prices`) and today's minimum, maximum and average.
 - **Feed-in Price** (EUR/kWh): the feed-in price now and coming.
+
+Both carry a `status` attribute that says why the price is unknown:
+`waiting` (a fetch is running), `no_prices` (the source has no price for
+now, for instance no list for this supplier), `fetch_failed`,
+`invalid_token`, `token_limit_reached` (Enever's monthly limit),
+`price_entity_missing` or `price_entity_unavailable` (the chosen price
+sensor), or `ok`.
 - **Price Advice**: what the prices say the battery should do in the current
   slot: `grid_charge`, `hold`, `self_consume` or `export`, with the numbers
   behind it.

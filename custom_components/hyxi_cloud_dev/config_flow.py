@@ -147,6 +147,7 @@ from .tariff import (
     integrations_for,
     sources_for,
 )
+from .tariff_manager import supplier_price_entity
 
 TRANSPORT_OPTIONS: list[selector.SelectOptionDict] = [
     {"value": TRANSPORT_CLOUD, "label": "HYXI Cloud (online account)"},
@@ -1802,11 +1803,15 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 )
             }
         )
+        suggested = await self._async_with_dashboard(self._options)
+        if not suggested.get(CONF_EM_TARIFF_PRICE_ENTITY):
+            # The supplier's sensor of the Enever integration, when installed.
+            enever = supplier_price_entity(self.hass, self._supplier())
+            if enever:
+                suggested[CONF_EM_TARIFF_PRICE_ENTITY] = enever
         return self.async_show_form(
             step_id="em_tariff_integration",
-            data_schema=self.add_suggested_values_to_schema(
-                schema, await self._async_with_dashboard(self._options)
-            ),
+            data_schema=self.add_suggested_values_to_schema(schema, suggested),
             errors=errors,
             description_placeholders=self._tariff_placeholders(),
         )

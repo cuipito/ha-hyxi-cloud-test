@@ -39,6 +39,21 @@ class PriceSource(StrEnum):
     ENTSOE = "entsoe"
 
 
+class PriceStatus(StrEnum):
+    """Why a price entity has a price now, or why it has none."""
+
+    OK = "ok"
+    # A fetch is running.
+    WAITING = "waiting"
+    # The source answered, but with no price for now.
+    NO_PRICES = "no_prices"
+    FETCH_FAILED = "fetch_failed"
+    INVALID_TOKEN = "invalid_token"
+    TOKEN_LIMIT_REACHED = "token_limit_reached"
+    PRICE_ENTITY_MISSING = "price_entity_missing"
+    PRICE_ENTITY_UNAVAILABLE = "price_entity_unavailable"
+
+
 class Advice(StrEnum):
     """What the prices say the battery should do in the current slot."""
 
@@ -123,12 +138,12 @@ SUPPLIERS: tuple[Supplier, ...] = (
     Supplier("coolblue", "Coolblue Energie", (ENEVER,), "CB"),
     Supplier("delta", "DELTA Energie"),
     Supplier("easyenergy", "easyEnergy", (EASYENERGY, ENEVER), "EE"),
-    Supplier("eneco", "Eneco"),
+    Supplier("eneco", "Eneco", (ENEVER,), "EN"),
     Supplier("energiedirect", "Energiedirect", (ENEVER,), "ED"),
-    Supplier("energiek", "Energiek"),
+    Supplier("energiek", "Energiek", (ENEVER,), "EG"),
     Supplier("energie_vanons", "Energie VanOns", (ENERGYZERO, ENEVER), "EVO"),
     Supplier("energyzero", "EnergyZero", (ENERGYZERO, ENEVER), "EZ"),
-    Supplier("engie", "ENGIE", (ENEVER,), "EG"),
+    Supplier("engie", "ENGIE"),
     Supplier("essent", "Essent", (ESSENT, ENEVER), "ES"),
     Supplier("frank", "Frank Energie", (FRANK_ENERGIE, ENEVER), "FR"),
     Supplier("greenchoice", "Greenchoice"),
@@ -147,7 +162,7 @@ SUPPLIERS: tuple[Supplier, ...] = (
     Supplier("vattenfall", "Vattenfall", (ENEVER,), "VF"),
     Supplier("vrij_op_naam", "Vrij op naam", (ENEVER,), "VON"),
     Supplier("wout", "Wout Energie", (ENEVER,), "WE"),
-    Supplier("zondergas", "ZonderGas", (ENERGYZERO, ENEVER), "ZG"),
+    Supplier("zondergas", "ZonderGas", (ENERGYZERO,)),
     Supplier("zonneplan", "Zonneplan", (ZONNEPLAN, ZONNEPLAN_ONE, ENEVER), "ZP"),
     Supplier(SUPPLIER_OTHER, "Other"),
 )
@@ -347,6 +362,22 @@ def parse_energyzero(payload: Any, tz: tzinfo, stream: str = "base") -> list[Pri
         return []
     items = payload.get(stream)
     return parse_slots(items, tz) if isinstance(items, list) else []
+
+
+# Enever's answer codes for a request it refuses.
+_ENEVER_ERRORS = {
+    "2": PriceStatus.INVALID_TOKEN,
+    "6": PriceStatus.TOKEN_LIMIT_REACHED,
+}
+
+
+def enever_error(payload: Any) -> PriceStatus | None:
+    """Why an Enever response holds no price list; None when it holds one."""
+    if not isinstance(payload, Mapping):
+        return PriceStatus.FETCH_FAILED
+    if isinstance(payload.get("data"), list):
+        return None
+    return _ENEVER_ERRORS.get(str(payload.get("code")), PriceStatus.FETCH_FAILED)
 
 
 def parse_enever(

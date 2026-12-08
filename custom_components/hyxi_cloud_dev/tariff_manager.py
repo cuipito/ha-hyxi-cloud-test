@@ -18,6 +18,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 import aiohttp
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -43,7 +44,7 @@ from .const import (
     CONF_EM_TARIFF_WEAR_COST,
     ENTSOE_AREA_NL,
 )
-from .tariff import PriceSlot, PriceSource
+from .tariff import PriceSlot, PriceSource, PriceStatus
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -78,6 +79,15 @@ QUARTER_HOUR_SUPPLIERS = frozenset(
 )
 # Prices in these integrations' attributes need scaling to EUR/kWh.
 PLATFORM_SCALES = {"zonneplan_one": 1e-7}
+
+
+class SourceError(Exception):
+    """A price source refused the request, for the reason in status."""
+
+    def __init__(self, status: PriceStatus) -> None:
+        """Keep the reason."""
+        super().__init__(status.value)
+        self.status = status
 
 
 @dataclass(frozen=True)
@@ -147,6 +157,25 @@ def economics_from_options(options: Mapping[str, Any]) -> tariff.Economics:
     )
 
 
+def supplier_price_entity(hass: HomeAssistant, supplier: tariff.Supplier) -> str | None:
+    """The Enever integration's enabled electricity price sensor for the
+    supplier, if it is installed."""
+    if not supplier.enever_code:
+        return None
+    suffix = f"_electricity_{supplier.enever_code}"
+    return next(
+        (
+            entry.entity_id
+            for entry in er.async_get(hass).entities.values()
+            if entry.platform == tariff.ENEVER.domain
+            and entry.domain == "sensor"
+            and entry.unique_id.endswith(suffix)
+            and entry.disabled_by is None
+        ),
+        None,
+    )
+
+
 def _slot_dicts(slots: list[PriceSlot]) -> list[dict[str, Any]]:
     return [
         {
@@ -191,6 +220,10 @@ class TariffManager:
         self.export_slots: list[PriceSlot] = []
         self.advice: tariff.AdviceResult | None = None
         self._last_fetch: datetime | None = None
+        # Why the last fetch brought no prices; None after one that worked.
+        self._fetch_status: PriceStatus | None = None
+        # The price status last logged, to log each change once.
+        self._logged_status: PriceStatus | None = None
         self._fetching = False
         self._callbacks: list[Callable[[], None]] = []
         self._unsub: Callable[[], None] | None = None
@@ -229,13 +262,54 @@ class TariffManager:
         slot = tariff.slot_at(self.export_slots, now or dt_util.utcnow())
         return slot.price if slot else None
 
+    def price_status(self, now: datetime | None = None) -> PriceStatus:
+        """Whether there is an import price now, or why there is none."""
+        now = now or dt_util.utcnow()
+        if tariff.slot_at(self.import_slots, now):
+            return PriceStatus.OK
+        if self.source is PriceSource.INTEGRATION:
+            entity_status = self._entity_status(self._price_entity)
+            if entity_status is not None:
+                return entity_status
+        if self._fetching:
+            return PriceStatus.WAITING
+        return self._fetch_status or PriceStatus.NO_PRICES
+
+    def feed_in_status(self, now: datetime | None = None) -> PriceStatus:
+        """Whether there is a feed-in price now, or why there is none."""
+        now = now or dt_util.utcnow()
+        if tariff.slot_at(self.export_slots, now):
+            return PriceStatus.OK
+        if not self._feed_in_entity:
+            return self.price_status(now)
+        return self._entity_status(self._feed_in_entity) or PriceStatus.NO_PRICES
+
+    def _entity_status(self, entity_id: str | None) -> PriceStatus | None:
+        """What is wrong with a price entity, if anything."""
+        state = self._hass.states.get(entity_id) if entity_id else None
+        if state is None:
+            return PriceStatus.PRICE_ENTITY_MISSING
+        if state.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
+            return PriceStatus.PRICE_ENTITY_UNAVAILABLE
+        return None
+
     def price_attributes(self, now: datetime | None = None) -> dict[str, Any]:
         """The price list from now on and today's figures."""
-        return self._attributes(self.import_slots, now or dt_util.utcnow())
+        now = now or dt_util.utcnow()
+        attributes = self._attributes(self.import_slots, now)
+        attributes["status"] = self.price_status(now).value
+        if self.source is PriceSource.INTEGRATION:
+            attributes["price_entity"] = self._price_entity
+        return attributes
 
     def feed_in_attributes(self, now: datetime | None = None) -> dict[str, Any]:
         """The feed-in price list from now on and today's figures."""
-        return self._attributes(self.export_slots, now or dt_util.utcnow())
+        now = now or dt_util.utcnow()
+        attributes = self._attributes(self.export_slots, now)
+        attributes["status"] = self.feed_in_status(now).value
+        if self._feed_in_entity:
+            attributes["feed_in_entity"] = self._feed_in_entity
+        return attributes
 
     def _attributes(self, slots: list[PriceSlot], now: datetime) -> dict[str, Any]:
         local_now = dt_util.as_local(now)
@@ -295,6 +369,15 @@ class TariffManager:
             fetched: list[PriceSlot] = []
             for day in self._days_missing(now):
                 fetched += await self._fetch_day(day)
+            self._fetch_status = None
+        except SourceError as err:
+            _LOGGER.warning(
+                "Energy Manager: %s refused the price request: %s",
+                self.source.value,
+                err.status.value,
+            )
+            self._fetch_status = err.status
+            fetched = []
         except (
             TimeoutError,
             aiohttp.ClientError,
@@ -306,6 +389,7 @@ class TariffManager:
                 self.source.value,
                 type(err).__name__,
             )
+            self._fetch_status = PriceStatus.FETCH_FAILED
             fetched = []
         finally:
             self._fetching = False
@@ -327,16 +411,17 @@ class TariffManager:
     async def _fetch_enever(self, day: date) -> list[PriceSlot]:
         today = dt_util.now().date()
         name = "vandaag" if day <= today else "morgen"
-        params = {"token": self._api_key}
         quarter = self.supplier.key in QUARTER_HOUR_SUPPLIERS
-        if quarter:
-            params["resolution"] = "15"
+        params = {"token": self._api_key, "resolution": "15" if quarter else "60"}
         session = async_get_clientsession(self._hass)
         async with session.get(
             ENEVER_URL.format(day=name), params=params, timeout=REQUEST_TIMEOUT
         ) as response:
             response.raise_for_status()
             payload = await response.json(content_type=None)
+        error = tariff.enever_error(payload)
+        if error is not None:
+            raise SourceError(error)
         code = self.supplier.enever_code or ""
         return tariff.parse_enever(
             payload, code, dt_util.get_default_time_zone(), 15 if quarter else 60
@@ -469,5 +554,20 @@ class TariffManager:
             if battery is not None
             else None
         )
+        self._log_status(now)
         for cb in list(self._callbacks):
             cb()
+
+    def _log_status(self, now: datetime) -> None:
+        """Log the price status each time it changes."""
+        status = self.price_status(now)
+        if status is self._logged_status:
+            return
+        self._logged_status = status
+        _LOGGER.info(
+            "Energy Manager prices from %s (%s): %s, %d price slots known",
+            self.source.value,
+            self._price_entity if self.source is PriceSource.INTEGRATION else "-",
+            status.value,
+            len(self.import_slots),
+        )
