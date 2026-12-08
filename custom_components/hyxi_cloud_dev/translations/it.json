@@ -162,7 +162,8 @@
           "em_loop_interval": "Intervallo Ciclo Decisionale (secondi)",
           "em_dry_run": "Modalità Simulazione (nessuna chiamata API)",
           "em_tariff_supplier": "Fornitore di energia (prezzi dinamici)",
-          "em_ai_enabled": "Pianificatore energetico IA (facoltativo)"
+          "em_ai_enabled": "Pianificatore energetico IA (facoltativo)",
+          "go_back": "Torna alla pagina precedente"
         },
         "data_description": {
           "em_extra_pv_entities": "Sensori di potenza di inverter solari che questo dispositivo non misura, come un SolarEdge. La loro produzione viene sommata al FV proprio di questo dispositivo quando il Gestore Energia decide se caricare la batteria dal solare. Usa sensori che si aggiornano ogni pochi secondi.",
@@ -178,21 +179,24 @@
           "em_tariff_integration": "Sensore di prezzo di un'integrazione installata (consigliato)",
           "em_tariff_enever": "Feed prezzi Enever (token Enever gratuito)",
           "em_tariff_day_ahead": "Prezzo di mercato day-ahead da EnergyZero (senza chiave) più i tuoi costi",
-          "em_tariff_entsoe": "Prezzo di mercato day-ahead da ENTSO-E (token di sicurezza) più i tuoi costi"
+          "em_tariff_entsoe": "Prezzo di mercato day-ahead da ENTSO-E (token di sicurezza) più i tuoi costi",
+          "go_back": "Torna alla pagina precedente"
         }
       },
       "em_tariff_integration": {
         "title": "Sensore di prezzo",
         "description": "⚠️ Installa e configura prima l'integrazione, poi scegli qui il suo sensore del prezzo attuale dell'elettricità. Per {supplier}:\n{integrations}\n\nL'Energy Manager legge l'elenco dei prezzi dagli attributi del sensore, oppure lo chiede all'integrazione se offre un'azione sui prezzi.",
         "data": {
-          "em_tariff_price_entity": "Sensore del prezzo dell'elettricità"
+          "em_tariff_price_entity": "Sensore del prezzo dell'elettricità",
+          "go_back": "Torna alla pagina precedente"
         }
       },
       "em_tariff_enever": {
         "title": "Feed prezzi Enever",
         "description": "Enever pubblica i prezzi finali di {supplier} e della maggior parte degli altri fornitori olandesi. Richiedi un token gratuito su enever.nl (Prijzenfeeds). Il token gratuito consente 250 richieste al mese; l'Energy Manager ne usa circa tre al giorno.",
         "data": {
-          "em_tariff_api_key": "Token API"
+          "em_tariff_api_key": "Token API",
+          "go_back": "Torna alla pagina precedente"
         }
       },
       "em_tariff_entsoe": {
@@ -200,7 +204,8 @@
         "description": "Prezzi day-ahead per qualsiasi zona di offerta europea. Registrati su transparency.entsoe.eu e richiedi l'accesso all'API per ottenere un token di sicurezza. Aggiungi i costi del tuo fornitore nella pagina successiva.",
         "data": {
           "em_tariff_api_key": "Token di sicurezza",
-          "em_tariff_area": "Zona di offerta (codice EIC)"
+          "em_tariff_area": "Zona di offerta (codice EIC)",
+          "go_back": "Torna alla pagina precedente"
         }
       },
       "em_tariff_costs": {
@@ -215,7 +220,8 @@
           "em_tariff_efficiency_pct": "Rendimento di andata e ritorno della batteria",
           "em_tariff_wear_cost": "Costo di usura della batteria",
           "em_tariff_grid_charge": "Consenti la carica dalla rete nelle ore economiche",
-          "em_tariff_export": "Consenti la vendita dell'energia della batteria alla rete"
+          "em_tariff_export": "Consenti la vendita dell'energia della batteria alla rete",
+          "go_back": "Torna alla pagina precedente"
         },
         "data_description": {
           "em_tariff_grid_charge": "Disattivato per impostazione predefinita. Se attivo, il consiglio di prezzo può caricare la batteria dalla rete nelle ore più economiche se seguono ore più care che ripagano perdite e usura.",
@@ -227,14 +233,16 @@
         "description": "Come raggiunge il modello l'Energy Manager? Le attività IA usano le integrazioni IA configurate in Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama e altre). Usa un endpoint compatibile OpenAI per un server locale llama.cpp, LM Studio o vLLM.",
         "menu_options": {
           "em_ai_ai_task": "Attività IA di un'integrazione IA di Home Assistant (consigliato)",
-          "em_ai_openai": "Endpoint compatibile OpenAI (llama.cpp, LM Studio, vLLM, ...)"
+          "em_ai_openai": "Endpoint compatibile OpenAI (llama.cpp, LM Studio, vLLM, ...)",
+          "go_back": "Torna alla pagina precedente"
         }
       },
       "em_ai_ai_task": {
         "title": "Attività IA",
         "description": "Scegli l'entità attività IA, oppure lascia vuoto per usare quella predefinita in Impostazioni > Sistema > IA.",
         "data": {
-          "em_ai_task_entity": "Entità attività IA (facoltativo)"
+          "em_ai_task_entity": "Entità attività IA (facoltativo)",
+          "go_back": "Torna alla pagina precedente"
         }
       },
       "em_ai_openai": {
@@ -243,7 +251,8 @@
         "data": {
           "em_ai_url": "URL di base",
           "em_ai_model": "Modello",
-          "em_ai_api_key": "Chiave API (facoltativo)"
+          "em_ai_api_key": "Chiave API (facoltativo)",
+          "go_back": "Torna alla pagina precedente"
         }
       },
       "em_ai_inputs": {
@@ -257,7 +266,8 @@
           "em_ai_outdoor_temp_entity": "Sensore temperatura esterna (facoltativo)",
           "em_ai_load_entities": "Altri carichi (facoltativo)",
           "em_ai_import_limit_w": "Limite di prelievo dalla rete in carica (facoltativo)",
-          "em_ai_notes": "Note per l'IA (facoltativo)"
+          "em_ai_notes": "Note per l'IA (facoltativo)",
+          "go_back": "Torna alla pagina precedente"
         },
         "data_description": {
           "em_ai_solar_forecast_entity": "Lascia vuoto per usare la previsione solare della dashboard Energia. Un sensore con una previsione oraria negli attributi, come la previsione di oggi di Solcast.",
@@ -268,7 +278,7 @@
       },
       "em_ai_heating": {
         "title": "Pompa di calore",
-        "description": "Solo se una pompa di calore riscalda la casa; altrimenti lascia vuoto il termostato.",
+        "description": "Solo se una pompa di calore riscalda la casa; altrimenti lascia vuoto il termostato. Senza termostato non viene controllato nulla.",
         "data": {
           "em_ai_climate_entity": "Termostato della pompa di calore (facoltativo)",
           "em_ai_indoor_temp_entity": "Sensore temperatura interna (facoltativo)",
@@ -276,7 +286,8 @@
           "em_ai_heat_pump_cop_entity": "Sensore COP pompa di calore (facoltativo)",
           "em_ai_heat_pump_rated_w": "Potenza nominale pompa di calore (facoltativo)",
           "em_ai_preheat_offset": "Margine di preriscaldamento",
-          "em_ai_min_temp": "Temperatura interna minima"
+          "em_ai_min_temp": "Temperatura interna minima",
+          "go_back": "Torna alla pagina precedente"
         },
         "data_description": {
           "em_ai_preheat_offset": "Di quanto il piano può preriscaldare sopra l'obiettivo, e scendere sotto nelle ore eco.",
@@ -290,7 +301,8 @@
       "no_public_url": "Il push richiede un URL HTTPS pubblico raggiungibile dal cloud HYXI. Configura Home Assistant Cloud o un URL HTTPS esterno (Impostazioni → Sistema → Rete), oppure inserisci un URL personalizzato che inizi con https://.",
       "price_entity_missing": "Quel sensore non esiste. Installa e configura prima l'integrazione dei prezzi, poi scegli il suo sensore.",
       "api_key_required": "Inserisci il token.",
-      "invalid_url": "Inserisci un URL che inizi con http:// o https://."
+      "invalid_url": "Inserisci un URL che inizi con http:// o https://.",
+      "model_required": "Inserisci il nome del modello."
     }
   },
   "entity": {

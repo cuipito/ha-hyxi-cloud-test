@@ -162,7 +162,8 @@
           "em_loop_interval": "决策循环间隔（秒）",
           "em_dry_run": "演练模式（不调用 API）",
           "em_tariff_supplier": "电力供应商（动态电价）",
-          "em_ai_enabled": "AI 能源规划器（可选）"
+          "em_ai_enabled": "AI 能源规划器（可选）",
+          "go_back": "返回上一页"
         },
         "data_description": {
           "em_extra_pv_entities": "本设备未计量的光伏逆变器（如 SolarEdge）的功率传感器。能源管理器决定是否用太阳能为电池充电时，会将它们的输出与本设备自身的光伏发电相加。请使用每隔几秒更新一次的传感器。",
@@ -178,21 +179,24 @@
           "em_tariff_integration": "已安装集成的电价传感器（推荐）",
           "em_tariff_enever": "Enever 电价源（免费 Enever 令牌）",
           "em_tariff_day_ahead": "EnergyZero 日前市场电价（无需密钥）加上你的费用",
-          "em_tariff_entsoe": "ENTSO-E 日前市场电价（安全令牌）加上你的费用"
+          "em_tariff_entsoe": "ENTSO-E 日前市场电价（安全令牌）加上你的费用",
+          "go_back": "返回上一页"
         }
       },
       "em_tariff_integration": {
         "title": "电价传感器",
         "description": "⚠️ 请先安装并设置该集成，然后在此选择其当前电价传感器。{supplier} 可用：\n{integrations}\n\nEnergy Manager 会从传感器属性中读取电价列表；如果集成提供电价操作，则向其请求。",
         "data": {
-          "em_tariff_price_entity": "电价传感器"
+          "em_tariff_price_entity": "电价传感器",
+          "go_back": "返回上一页"
         }
       },
       "em_tariff_enever": {
         "title": "Enever 电价源",
         "description": "Enever 发布 {supplier} 及大多数其他荷兰供应商的含税总价。请在 enever.nl（Prijzenfeeds）申请免费令牌。免费令牌每月可请求 250 次；Energy Manager 每天约使用三次。",
         "data": {
-          "em_tariff_api_key": "API 令牌"
+          "em_tariff_api_key": "API 令牌",
+          "go_back": "返回上一页"
         }
       },
       "em_tariff_entsoe": {
@@ -200,7 +204,8 @@
         "description": "任意欧洲竞价区的日前电价。请在 transparency.entsoe.eu 注册并申请 API 访问以获取安全令牌。在下一页填写供应商的费用。",
         "data": {
           "em_tariff_api_key": "安全令牌",
-          "em_tariff_area": "竞价区（EIC 代码）"
+          "em_tariff_area": "竞价区（EIC 代码）",
+          "go_back": "返回上一页"
         }
       },
       "em_tariff_costs": {
@@ -215,7 +220,8 @@
           "em_tariff_efficiency_pct": "电池往返效率",
           "em_tariff_wear_cost": "电池损耗成本",
           "em_tariff_grid_charge": "允许在低价时段从电网充电",
-          "em_tariff_export": "允许将电池电量卖给电网"
+          "em_tariff_export": "允许将电池电量卖给电网",
+          "go_back": "返回上一页"
         },
         "data_description": {
           "em_tariff_grid_charge": "默认关闭。开启后，如果之后有能抵消损耗和磨损的高价时段，电价建议可在最便宜的时段从电网为电池充电。",
@@ -227,14 +233,16 @@
         "description": "Energy Manager 如何访问模型？AI 任务使用 Home Assistant 中已设置的 AI 集成（OpenAI、Google Gemini、Anthropic Claude、Ollama 等）。本地 llama.cpp、LM Studio 或 vLLM 服务器请使用 OpenAI 兼容端点。",
         "menu_options": {
           "em_ai_ai_task": "Home Assistant AI 集成的 AI 任务（推荐）",
-          "em_ai_openai": "OpenAI 兼容端点（llama.cpp、LM Studio、vLLM 等）"
+          "em_ai_openai": "OpenAI 兼容端点（llama.cpp、LM Studio、vLLM 等）",
+          "go_back": "返回上一页"
         }
       },
       "em_ai_ai_task": {
         "title": "AI 任务",
         "description": "选择 AI 任务实体，或留空以使用 设置 > 系统 > AI 中的默认实体。",
         "data": {
-          "em_ai_task_entity": "AI 任务实体（可选）"
+          "em_ai_task_entity": "AI 任务实体（可选）",
+          "go_back": "返回上一页"
         }
       },
       "em_ai_openai": {
@@ -243,7 +251,8 @@
         "data": {
           "em_ai_url": "基础 URL",
           "em_ai_model": "模型",
-          "em_ai_api_key": "API 密钥（可选）"
+          "em_ai_api_key": "API 密钥（可选）",
+          "go_back": "返回上一页"
         }
       },
       "em_ai_inputs": {
@@ -257,7 +266,8 @@
           "em_ai_outdoor_temp_entity": "室外温度传感器（可选）",
           "em_ai_load_entities": "其他负载（可选）",
           "em_ai_import_limit_w": "充电时的电网取电上限（可选）",
-          "em_ai_notes": "给 AI 的备注（可选）"
+          "em_ai_notes": "给 AI 的备注（可选）",
+          "go_back": "返回上一页"
         },
         "data_description": {
           "em_ai_solar_forecast_entity": "留空则使用能源仪表板的太阳能预测。属性中含逐小时预测的传感器，例如 Solcast 的今日预测。",
@@ -268,7 +278,7 @@
       },
       "em_ai_heating": {
         "title": "热泵",
-        "description": "仅当房屋由热泵供暖时填写；否则将恒温器留空。",
+        "description": "仅当房屋由热泵供暖时填写；否则将恒温器留空。没有恒温器时不会进行任何控制。",
         "data": {
           "em_ai_climate_entity": "热泵恒温器（可选）",
           "em_ai_indoor_temp_entity": "室内温度传感器（可选）",
@@ -276,7 +286,8 @@
           "em_ai_heat_pump_cop_entity": "热泵 COP 传感器（可选）",
           "em_ai_heat_pump_rated_w": "热泵额定功率（可选）",
           "em_ai_preheat_offset": "预热幅度",
-          "em_ai_min_temp": "最低室内温度"
+          "em_ai_min_temp": "最低室内温度",
+          "go_back": "返回上一页"
         },
         "data_description": {
           "em_ai_preheat_offset": "计划可高于目标预热的幅度，以及在节能时段低于目标的幅度。",
@@ -290,7 +301,8 @@
       "no_public_url": "推送需要一个 HYXI 云可以访问的公网 HTTPS 地址。请设置 Home Assistant Cloud 或外部 HTTPS 地址（设置 → 系统 → 网络），或填写以 https:// 开头的自定义 URL。",
       "price_entity_missing": "该传感器不存在。请先安装并设置电价集成，然后选择其传感器。",
       "api_key_required": "请输入令牌。",
-      "invalid_url": "请输入以 http:// 或 https:// 开头的 URL。"
+      "invalid_url": "请输入以 http:// 或 https:// 开头的 URL。",
+      "model_required": "请输入模型名称。"
     }
   },
   "entity": {

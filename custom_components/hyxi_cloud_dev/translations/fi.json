@@ -162,7 +162,8 @@
           "em_loop_interval": "Päätössilmukan aikaväli (sekuntia)",
           "em_dry_run": "Testitila (ei API-kutsuja)",
           "em_tariff_supplier": "Sähkönmyyjä (dynaamiset hinnat)",
-          "em_ai_enabled": "Tekoälyenergiasuunnittelija (valinnainen)"
+          "em_ai_enabled": "Tekoälyenergiasuunnittelija (valinnainen)",
+          "go_back": "Palaa edelliselle sivulle"
         },
         "data_description": {
           "em_extra_pv_entities": "Niiden aurinkoinvertterien tehoanturit, joita tämä laite ei mittaa, kuten SolarEdge. Niiden tuotto lisätään tämän laitteen omaan aurinkotuotantoon, kun Energianhallinta päättää, ladataanko akkua aurinkosähköllä. Käytä antureita, jotka päivittyvät muutaman sekunnin välein.",
@@ -178,21 +179,24 @@
           "em_tariff_integration": "Asennetun integraation hinta-anturi (suositus)",
           "em_tariff_enever": "Enever-hintasyöte (ilmainen Enever-tunniste)",
           "em_tariff_day_ahead": "EnergyZeron day-ahead-markkinahinta (ei avainta) ja omat kulusi",
-          "em_tariff_entsoe": "ENTSO-E:n day-ahead-markkinahinta (suojaustunniste) ja omat kulusi"
+          "em_tariff_entsoe": "ENTSO-E:n day-ahead-markkinahinta (suojaustunniste) ja omat kulusi",
+          "go_back": "Palaa edelliselle sivulle"
         }
       },
       "em_tariff_integration": {
         "title": "Hinta-anturi",
         "description": "⚠️ Asenna ja määritä integraatio ensin ja valitse sitten tästä sen nykyisen sähkönhinnan anturi. Myyjälle {supplier}:\n{integrations}\n\nEnergy Manager lukee hintalistan anturin attribuuteista tai pyytää sen integraatiolta, jos sillä on hintatoiminto.",
         "data": {
-          "em_tariff_price_entity": "Sähkönhinnan anturi"
+          "em_tariff_price_entity": "Sähkönhinnan anturi",
+          "go_back": "Palaa edelliselle sivulle"
         }
       },
       "em_tariff_enever": {
         "title": "Enever-hintasyöte",
         "description": "Enever julkaisee myyjän {supplier} ja useimpien muiden hollantilaisten myyjien kokonaishinnat. Pyydä ilmainen tunniste osoitteesta enever.nl (Prijzenfeeds). Ilmainen tunniste sallii 250 pyyntöä kuukaudessa; Energy Manager käyttää noin kolme päivässä.",
         "data": {
-          "em_tariff_api_key": "API-tunniste"
+          "em_tariff_api_key": "API-tunniste",
+          "go_back": "Palaa edelliselle sivulle"
         }
       },
       "em_tariff_entsoe": {
@@ -200,7 +204,8 @@
         "description": "Day-ahead-hinnat mille tahansa eurooppalaiselle tarjousalueelle. Rekisteröidy osoitteessa transparency.entsoe.eu ja pyydä API-käyttöoikeutta saadaksesi suojaustunnisteen. Lisää myyjäsi kulut seuraavalla sivulla.",
         "data": {
           "em_tariff_api_key": "Suojaustunniste",
-          "em_tariff_area": "Tarjousalue (EIC-koodi)"
+          "em_tariff_area": "Tarjousalue (EIC-koodi)",
+          "go_back": "Palaa edelliselle sivulle"
         }
       },
       "em_tariff_costs": {
@@ -215,7 +220,8 @@
           "em_tariff_efficiency_pct": "Akun kokonaishyötysuhde",
           "em_tariff_wear_cost": "Akun kulumiskustannus",
           "em_tariff_grid_charge": "Salli lataus verkosta halvoilla tunneilla",
-          "em_tariff_export": "Salli akun energian myynti verkkoon"
+          "em_tariff_export": "Salli akun energian myynti verkkoon",
+          "go_back": "Palaa edelliselle sivulle"
         },
         "data_description": {
           "em_tariff_grid_charge": "Oletuksena pois. Kun päällä, hintasuositus voi ladata akkua verkosta halvimpina tunteina, jos niitä seuraa kalliimpia tunteja, jotka maksavat häviöt ja kulumisen takaisin.",
@@ -227,14 +233,16 @@
         "description": "Miten Energy Manager tavoittaa mallin? Tekoälytehtävät käyttävät Home Assistantiin määritettyjä tekoälyintegraatioita (OpenAI, Google Gemini, Anthropic Claude, Ollama ym.). Käytä OpenAI-yhteensopivaa päätepistettä paikalliselle llama.cpp-, LM Studio- tai vLLM-palvelimelle.",
         "menu_options": {
           "em_ai_ai_task": "Home Assistantin tekoälyintegraation tekoälytehtävä (suositeltu)",
-          "em_ai_openai": "OpenAI-yhteensopiva päätepiste (llama.cpp, LM Studio, vLLM, ...)"
+          "em_ai_openai": "OpenAI-yhteensopiva päätepiste (llama.cpp, LM Studio, vLLM, ...)",
+          "go_back": "Palaa edelliselle sivulle"
         }
       },
       "em_ai_ai_task": {
         "title": "Tekoälytehtävä",
         "description": "Valitse tekoälytehtäväentiteetti tai jätä tyhjäksi käyttääksesi oletusta kohdasta Asetukset > Järjestelmä > Tekoäly.",
         "data": {
-          "em_ai_task_entity": "Tekoälytehtäväentiteetti (valinnainen)"
+          "em_ai_task_entity": "Tekoälytehtäväentiteetti (valinnainen)",
+          "go_back": "Palaa edelliselle sivulle"
         }
       },
       "em_ai_openai": {
@@ -243,7 +251,8 @@
         "data": {
           "em_ai_url": "Perus-URL",
           "em_ai_model": "Malli",
-          "em_ai_api_key": "API-avain (valinnainen)"
+          "em_ai_api_key": "API-avain (valinnainen)",
+          "go_back": "Palaa edelliselle sivulle"
         }
       },
       "em_ai_inputs": {
@@ -257,7 +266,8 @@
           "em_ai_outdoor_temp_entity": "Ulkolämpötila-anturi (valinnainen)",
           "em_ai_load_entities": "Muut kuormat (valinnainen)",
           "em_ai_import_limit_w": "Verkosta oton raja latauksen aikana (valinnainen)",
-          "em_ai_notes": "Huomiot tekoälylle (valinnainen)"
+          "em_ai_notes": "Huomiot tekoälylle (valinnainen)",
+          "go_back": "Palaa edelliselle sivulle"
         },
         "data_description": {
           "em_ai_solar_forecast_entity": "Jätä tyhjäksi, niin käytetään Energia-kojelaudan aurinkoennustetta. Anturi, jonka attribuuteissa on tuntiennuste, kuten Solcastin tämän päivän ennuste.",
@@ -268,7 +278,7 @@
       },
       "em_ai_heating": {
         "title": "Lämpöpumppu",
-        "description": "Vain jos lämpöpumppu lämmittää talon; muuten jätä termostaatti tyhjäksi.",
+        "description": "Vain jos lämpöpumppu lämmittää talon; muuten jätä termostaatti tyhjäksi. Ilman termostaattia mitään ei ohjata.",
         "data": {
           "em_ai_climate_entity": "Lämpöpumpun termostaatti (valinnainen)",
           "em_ai_indoor_temp_entity": "Sisälämpötila-anturi (valinnainen)",
@@ -276,7 +286,8 @@
           "em_ai_heat_pump_cop_entity": "Lämpöpumpun COP-anturi (valinnainen)",
           "em_ai_heat_pump_rated_w": "Lämpöpumpun nimellisteho (valinnainen)",
           "em_ai_preheat_offset": "Esilämmitysmarginaali",
-          "em_ai_min_temp": "Sisälämpötilan minimi"
+          "em_ai_min_temp": "Sisälämpötilan minimi",
+          "go_back": "Palaa edelliselle sivulle"
         },
         "data_description": {
           "em_ai_preheat_offset": "Kuinka paljon tavoitteen yli suunnitelma saa esilämmittää ja alittaa sen eco-tunteina.",
@@ -290,7 +301,8 @@
       "no_public_url": "Push vaatii julkisen HTTPS-osoitteen, johon HYXI:n pilvi pääsee. Ota käyttöön Home Assistant Cloud tai ulkoinen HTTPS-osoite (Asetukset → Järjestelmä → Verkko), tai anna mukautettu osoite, joka alkaa https://.",
       "price_entity_missing": "Tätä anturia ei ole. Asenna ja määritä hintaintegraatio ensin ja valitse sitten sen anturi.",
       "api_key_required": "Anna tunniste.",
-      "invalid_url": "Anna URL, joka alkaa http:// tai https://."
+      "invalid_url": "Anna URL, joka alkaa http:// tai https://.",
+      "model_required": "Anna mallin nimi."
     }
   },
   "entity": {

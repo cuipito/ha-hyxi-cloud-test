@@ -162,7 +162,8 @@
           "em_loop_interval": "Interwał pętli decyzyjnej (sekundy)",
           "em_dry_run": "Tryb próbny (bez wywołań API)",
           "em_tariff_supplier": "Sprzedawca energii (ceny dynamiczne)",
-          "em_ai_enabled": "Planer energii AI (opcjonalnie)"
+          "em_ai_enabled": "Planer energii AI (opcjonalnie)",
+          "go_back": "Wróć do poprzedniej strony"
         },
         "data_description": {
           "em_extra_pv_entities": "Czujniki mocy falowników fotowoltaicznych, których to urządzenie nie mierzy, np. SolarEdge. Ich produkcja jest dodawana do własnej produkcji PV tego urządzenia, gdy Menedżer Energii decyduje, czy ładować baterię energią słoneczną. Używaj czujników aktualizowanych co kilka sekund.",
@@ -178,21 +179,24 @@
           "em_tariff_integration": "Czujnik ceny zainstalowanej integracji (zalecane)",
           "em_tariff_enever": "Kanał cen Enever (darmowy token Enever)",
           "em_tariff_day_ahead": "Cena rynku dnia następnego z EnergyZero (bez klucza) plus Twoje koszty",
-          "em_tariff_entsoe": "Cena rynku dnia następnego z ENTSO-E (token bezpieczeństwa) plus Twoje koszty"
+          "em_tariff_entsoe": "Cena rynku dnia następnego z ENTSO-E (token bezpieczeństwa) plus Twoje koszty",
+          "go_back": "Wróć do poprzedniej strony"
         }
       },
       "em_tariff_integration": {
         "title": "Czujnik ceny",
         "description": "⚠️ Najpierw zainstaluj i skonfiguruj integrację, a potem wybierz tutaj jej czujnik bieżącej ceny energii. Dla {supplier}:\n{integrations}\n\nEnergy Manager odczytuje listę cen z atrybutów czujnika albo prosi o nią integrację, jeśli oferuje akcję cenową.",
         "data": {
-          "em_tariff_price_entity": "Czujnik ceny energii"
+          "em_tariff_price_entity": "Czujnik ceny energii",
+          "go_back": "Wróć do poprzedniej strony"
         }
       },
       "em_tariff_enever": {
         "title": "Kanał cen Enever",
         "description": "Enever publikuje ceny końcowe {supplier} i większości innych holenderskich sprzedawców. Poproś o darmowy token na enever.nl (Prijzenfeeds). Darmowy token pozwala na 250 zapytań miesięcznie; Energy Manager używa około trzech dziennie.",
         "data": {
-          "em_tariff_api_key": "Token API"
+          "em_tariff_api_key": "Token API",
+          "go_back": "Wróć do poprzedniej strony"
         }
       },
       "em_tariff_entsoe": {
@@ -200,7 +204,8 @@
         "description": "Ceny rynku dnia następnego dla dowolnej europejskiej strefy przetargowej. Zarejestruj się na transparency.entsoe.eu i poproś o dostęp do API, aby otrzymać token bezpieczeństwa. Koszty sprzedawcy dodasz na następnej stronie.",
         "data": {
           "em_tariff_api_key": "Token bezpieczeństwa",
-          "em_tariff_area": "Strefa przetargowa (kod EIC)"
+          "em_tariff_area": "Strefa przetargowa (kod EIC)",
+          "go_back": "Wróć do poprzedniej strony"
         }
       },
       "em_tariff_costs": {
@@ -215,7 +220,8 @@
           "em_tariff_efficiency_pct": "Sprawność baterii w cyklu ładowania i rozładowania",
           "em_tariff_wear_cost": "Koszt zużycia baterii",
           "em_tariff_grid_charge": "Zezwól na ładowanie z sieci w tanich godzinach",
-          "em_tariff_export": "Zezwól na sprzedaż energii z baterii do sieci"
+          "em_tariff_export": "Zezwól na sprzedaż energii z baterii do sieci",
+          "go_back": "Wróć do poprzedniej strony"
         },
         "data_description": {
           "em_tariff_grid_charge": "Domyślnie wyłączone. Po włączeniu porada cenowa może ładować baterię z sieci w najtańszych godzinach, jeśli potem przyjdą droższe godziny, które zwrócą straty i zużycie.",
@@ -227,14 +233,16 @@
         "description": "Jak Energy Manager ma łączyć się z modelem? Zadania AI korzystają z integracji AI skonfigurowanych w Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama i inne). Dla lokalnego serwera llama.cpp, LM Studio lub vLLM użyj endpointu zgodnego z OpenAI.",
         "menu_options": {
           "em_ai_ai_task": "Zadanie AI z integracji AI Home Assistant (zalecane)",
-          "em_ai_openai": "Endpoint zgodny z OpenAI (llama.cpp, LM Studio, vLLM, ...)"
+          "em_ai_openai": "Endpoint zgodny z OpenAI (llama.cpp, LM Studio, vLLM, ...)",
+          "go_back": "Wróć do poprzedniej strony"
         }
       },
       "em_ai_ai_task": {
         "title": "Zadanie AI",
         "description": "Wybierz encję zadania AI lub zostaw puste, aby użyć domyślnej z Ustawienia > System > AI.",
         "data": {
-          "em_ai_task_entity": "Encja zadania AI (opcjonalnie)"
+          "em_ai_task_entity": "Encja zadania AI (opcjonalnie)",
+          "go_back": "Wróć do poprzedniej strony"
         }
       },
       "em_ai_openai": {
@@ -243,7 +251,8 @@
         "data": {
           "em_ai_url": "Bazowy URL",
           "em_ai_model": "Model",
-          "em_ai_api_key": "Klucz API (opcjonalnie)"
+          "em_ai_api_key": "Klucz API (opcjonalnie)",
+          "go_back": "Wróć do poprzedniej strony"
         }
       },
       "em_ai_inputs": {
@@ -257,7 +266,8 @@
           "em_ai_outdoor_temp_entity": "Czujnik temperatury zewnętrznej (opcjonalnie)",
           "em_ai_load_entities": "Inne odbiorniki (opcjonalnie)",
           "em_ai_import_limit_w": "Limit poboru z sieci podczas ładowania (opcjonalnie)",
-          "em_ai_notes": "Uwagi dla AI (opcjonalnie)"
+          "em_ai_notes": "Uwagi dla AI (opcjonalnie)",
+          "go_back": "Wróć do poprzedniej strony"
         },
         "data_description": {
           "em_ai_solar_forecast_entity": "Pozostaw puste, aby użyć prognozy solarnej z panelu Energia. Czujnik z prognozą godzinową w atrybutach, np. dzisiejsza prognoza Solcast.",
@@ -268,7 +278,7 @@
       },
       "em_ai_heating": {
         "title": "Pompa ciepła",
-        "description": "Tylko gdy dom ogrzewa pompa ciepła; w przeciwnym razie zostaw termostat pusty.",
+        "description": "Tylko gdy dom ogrzewa pompa ciepła; w przeciwnym razie zostaw termostat pusty. Bez termostatu nic nie jest sterowane.",
         "data": {
           "em_ai_climate_entity": "Termostat pompy ciepła (opcjonalnie)",
           "em_ai_indoor_temp_entity": "Czujnik temperatury wewnętrznej (opcjonalnie)",
@@ -276,7 +286,8 @@
           "em_ai_heat_pump_cop_entity": "Czujnik COP pompy ciepła (opcjonalnie)",
           "em_ai_heat_pump_rated_w": "Moc znamionowa pompy ciepła (opcjonalnie)",
           "em_ai_preheat_offset": "Zakres podgrzewania",
-          "em_ai_min_temp": "Minimalna temperatura wewnętrzna"
+          "em_ai_min_temp": "Minimalna temperatura wewnętrzna",
+          "go_back": "Wróć do poprzedniej strony"
         },
         "data_description": {
           "em_ai_preheat_offset": "O ile powyżej celu plan może podgrzać i o ile zejść poniżej w godzinach eco.",
@@ -290,7 +301,8 @@
       "no_public_url": "Push wymaga publicznego adresu HTTPS, do którego dociera chmura HYXI. Skonfiguruj Home Assistant Cloud lub zewnętrzny adres HTTPS (Ustawienia → System → Sieć) albo podaj własny adres URL zaczynający się od https://.",
       "price_entity_missing": "Ten czujnik nie istnieje. Najpierw zainstaluj i skonfiguruj integrację cen, a potem wybierz jej czujnik.",
       "api_key_required": "Wpisz token.",
-      "invalid_url": "Wpisz URL zaczynający się od http:// lub https://."
+      "invalid_url": "Wpisz URL zaczynający się od http:// lub https://.",
+      "model_required": "Wpisz nazwę modelu."
     }
   },
   "entity": {

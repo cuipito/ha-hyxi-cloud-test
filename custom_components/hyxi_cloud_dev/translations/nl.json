@@ -162,7 +162,8 @@
           "em_loop_interval": "Beslislusinterval (seconden)",
           "em_dry_run": "Testmodus (geen API-aanroepen)",
           "em_tariff_supplier": "Energieleverancier (dynamische prijzen)",
-          "em_ai_enabled": "AI-energieplanner (optioneel)"
+          "em_ai_enabled": "AI-energieplanner (optioneel)",
+          "go_back": "Terug naar de vorige pagina"
         },
         "data_description": {
           "em_extra_pv_entities": "Vermogenssensoren van zonne-omvormers die dit apparaat niet meet, zoals een SolarEdge. Hun opbrengst wordt opgeteld bij de eigen PV van dit apparaat wanneer Energiebeheer beslist of de batterij met zonne-energie wordt geladen. Gebruik sensoren die om de paar seconden bijwerken.",
@@ -178,21 +179,24 @@
           "em_tariff_integration": "Prijssensor van een geïnstalleerde integratie (aanbevolen)",
           "em_tariff_enever": "Enever-prijsfeed (gratis Enever-token)",
           "em_tariff_day_ahead": "Day-aheadmarktprijs van EnergyZero (geen sleutel) plus je eigen kosten",
-          "em_tariff_entsoe": "Day-aheadmarktprijs van ENTSO-E (security token) plus je eigen kosten"
+          "em_tariff_entsoe": "Day-aheadmarktprijs van ENTSO-E (security token) plus je eigen kosten",
+          "go_back": "Terug naar de vorige pagina"
         }
       },
       "em_tariff_integration": {
         "title": "Prijssensor",
         "description": "⚠️ Installeer en configureer eerst de integratie en kies daarna hier de sensor met de actuele stroomprijs. Voor {supplier}:\n{integrations}\n\nDe Energy Manager leest de prijslijst uit de attributen van de sensor, of vraagt hem op bij de integratie als die een prijsactie heeft.",
         "data": {
-          "em_tariff_price_entity": "Stroomprijssensor"
+          "em_tariff_price_entity": "Stroomprijssensor",
+          "go_back": "Terug naar de vorige pagina"
         }
       },
       "em_tariff_enever": {
         "title": "Enever-prijsfeed",
         "description": "Enever publiceert de all-in prijzen van {supplier} en de meeste andere Nederlandse leveranciers. Vraag een gratis token aan op enever.nl (Prijzenfeeds). Het gratis token geeft 250 aanvragen per maand; de Energy Manager gebruikt er ongeveer drie per dag.",
         "data": {
-          "em_tariff_api_key": "API-token"
+          "em_tariff_api_key": "API-token",
+          "go_back": "Terug naar de vorige pagina"
         }
       },
       "em_tariff_entsoe": {
@@ -200,7 +204,8 @@
         "description": "Day-aheadprijzen voor elke Europese biedzone. Registreer je op transparency.entsoe.eu en vraag API-toegang aan voor een security token. Vul op de volgende pagina de kosten van je leverancier in.",
         "data": {
           "em_tariff_api_key": "Security token",
-          "em_tariff_area": "Biedzone (EIC-code)"
+          "em_tariff_area": "Biedzone (EIC-code)",
+          "go_back": "Terug naar de vorige pagina"
         }
       },
       "em_tariff_costs": {
@@ -215,7 +220,8 @@
           "em_tariff_efficiency_pct": "Rendement batterij (heen en terug)",
           "em_tariff_wear_cost": "Slijtagekosten batterij",
           "em_tariff_grid_charge": "Laden van het net in goedkope uren toestaan",
-          "em_tariff_export": "Verkopen van batterij-energie aan het net toestaan"
+          "em_tariff_export": "Verkopen van batterij-energie aan het net toestaan",
+          "go_back": "Terug naar de vorige pagina"
         },
         "data_description": {
           "em_tariff_grid_charge": "Standaard uit. Als dit aan staat, kan het prijsadvies de batterij in de goedkoopste uren van het net laden als er duurdere uren volgen die de verliezen en slijtage terugverdienen.",
@@ -227,14 +233,16 @@
         "description": "Hoe bereikt de Energy Manager het model? AI-taken gebruiken de AI-integraties die in Home Assistant zijn ingesteld (OpenAI, Google Gemini, Anthropic Claude, Ollama en andere). Gebruik een OpenAI-compatibel endpoint voor een lokale llama.cpp-, LM Studio- of vLLM-server.",
         "menu_options": {
           "em_ai_ai_task": "AI-taak van een Home Assistant AI-integratie (aanbevolen)",
-          "em_ai_openai": "OpenAI-compatibel endpoint (llama.cpp, LM Studio, vLLM, ...)"
+          "em_ai_openai": "OpenAI-compatibel endpoint (llama.cpp, LM Studio, vLLM, ...)",
+          "go_back": "Terug naar de vorige pagina"
         }
       },
       "em_ai_ai_task": {
         "title": "AI-taak",
         "description": "Kies de AI-taakentiteit, of laat leeg voor de standaard uit Instellingen > Systeem > AI.",
         "data": {
-          "em_ai_task_entity": "AI-taakentiteit (optioneel)"
+          "em_ai_task_entity": "AI-taakentiteit (optioneel)",
+          "go_back": "Terug naar de vorige pagina"
         }
       },
       "em_ai_openai": {
@@ -243,7 +251,8 @@
         "data": {
           "em_ai_url": "Basis-URL",
           "em_ai_model": "Model",
-          "em_ai_api_key": "API-sleutel (optioneel)"
+          "em_ai_api_key": "API-sleutel (optioneel)",
+          "go_back": "Terug naar de vorige pagina"
         }
       },
       "em_ai_inputs": {
@@ -257,7 +266,8 @@
           "em_ai_outdoor_temp_entity": "Sensor buitentemperatuur (optioneel)",
           "em_ai_load_entities": "Overige verbruikers (optioneel)",
           "em_ai_import_limit_w": "Maximale netafname tijdens laden (optioneel)",
-          "em_ai_notes": "Notities voor de AI (optioneel)"
+          "em_ai_notes": "Notities voor de AI (optioneel)",
+          "go_back": "Terug naar de vorige pagina"
         },
         "data_description": {
           "em_ai_solar_forecast_entity": "Laat leeg om de zonnevoorspelling van het Energie-dashboard te gebruiken. Een sensor met een verwachting per uur in zijn attributen, zoals de verwachting voor vandaag van Solcast.",
@@ -268,7 +278,7 @@
       },
       "em_ai_heating": {
         "title": "Warmtepomp",
-        "description": "Alleen als een warmtepomp het huis verwarmt; laat de thermostaat anders leeg.",
+        "description": "Alleen als een warmtepomp het huis verwarmt; laat de thermostaat anders leeg. Zonder thermostaat wordt er niets aangestuurd.",
         "data": {
           "em_ai_climate_entity": "Thermostaat van de warmtepomp (optioneel)",
           "em_ai_indoor_temp_entity": "Sensor binnentemperatuur (optioneel)",
@@ -276,7 +286,8 @@
           "em_ai_heat_pump_cop_entity": "COP-sensor warmtepomp (optioneel)",
           "em_ai_heat_pump_rated_w": "Nominaal vermogen warmtepomp (optioneel)",
           "em_ai_preheat_offset": "Voorverwarmmarge",
-          "em_ai_min_temp": "Minimale binnentemperatuur"
+          "em_ai_min_temp": "Minimale binnentemperatuur",
+          "go_back": "Terug naar de vorige pagina"
         },
         "data_description": {
           "em_ai_preheat_offset": "Hoeveel boven het doel het plan mag voorverwarmen, en eronder in eco-uren.",
@@ -290,7 +301,8 @@
       "no_public_url": "Push heeft een openbare HTTPS-URL nodig die de HYXI-cloud kan bereiken. Stel Home Assistant Cloud of een externe HTTPS-URL in (Instellingen → Systeem → Netwerk), of vul een eigen URL in die met https:// begint.",
       "price_entity_missing": "Die sensor bestaat niet. Installeer en configureer eerst de prijsintegratie en kies daarna de sensor.",
       "api_key_required": "Vul het token in.",
-      "invalid_url": "Vul een URL in die begint met http:// of https://."
+      "invalid_url": "Vul een URL in die begint met http:// of https://.",
+      "model_required": "Vul de naam van het model in."
     }
   },
   "entity": {

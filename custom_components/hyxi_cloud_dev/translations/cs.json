@@ -162,7 +162,8 @@
           "em_loop_interval": "Interval rozhodovací smyčky (sekundy)",
           "em_dry_run": "Zkušební režim (bez volání API)",
           "em_tariff_supplier": "Dodavatel energie (dynamické ceny)",
-          "em_ai_enabled": "AI plánovač energie (volitelné)"
+          "em_ai_enabled": "AI plánovač energie (volitelné)",
+          "go_back": "Zpět na předchozí stránku"
         },
         "data_description": {
           "em_extra_pv_entities": "Senzory výkonu solárních střídačů, které toto zařízení neměří, například SolarEdge. Jejich výkon se přičte k vlastní FV výrobě tohoto zařízení, když Energetický manažer rozhoduje, zda nabíjet baterii ze slunce. Použijte senzory, které se aktualizují každých několik sekund.",
@@ -178,21 +179,24 @@
           "em_tariff_integration": "Cenový senzor nainstalované integrace (doporučeno)",
           "em_tariff_enever": "Cenový kanál Enever (bezplatný token Enever)",
           "em_tariff_day_ahead": "Denní tržní cena od EnergyZero (bez klíče) plus vaše náklady",
-          "em_tariff_entsoe": "Denní tržní cena od ENTSO-E (bezpečnostní token) plus vaše náklady"
+          "em_tariff_entsoe": "Denní tržní cena od ENTSO-E (bezpečnostní token) plus vaše náklady",
+          "go_back": "Zpět na předchozí stránku"
         }
       },
       "em_tariff_integration": {
         "title": "Cenový senzor",
         "description": "⚠️ Nejprve nainstalujte a nastavte integraci a poté zde vyberte její senzor aktuální ceny elektřiny. Pro {supplier}:\n{integrations}\n\nEnergy Manager čte ceník z atributů senzoru, nebo si jej vyžádá od integrace, pokud nabízí cenovou akci.",
         "data": {
-          "em_tariff_price_entity": "Senzor ceny elektřiny"
+          "em_tariff_price_entity": "Senzor ceny elektřiny",
+          "go_back": "Zpět na předchozí stránku"
         }
       },
       "em_tariff_enever": {
         "title": "Cenový kanál Enever",
         "description": "Enever zveřejňuje konečné ceny dodavatele {supplier} a většiny dalších nizozemských dodavatelů. Požádejte o bezplatný token na enever.nl (Prijzenfeeds). Bezplatný token povoluje 250 požadavků měsíčně; Energy Manager využije asi tři denně.",
         "data": {
-          "em_tariff_api_key": "API token"
+          "em_tariff_api_key": "API token",
+          "go_back": "Zpět na předchozí stránku"
         }
       },
       "em_tariff_entsoe": {
@@ -200,7 +204,8 @@
         "description": "Denní ceny pro libovolnou evropskou nabídkovou zónu. Zaregistrujte se na transparency.entsoe.eu a požádejte o přístup k API, abyste získali bezpečnostní token. Náklady dodavatele zadejte na další stránce.",
         "data": {
           "em_tariff_api_key": "Bezpečnostní token",
-          "em_tariff_area": "Nabídková zóna (kód EIC)"
+          "em_tariff_area": "Nabídková zóna (kód EIC)",
+          "go_back": "Zpět na předchozí stránku"
         }
       },
       "em_tariff_costs": {
@@ -215,7 +220,8 @@
           "em_tariff_efficiency_pct": "Celková účinnost baterie (nabití a vybití)",
           "em_tariff_wear_cost": "Náklady na opotřebení baterie",
           "em_tariff_grid_charge": "Povolit nabíjení ze sítě v levných hodinách",
-          "em_tariff_export": "Povolit prodej energie z baterie do sítě"
+          "em_tariff_export": "Povolit prodej energie z baterie do sítě",
+          "go_back": "Zpět na předchozí stránku"
         },
         "data_description": {
           "em_tariff_grid_charge": "Ve výchozím stavu vypnuto. Po zapnutí může cenové doporučení nabíjet baterii ze sítě v nejlevnějších hodinách, pokud následují dražší hodiny, které vrátí ztráty a opotřebení.",
@@ -227,14 +233,16 @@
         "description": "Jak se Energy Manager k modelu připojí? AI úlohy používají AI integrace nastavené v Home Assistantu (OpenAI, Google Gemini, Anthropic Claude, Ollama a další). Pro místní server llama.cpp, LM Studio nebo vLLM použijte endpoint kompatibilní s OpenAI.",
         "menu_options": {
           "em_ai_ai_task": "AI úloha integrace AI v Home Assistantu (doporučeno)",
-          "em_ai_openai": "Endpoint kompatibilní s OpenAI (llama.cpp, LM Studio, vLLM, ...)"
+          "em_ai_openai": "Endpoint kompatibilní s OpenAI (llama.cpp, LM Studio, vLLM, ...)",
+          "go_back": "Zpět na předchozí stránku"
         }
       },
       "em_ai_ai_task": {
         "title": "AI úloha",
         "description": "Vyberte entitu AI úlohy, nebo nechte prázdné pro výchozí z Nastavení > Systém > AI.",
         "data": {
-          "em_ai_task_entity": "Entita AI úlohy (volitelné)"
+          "em_ai_task_entity": "Entita AI úlohy (volitelné)",
+          "go_back": "Zpět na předchozí stránku"
         }
       },
       "em_ai_openai": {
@@ -243,7 +251,8 @@
         "data": {
           "em_ai_url": "Základní URL",
           "em_ai_model": "Model",
-          "em_ai_api_key": "API klíč (volitelné)"
+          "em_ai_api_key": "API klíč (volitelné)",
+          "go_back": "Zpět na předchozí stránku"
         }
       },
       "em_ai_inputs": {
@@ -257,7 +266,8 @@
           "em_ai_outdoor_temp_entity": "Senzor venkovní teploty (volitelné)",
           "em_ai_load_entities": "Další spotřebiče (volitelné)",
           "em_ai_import_limit_w": "Limit odběru ze sítě při nabíjení (volitelné)",
-          "em_ai_notes": "Poznámky pro AI (volitelné)"
+          "em_ai_notes": "Poznámky pro AI (volitelné)",
+          "go_back": "Zpět na předchozí stránku"
         },
         "data_description": {
           "em_ai_solar_forecast_entity": "Ponechte prázdné, chcete-li použít solární předpověď z energetického panelu. Senzor s hodinovou předpovědí v atributech, například dnešní předpověď ze Solcastu.",
@@ -268,7 +278,7 @@
       },
       "em_ai_heating": {
         "title": "Tepelné čerpadlo",
-        "description": "Jen pokud dům vytápí tepelné čerpadlo; jinak nechte termostat prázdný.",
+        "description": "Jen pokud dům vytápí tepelné čerpadlo; jinak nechte termostat prázdný. Bez termostatu se nic neřídí.",
         "data": {
           "em_ai_climate_entity": "Termostat tepelného čerpadla (volitelné)",
           "em_ai_indoor_temp_entity": "Senzor vnitřní teploty (volitelné)",
@@ -276,7 +286,8 @@
           "em_ai_heat_pump_cop_entity": "Senzor COP tepelného čerpadla (volitelné)",
           "em_ai_heat_pump_rated_w": "Jmenovitý výkon tepelného čerpadla (volitelné)",
           "em_ai_preheat_offset": "Rozpětí předehřevu",
-          "em_ai_min_temp": "Minimální vnitřní teplota"
+          "em_ai_min_temp": "Minimální vnitřní teplota",
+          "go_back": "Zpět na předchozí stránku"
         },
         "data_description": {
           "em_ai_preheat_offset": "O kolik nad cíl smí plán předehřát a o kolik pod něj jít v úsporných hodinách.",
@@ -290,7 +301,8 @@
       "no_public_url": "Push vyžaduje veřejnou HTTPS adresu dostupnou pro cloud HYXI. Nastavte Home Assistant Cloud nebo externí HTTPS URL (Nastavení → Systém → Síť), nebo zadejte vlastní URL začínající https://.",
       "price_entity_missing": "Tento senzor neexistuje. Nejprve nainstalujte a nastavte cenovou integraci a poté vyberte její senzor.",
       "api_key_required": "Zadejte token.",
-      "invalid_url": "Zadejte URL začínající http:// nebo https://."
+      "invalid_url": "Zadejte URL začínající http:// nebo https://.",
+      "model_required": "Zadejte název modelu."
     }
   },
   "entity": {

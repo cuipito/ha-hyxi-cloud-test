@@ -162,7 +162,8 @@
           "em_loop_interval": "Beslutsloop-intervall (sekunder)",
           "em_dry_run": "Testläge (inga API-anrop)",
           "em_tariff_supplier": "Elleverantör (dynamiska priser)",
-          "em_ai_enabled": "AI-energiplanerare (valfritt)"
+          "em_ai_enabled": "AI-energiplanerare (valfritt)",
+          "go_back": "Tillbaka till föregående sida"
         },
         "data_description": {
           "em_extra_pv_entities": "Effektsensorer från solcellsväxelriktare som den här enheten inte mäter, till exempel en SolarEdge. Deras produktion läggs till den här enhetens egen solel när Energihanteringen avgör om batteriet ska laddas med sol. Använd sensorer som uppdateras med några sekunders mellanrum.",
@@ -178,21 +179,24 @@
           "em_tariff_integration": "Prissensor från en installerad integration (rekommenderas)",
           "em_tariff_enever": "Enevers prisflöde (gratis Enever-token)",
           "em_tariff_day_ahead": "Day-ahead-marknadspris från EnergyZero (ingen nyckel) plus dina kostnader",
-          "em_tariff_entsoe": "Day-ahead-marknadspris från ENTSO-E (säkerhetstoken) plus dina kostnader"
+          "em_tariff_entsoe": "Day-ahead-marknadspris från ENTSO-E (säkerhetstoken) plus dina kostnader",
+          "go_back": "Tillbaka till föregående sida"
         }
       },
       "em_tariff_integration": {
         "title": "Prissensor",
         "description": "⚠️ Installera och konfigurera integrationen först och välj sedan dess sensor för aktuellt elpris här. För {supplier}:\n{integrations}\n\nEnergy Manager läser prislistan från sensorns attribut, eller ber integrationen om den om den har en prisåtgärd.",
         "data": {
-          "em_tariff_price_entity": "Elprissensor"
+          "em_tariff_price_entity": "Elprissensor",
+          "go_back": "Tillbaka till föregående sida"
         }
       },
       "em_tariff_enever": {
         "title": "Enevers prisflöde",
         "description": "Enever publicerar totalpriserna för {supplier} och de flesta andra nederländska leverantörer. Begär en gratis token på enever.nl (Prijzenfeeds). Den gratis token tillåter 250 förfrågningar per månad; Energy Manager använder ungefär tre om dagen.",
         "data": {
-          "em_tariff_api_key": "API-token"
+          "em_tariff_api_key": "API-token",
+          "go_back": "Tillbaka till föregående sida"
         }
       },
       "em_tariff_entsoe": {
@@ -200,7 +204,8 @@
         "description": "Day-ahead-priser för alla europeiska elområden. Registrera dig på transparency.entsoe.eu och begär API-åtkomst för att få en säkerhetstoken. Lägg till leverantörens kostnader på nästa sida.",
         "data": {
           "em_tariff_api_key": "Säkerhetstoken",
-          "em_tariff_area": "Elområde (EIC-kod)"
+          "em_tariff_area": "Elområde (EIC-kod)",
+          "go_back": "Tillbaka till föregående sida"
         }
       },
       "em_tariff_costs": {
@@ -215,7 +220,8 @@
           "em_tariff_efficiency_pct": "Batteriets tur-och-retur-verkningsgrad",
           "em_tariff_wear_cost": "Batteriets slitagekostnad",
           "em_tariff_grid_charge": "Tillåt laddning från nätet under billiga timmar",
-          "em_tariff_export": "Tillåt försäljning av batterienergi till nätet"
+          "em_tariff_export": "Tillåt försäljning av batterienergi till nätet",
+          "go_back": "Tillbaka till föregående sida"
         },
         "data_description": {
           "em_tariff_grid_charge": "Av som standard. När den är på kan prisrådet ladda batteriet från nätet under de billigaste timmarna om dyrare timmar följer som betalar tillbaka förluster och slitage.",
@@ -227,14 +233,16 @@
         "description": "Hur når Energy Manager modellen? AI-uppgifter använder AI-integrationerna som är konfigurerade i Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama med flera). Använd en OpenAI-kompatibel slutpunkt för en lokal llama.cpp-, LM Studio- eller vLLM-server.",
         "menu_options": {
           "em_ai_ai_task": "AI-uppgift från en Home Assistant AI-integration (rekommenderas)",
-          "em_ai_openai": "OpenAI-kompatibel slutpunkt (llama.cpp, LM Studio, vLLM, ...)"
+          "em_ai_openai": "OpenAI-kompatibel slutpunkt (llama.cpp, LM Studio, vLLM, ...)",
+          "go_back": "Tillbaka till föregående sida"
         }
       },
       "em_ai_ai_task": {
         "title": "AI-uppgift",
         "description": "Välj AI-uppgiftsentiteten, eller lämna tomt för standardvalet under Inställningar > System > AI.",
         "data": {
-          "em_ai_task_entity": "AI-uppgiftsentitet (valfritt)"
+          "em_ai_task_entity": "AI-uppgiftsentitet (valfritt)",
+          "go_back": "Tillbaka till föregående sida"
         }
       },
       "em_ai_openai": {
@@ -243,7 +251,8 @@
         "data": {
           "em_ai_url": "Bas-URL",
           "em_ai_model": "Modell",
-          "em_ai_api_key": "API-nyckel (valfritt)"
+          "em_ai_api_key": "API-nyckel (valfritt)",
+          "go_back": "Tillbaka till föregående sida"
         }
       },
       "em_ai_inputs": {
@@ -257,7 +266,8 @@
           "em_ai_outdoor_temp_entity": "Utetemperatursensor (valfritt)",
           "em_ai_load_entities": "Andra laster (valfritt)",
           "em_ai_import_limit_w": "Gräns för nätimport vid laddning (valfritt)",
-          "em_ai_notes": "Anteckningar till AI:n (valfritt)"
+          "em_ai_notes": "Anteckningar till AI:n (valfritt)",
+          "go_back": "Tillbaka till föregående sida"
         },
         "data_description": {
           "em_ai_solar_forecast_entity": "Lämna tomt för att använda Energi-instrumentpanelens solprognos. En sensor med timprognos i sina attribut, till exempel Solcasts prognos för idag.",
@@ -268,7 +278,7 @@
       },
       "em_ai_heating": {
         "title": "Värmepump",
-        "description": "Bara om en värmepump värmer huset; lämna annars termostaten tom.",
+        "description": "Bara om en värmepump värmer huset; lämna annars termostaten tom. Utan termostat styrs ingenting.",
         "data": {
           "em_ai_climate_entity": "Värmepumpens termostat (valfritt)",
           "em_ai_indoor_temp_entity": "Innetemperatursensor (valfritt)",
@@ -276,7 +286,8 @@
           "em_ai_heat_pump_cop_entity": "Värmepumpens COP-sensor (valfritt)",
           "em_ai_heat_pump_rated_w": "Värmepumpens märkeffekt (valfritt)",
           "em_ai_preheat_offset": "Förvärmningsmarginal",
-          "em_ai_min_temp": "Lägsta innetemperatur"
+          "em_ai_min_temp": "Lägsta innetemperatur",
+          "go_back": "Tillbaka till föregående sida"
         },
         "data_description": {
           "em_ai_preheat_offset": "Hur mycket över målet planen får förvärma, och under det under eco-timmar.",
@@ -290,7 +301,8 @@
       "no_public_url": "Push kräver en offentlig HTTPS-URL som HYXIs moln kan nå. Konfigurera Home Assistant Cloud eller en extern HTTPS-URL (Inställningar → System → Nätverk), eller ange en egen URL som börjar med https://.",
       "price_entity_missing": "Den sensorn finns inte. Installera och konfigurera prisintegrationen först och välj sedan dess sensor.",
       "api_key_required": "Ange token.",
-      "invalid_url": "Ange en URL som börjar med http:// eller https://."
+      "invalid_url": "Ange en URL som börjar med http:// eller https://.",
+      "model_required": "Ange modellens namn."
     }
   },
   "entity": {

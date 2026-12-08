@@ -257,7 +257,7 @@ async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, clie
         hass, entry, ai=True, large_loads=["sensor.ev_power"]
     )
     assert menu["type"] == data_entry_flow.FlowResultType.MENU
-    assert menu["menu_options"] == ["em_ai_ai_task", "em_ai_openai"]
+    assert menu["menu_options"] == ["em_ai_ai_task", "em_ai_openai", "go_back"]
     form = await hass.config_entries.options.async_configure(
         menu["flow_id"], {"next_step_id": "em_ai_ai_task"}
     )
@@ -312,8 +312,10 @@ async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, clie
 async def test_openai_page_checks_the_url_and_keeps_the_key(
     hass: HomeAssistant, client
 ):
-    """The endpoint page refuses a URL without a scheme, keeps a given key
-    and drops the AI task entity; without a heat pump there's no heating."""
+    """The endpoint page refuses a URL without a scheme and an empty model,
+    keeps a given key and drops the AI task entity. Without a thermostat
+    there's no heating: its settings aren't kept, the heat pump's power
+    sensor is, as a large load."""
     entry = await _setup(hass, client, {CONF_EM_AI_TASK_ENTITY: "ai_task.old"})
     menu = await _energy_manager_page(hass, entry, ai=True)
     form = await hass.config_entries.options.async_configure(
@@ -323,6 +325,10 @@ async def test_openai_page_checks_the_url_and_keeps_the_key(
         form["flow_id"], {CONF_EM_AI_URL: "localhost:8080", CONF_EM_AI_MODEL: "m"}
     )
     assert form["errors"] == {CONF_EM_AI_URL: "invalid_url"}
+    form = await hass.config_entries.options.async_configure(
+        form["flow_id"], {CONF_EM_AI_URL: "http://llm", CONF_EM_AI_MODEL: " "}
+    )
+    assert form["errors"] == {CONF_EM_AI_MODEL: "model_required"}
     form = await hass.config_entries.options.async_configure(
         form["flow_id"],
         {
@@ -335,9 +341,22 @@ async def test_openai_page_checks_the_url_and_keeps_the_key(
         form["flow_id"], {CONF_EM_AI_INTERVAL: 60, CONF_EM_AI_HORIZON: 24}
     )
     await hass.config_entries.options.async_configure(
-        form["flow_id"], {CONF_EM_AI_PREHEAT_OFFSET: 1.5, CONF_EM_AI_MIN_TEMP: 16}
+        form["flow_id"],
+        {
+            CONF_EM_AI_HP_POWER_ENTITY: "sensor.hp_power",
+            CONF_EM_AI_HP_COP_ENTITY: "sensor.hp_cop",
+            CONF_EM_AI_PREHEAT_OFFSET: 1.5,
+            CONF_EM_AI_MIN_TEMP: 16,
+        },
     )
     await hass.async_block_till_done(wait_background_tasks=True)
+    assert entry.options[CONF_EM_AI_HP_POWER_ENTITY] == "sensor.hp_power"
+    for key in (
+        CONF_EM_AI_HP_COP_ENTITY,
+        CONF_EM_AI_PREHEAT_OFFSET,
+        CONF_EM_AI_MIN_TEMP,
+    ):
+        assert key not in entry.options
     assert entry.options[CONF_EM_AI_URL] == "http://192.168.1.10:8080/v1"
     assert entry.options[CONF_EM_AI_MODEL] == "qwen"
     assert entry.options[CONF_EM_AI_API_KEY] == "secret"
@@ -928,3 +947,49 @@ async def test_without_a_forecast_sensor_the_energy_dashboard_forecast_is_used(
         "sensor.ev_power",
         "switch.dryer",
     ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control")
+async def test_the_planner_pages_go_back(hass: HomeAssistant, client):
+    """The model menu and the planner's pages go back to the page before;
+    the endpoint page goes back with its fields left empty."""
+    entry = await _setup(hass, client, {})
+    configure = hass.config_entries.options.async_configure
+
+    menu = await _energy_manager_page(hass, entry, ai=True)
+    form = await configure(menu["flow_id"], {"next_step_id": "go_back"})
+    assert form["step_id"] == "energy_manager"
+    menu = await configure(
+        form["flow_id"],
+        {
+            CONF_EM_P1_ENTITY: "sensor.p1_meter",
+            CONF_EM_INVERTER_SN: "SN_HYB",
+            CONF_EM_TARIFF_SUPPLIER: "none",
+            CONF_EM_AI_ENABLED: True,
+        },
+    )
+    form = await configure(menu["flow_id"], {"next_step_id": "em_ai_openai"})
+    menu = await configure(form["flow_id"], {"go_back": True})
+    assert menu["step_id"] == "em_ai_backend"
+    form = await configure(menu["flow_id"], {"next_step_id": "em_ai_ai_task"})
+    menu = await configure(form["flow_id"], {"go_back": True})
+    assert menu["step_id"] == "em_ai_backend"
+
+    form = await configure(menu["flow_id"], {"next_step_id": "em_ai_ai_task"})
+    inputs = await configure(form["flow_id"], {})
+    assert inputs["step_id"] == "em_ai_inputs"
+    form = await configure(
+        inputs["flow_id"],
+        {CONF_EM_AI_INTERVAL: 60, CONF_EM_AI_HORIZON: 24, "go_back": True},
+    )
+    assert form["step_id"] == "em_ai_ai_task"
+    inputs = await configure(form["flow_id"], {})
+    heating = await configure(
+        inputs["flow_id"], {CONF_EM_AI_INTERVAL: 60, CONF_EM_AI_HORIZON: 24}
+    )
+    inputs = await configure(
+        heating["flow_id"],
+        {CONF_EM_AI_PREHEAT_OFFSET: 1.5, CONF_EM_AI_MIN_TEMP: 16, "go_back": True},
+    )
+    assert inputs["step_id"] == "em_ai_inputs"
