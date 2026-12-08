@@ -770,7 +770,7 @@ async def test_the_enever_integrations_sensor_gives_the_prices(
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
 async def test_status_says_why_the_price_sensor_gives_no_price(
-    hass: HomeAssistant, client
+    hass: HomeAssistant, client, caplog
 ):
     """A price sensor that doesn't exist (yet) or has no state leaves the
     prices unknown and says so; once it has a price, the next minute reads
@@ -788,6 +788,10 @@ async def test_status_says_why_the_price_sensor_gives_no_price(
     price = _state(hass, entry, "electricity_price")
     assert price.state == "unknown"
     assert price.attributes["status"] == "price_entity_missing"
+    assert (
+        "prices from integration (sensor.enever_price): price_entity_missing"
+        in caplog.text
+    )
     feed_in = _state(hass, entry, "feed_in_price")
     assert feed_in.attributes["status"] == "price_entity_missing"
     assert feed_in.attributes["feed_in_entity"] == "sensor.feed_in"
@@ -812,6 +816,17 @@ async def test_status_says_why_the_price_sensor_gives_no_price(
     assert float(_state(hass, entry, "electricity_price").state) == 0.3
     assert manager.price_status() is PriceStatus.OK
     assert _state(hass, entry, "feed_in_price").attributes["status"] == "ok"
+    logged = [
+        record.getMessage()
+        for record in caplog.records
+        if record.name.endswith("tariff_manager")
+    ]
+    assert [line.split(": ")[1].split(",")[0] for line in logged] == [
+        "price_entity_missing",
+        "price_entity_unavailable",
+        "no_prices",
+        "ok",
+    ]
 
 
 @pytest.mark.asyncio

@@ -222,6 +222,8 @@ class TariffManager:
         self._last_fetch: datetime | None = None
         # Why the last fetch brought no prices; None after one that worked.
         self._fetch_status: PriceStatus | None = None
+        # The price status last logged, to log each change once.
+        self._logged_status: PriceStatus | None = None
         self._fetching = False
         self._callbacks: list[Callable[[], None]] = []
         self._unsub: Callable[[], None] | None = None
@@ -552,5 +554,20 @@ class TariffManager:
             if battery is not None
             else None
         )
+        self._log_status(now)
         for cb in list(self._callbacks):
             cb()
+
+    def _log_status(self, now: datetime) -> None:
+        """Log the price status each time it changes."""
+        status = self.price_status(now)
+        if status is self._logged_status:
+            return
+        self._logged_status = status
+        _LOGGER.info(
+            "Energy Manager prices from %s (%s): %s, %d price slots known",
+            self.source.value,
+            self._price_entity if self.source is PriceSource.INTEGRATION else "-",
+            status.value,
+            len(self.import_slots),
+        )
