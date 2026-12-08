@@ -11,6 +11,9 @@ Two ways to reach a model, chosen on the **AI model** page:
 | **AI task** (recommended) | Any AI integration set up in Home Assistant: OpenAI, Google Gemini, Anthropic (Claude), Ollama, OpenRouter, ... | In that integration. Leave the entity empty to use the default from Settings > System > AI. |
 | **OpenAI-compatible endpoint** | Local servers Home Assistant has no integration for: llama.cpp (`llama-server`), LM Studio, vLLM, LocalAI; also Ollama's `/v1` or a hosted service | In the Energy Manager's options (optional). It is never logged and is removed from diagnostics. |
 
+> [!NOTE]
+> **Development only:** the test repository's [Claude Code bridge](../apps/claude_code_bridge/DOCS.md) app is an OpenAI-compatible endpoint answered by Claude Code on your own Claude subscription, so development runs don't spend API credit. It counts against the subscription's usage limits and is for personal testing only; it is not part of the integration.
+
 AI tasks keep the provider's setup in Home Assistant, where it is shared with other features and maintained by Home Assistant. The endpoint option exists because llama.cpp and similar servers have no Home Assistant integration.
 
 The site's data (prices, battery, temperatures, the loads you list) is sent to the model you pick. Pick a local model to keep it at home.

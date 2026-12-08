@@ -56,3 +56,17 @@ with a meter Home Assistant can reach from the sandbox:
 `python3 dev_env/sandbox_setup.py` signs in, reuses the existing entry and
 runs the options flow again; `--new-entry` adds another entry, and
 `--answers FILE` (repeatable) replaces the default answer files.
+
+## AI planner on your Claude subscription (development only)
+
+To test the AI planner without API credit, run the
+[Claude Code bridge](../apps/claude_code_bridge/DOCS.md) next to the sandbox:
+
+```bash
+echo "CLAUDE_CODE_OAUTH_TOKEN=<token from claude setup-token>" > dev_env/.env
+(cd dev_env && docker compose --profile claude up -d claude-bridge)
+```
+
+Then choose **OpenAI-compatible endpoint** on the Energy Manager's **AI model**
+page with base URL `http://claude-bridge:8099/v1` and model `haiku`. Each plan
+counts against your subscription's usage limits.

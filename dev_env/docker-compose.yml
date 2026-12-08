@@ -18,3 +18,20 @@ services:
       #    checkout at the manifest's pinned version that `manage.sh sandbox`
       #    sets through HYXI_API_DIR.
       - ${HYXI_API_DIR:-../../hyxi-cloud-api}:/workspaces/hyxi-cloud-api
+
+  # Optional, development only: the Claude Code bridge app, so the AI planner
+  # can use your own Claude subscription instead of API credit. Start it with
+  # `docker compose --profile claude up -d claude-bridge` after putting
+  # CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) in dev_env/.env.
+  # The planner's base URL is then http://claude-bridge:8099/v1.
+  claude-bridge:
+    profiles: ["claude"]
+    container_name: ha_dev_claude_bridge
+    build: ../apps/claude_code_bridge
+    environment:
+      - CLAUDE_CODE_OAUTH_TOKEN=${CLAUDE_CODE_OAUTH_TOKEN:-}
+      - CLAUDE_BRIDGE_MODEL=${CLAUDE_BRIDGE_MODEL:-haiku}
+    ports:
+      - "8099:8099"
+    volumes:
+      - ./ha_testing_claude:/data
