@@ -65,6 +65,12 @@ const TEXT = {
     panel: "Energy Manager",
     expected_cost: "Expected cost",
     guessed_kwh: "≈ {kwh} kWh, from its history",
+    modelled_kwh: "≈ {kwh} kWh in {n} h",
+    saves: "{amount} less than comfort first",
+    model_note: "Use estimated from the last {hours} h: about {base} W plus {slope} W per °C the house is warmer than outside (fit {r2}), with the {source}.",
+    model_note_cop: "Use estimated from the last {hours} h: the house needs about {slope} W of heat per °C it is warmer than outside (fit {r2}), and the heat pump's COP is about {cop0} at 0 °C and {cop7} at 7 °C, with the {source}.",
+    forecast: "weather forecast",
+    outdoor_now: "outdoor temperature now",
     rated_kwh: "{kwh} kWh at rated power",
     guessed_use: "Guessed use",
     best_start: "Best start",
@@ -120,6 +126,12 @@ const TEXT = {
     panel: "Energiebeheer",
     expected_cost: "Verwachte kosten",
     guessed_kwh: "≈ {kwh} kWh, uit de historie",
+    modelled_kwh: "≈ {kwh} kWh in {n} u",
+    saves: "{amount} minder dan comfort eerst",
+    model_note: "Verbruik geschat uit de laatste {hours} u: ongeveer {base} W plus {slope} W per °C dat het binnen warmer is dan buiten (fit {r2}), met de {source}.",
+    model_note_cop: "Verbruik geschat uit de laatste {hours} u: het huis vraagt ongeveer {slope} W warmte per °C dat het binnen warmer is dan buiten (fit {r2}), en de COP van de warmtepomp is ongeveer {cop0} bij 0 °C en {cop7} bij 7 °C, met de {source}.",
+    forecast: "weersverwachting",
+    outdoor_now: "buitentemperatuur van nu",
     rated_kwh: "{kwh} kWh op vol vermogen",
     guessed_use: "Geschat verbruik",
     best_start: "Beste start",
@@ -357,27 +369,54 @@ class HyxiComfortCard extends HTMLElement {
     root.querySelector(".tiles").innerHTML = [
       this._tile(this._t("heats"), `${level.hours}`, this._t("of_hours", { n: hours.length })),
       this._tile(this._t("may_cool"), `${this._number(level.floor, 1)}\u00a0°C`, `${this._t("target")} ${this._number(section.target, 1)}\u00a0°C`),
-      section.usage
-        ? this._tile(this._t("expected_cost"), this._euro(level.cost), this._t("guessed_kwh", { kwh: this._number(level.kwh, 1) }))
-        : this._tile(this._t("up_to"), this._euro(level.cost), this._t("rated_kwh", { kwh: this._number(level.kwh, 1) })),
+      this._costTile(section, level, hours),
     ].join("");
     root.querySelector(".chart").innerHTML = this._chart(
       hours,
       level.heat,
       savedLevel.heat,
       level.max_price,
-      { usage: section.usage }
+      { usage: level.usage || section.usage }
     );
     root.querySelector(".legend").innerHTML = this._legend(
       this._t("heat_hour"),
       this._t("floor_hour"),
-      section.usage ? `<span><i class="sw usage"></i>${this._t("guessed_use")}</span>` : ""
+      level.usage || section.usage ? `<span><i class="sw usage"></i>${this._t("guessed_use")}</span>` : ""
     );
     root.querySelector(".extra").innerHTML = "";
     root.querySelector(".band").innerHTML = this._band(section, level);
+    const model = section.model;
+    const modelNote = model
+      ? ` ${this._t(model.cop ? "model_note_cop" : "model_note", {
+          cop0: model.cop ? this._number(model.cop.at_0, 1) : "",
+          cop7: model.cop ? this._number(model.cop.at_7, 1) : "",
+          hours: model.hours,
+          base: model.base_w,
+          slope: this._number(model.w_per_degree, 0),
+          r2: `R² ${this._number(model.r2, 2)}`,
+          source: this._t(section.outdoor_source === "forecast" ? "forecast" : "outdoor_now"),
+        })}`
+      : "";
     root.querySelector(".note").textContent = hours.length
-      ? this._t("heat_note")
+      ? `${this._t("heat_note")}${modelNote}`
       : this._t("no_prices");
+  }
+
+  _costTile(section, level, hours) {
+    const kwh = this._number(level.kwh, 1);
+    if (section.usage_source === "temperature") {
+      const comfortFirst = section.levels[section.comfort_end === "low" ? 0 : 10];
+      const saved = comfortFirst.cost - level.cost;
+      const sub =
+        saved >= 0.01
+          ? this._t("saves", { amount: this._euro(saved) })
+          : this._t("modelled_kwh", { kwh, n: hours.length });
+      return this._tile(this._t("expected_cost"), this._euro(level.cost), sub);
+    }
+    if (section.usage) {
+      return this._tile(this._t("expected_cost"), this._euro(level.cost), this._t("guessed_kwh", { kwh }));
+    }
+    return this._tile(this._t("up_to"), this._euro(level.cost), this._t("rated_kwh", { kwh }));
   }
 
   _ev(root, section, level, savedLevel, hours) {

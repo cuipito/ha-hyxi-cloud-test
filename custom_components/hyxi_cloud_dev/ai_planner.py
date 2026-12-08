@@ -205,6 +205,35 @@ class AIPlanner:
         """The heat pump's power sensor, when given."""
         return self._hp_power_entity
 
+    @property
+    def heat_pump_cop_entity(self) -> str | None:
+        """The heat pump's COP sensor, when given."""
+        return self._hp_cop_entity
+
+    @property
+    def outdoor_entity(self) -> str | None:
+        """The outdoor temperature sensor, when given."""
+        return self._outdoor_entity
+
+    @property
+    def indoor_entity(self) -> str | None:
+        """The indoor temperature sensor, when given."""
+        return self._indoor_entity
+
+    def outdoor_now(self) -> float | None:
+        """The outdoor temperature now, from its sensor."""
+        return self._number(self._outdoor_entity)
+
+    async def async_outdoor_forecast(self, now: datetime) -> dict[datetime, float]:
+        """The weather entity's outdoor temperature per coming hour (by the
+        hour's start), when a weather entity is given."""
+        if not self._weather_entity:
+            return {}
+        return {
+            datetime.fromisoformat(row["start"]): row["temp_c"]
+            for row in await self._async_weather(now)
+        }
+
     def heating_preview_inputs(self) -> tuple[float, float, float] | None:
         """The target, minimum temperature and heat pump power (rated, else
         HEAT_PUMP_DEFAULT_W) the comfort preview works from; None without a

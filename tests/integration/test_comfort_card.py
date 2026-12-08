@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from homeassistant.components.recorder.models import StatisticMeanType
 from homeassistant.components.recorder.statistics import async_import_statistics
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
 from pytest_homeassistant.components.recorder.common import (
@@ -18,6 +18,7 @@ from custom_components.hyxi_cloud_dev import card, tariff_manager
 from custom_components.hyxi_cloud_dev.card_entities import REFRESH
 from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_AI_ENABLED,
+    CONF_EM_AI_INDOOR_ENTITY,
     CONF_EM_AI_WEATHER_ENTITY,
     CONF_EM_EV_CURRENT_ENTITY,
     CONF_EM_EV_ENABLED,
@@ -67,6 +68,23 @@ async def amsterdam(hass: HomeAssistant, freezer):
 def thermostat(hass: HomeAssistant):
     """A heat pump thermostat set to 20 °C."""
     hass.states.async_set("climate.heat_pump", "heat", {"temperature": 20})
+
+
+def _import_means(hass: HomeAssistant, entity_id: str, unit: str, means: dict) -> None:
+    """Hourly mean statistics of a power or temperature sensor."""
+    async_import_statistics(
+        hass,
+        {
+            "mean_type": StatisticMeanType.ARITHMETIC,
+            "has_sum": False,
+            "name": None,
+            "source": "recorder",
+            "statistic_id": entity_id,
+            "unit_class": "power" if unit == "W" else "temperature",
+            "unit_of_measurement": unit,
+        },
+        [{"start": start, "mean": mean} for start, mean in means.items()],
+    )
 
 
 def _preview(hass: HomeAssistant, entry):
@@ -211,21 +229,14 @@ async def test_heat_pump_use_is_guessed_from_its_power_history(
     await hass.config.async_set_time_zone("Europe/Amsterdam")
     aioclient_mock.get(tariff_manager.ENERGYZERO_URL, status=500)
     hour = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
-    async_import_statistics(
+    _import_means(
         hass,
+        "sensor.hp_power",
+        "W",
         {
-            "mean_type": StatisticMeanType.ARITHMETIC,
-            "has_sum": False,
-            "name": None,
-            "source": "recorder",
-            "statistic_id": "sensor.hp_power",
-            "unit_class": "power",
-            "unit_of_measurement": "W",
-        },
-        [
-            {"start": start, "mean": dt_util.as_local(start).hour * 100.0}
+            start: dt_util.as_local(start).hour * 100.0
             for start in (hour - timedelta(hours=h) for h in range(1, 7 * 24))
-        ],
+        },
     )
     await async_wait_recording_done(hass)
 
@@ -244,9 +255,137 @@ async def test_heat_pump_use_is_guessed_from_its_power_history(
     heat_pump = _preview(hass, entry).attributes["heat_pump"]
     expected = [dt_util.as_local(hour + timedelta(hours=i)).hour / 10 for i in range(3)]
     assert heat_pump["usage"] == pytest.approx(expected)
+    assert heat_pump["usage_source"] == "history"
+    assert heat_pump["model"] is None
     comfort = heat_pump["levels"][0]
     assert comfort["kwh"] == round(sum(expected), 1)
     assert comfort["cost"] == round(0.2 * sum(expected), 2)
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("recorder_mock", "cloud_battery_control", "thermostat")
+@pytest.mark.parametrize("indoor", [False, True])
+async def test_heat_pump_use_follows_the_temperature_gap(
+    hass: HomeAssistant, client, aioclient_mock, indoor
+):
+    """With outdoor temperature history the heat pump's power is fitted on
+    the gap between indoor (its sensor, else the target) and outdoor
+    temperature, and each coming hour is guessed from the weather forecast
+    (else the outdoor temperature now) and the setting's target or floor."""
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    aioclient_mock.get(tariff_manager.ENERGYZERO_URL, status=500)
+    hour = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    past = [hour - timedelta(hours=h) for h in range(1, 7 * 24)]
+    outdoor = {start: float(start.hour % 12) for start in past}
+    inside = {start: 21.0 if start.hour % 2 else 19.0 for start in past}
+    # 200 W plus 100 W per degree of the gap.
+    power = {
+        start: 200 + 100 * ((inside[start] if indoor else 20) - outdoor[start])
+        for start in past
+    }
+    _import_means(hass, "sensor.hp_power", "W", power)
+    _import_means(hass, "sensor.outdoor", "°C", outdoor)
+    if indoor:
+        _import_means(hass, "sensor.indoor", "°C", inside)
+    await async_wait_recording_done(hass)
+    hass.states.async_set("sensor.outdoor", "5")
+
+    async def forecasts(call: ServiceCall):
+        return {
+            "weather.home": {
+                "forecast": [
+                    {
+                        "datetime": (hour + timedelta(hours=1)).isoformat(),
+                        "temperature": 0.0,
+                    }
+                ]
+            }
+        }
+
+    hass.services.async_register(
+        "weather", "get_forecasts", forecasts, supports_response=SupportsResponse.ONLY
+    )
+    options = AI_TASK | PRICES
+    if indoor:
+        options |= {CONF_EM_AI_INDOOR_ENTITY: "sensor.indoor"}
+    entry = await _setup(hass, client, options)
+    tariff = entry.runtime_data.tariff
+    tariff.import_slots = [
+        PriceSlot(hour + timedelta(hours=i), hour + timedelta(hours=i + 1), price)
+        for i, price in enumerate([0.3, 0.1])
+    ]
+    for cb in list(tariff._callbacks):
+        cb()
+    await hass.async_block_till_done()
+
+    heat_pump = _preview(hass, entry).attributes["heat_pump"]
+    assert heat_pump["usage_source"] == "temperature"
+    assert heat_pump["model"]["basis"] == "electric"
+    assert heat_pump["model"]["base_w"] == 200
+    assert heat_pump["model"]["w_per_degree"] == 100
+    assert heat_pump["model"]["r2"] == 1
+    # The forecast covers the second hour only; the first takes now's 5 °C.
+    assert heat_pump["outdoor"] == [5.0, 0.0]
+    assert heat_pump["outdoor_source"] == "now"
+    target = heat_pump["target"]
+    comfort, cost = heat_pump["levels"][0], heat_pump["levels"][10]
+    assert comfort["usage"] == [
+        pytest.approx((200 + 100 * (target - 5)) / 1000),
+        pytest.approx((200 + 100 * target) / 1000),
+    ]
+    # Cost first lets the house cool to the minimum (16 °C).
+    assert cost["usage"][1] == pytest.approx((200 + 100 * 16) / 1000)
+    assert cost["cost"] < comfort["cost"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("recorder_mock", "cloud_battery_control", "thermostat")
+async def test_heat_pump_use_with_a_cop_sensor(
+    hass: HomeAssistant, client, aioclient_mock
+):
+    """With COP history the house's heat demand and the COP are fitted
+    apart, so a colder hour costs more for both."""
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    aioclient_mock.get(tariff_manager.ENERGYZERO_URL, status=500)
+    hour = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    past = [hour - timedelta(hours=h) for h in range(1, 7 * 24)]
+    outdoor = {start: float(start.hour % 12) for start in past}
+    cop = {start: 3 + 0.1 * outdoor[start] for start in past}
+    power = {start: 100 * (20 - outdoor[start]) / cop[start] for start in past}
+    _import_means(hass, "sensor.hp_power", "W", power)
+    _import_means(hass, "sensor.outdoor", "°C", outdoor)
+    async_import_statistics(
+        hass,
+        {
+            "mean_type": StatisticMeanType.ARITHMETIC,
+            "has_sum": False,
+            "name": None,
+            "source": "recorder",
+            "statistic_id": "sensor.hp_cop",
+            "unit_class": None,
+            "unit_of_measurement": None,
+        },
+        [{"start": start, "mean": value} for start, value in cop.items()],
+    )
+    await async_wait_recording_done(hass)
+    hass.states.async_set("sensor.outdoor", "0")
+    entry = await _setup(
+        hass, client, AI_TASK | {CONF_EM_AI_WEATHER_ENTITY: ""} | PRICES
+    )
+    tariff = entry.runtime_data.tariff
+    tariff.import_slots = [PriceSlot(hour, hour + timedelta(hours=1), 0.25)]
+    for cb in list(tariff._callbacks):
+        cb()
+    await hass.async_block_till_done()
+
+    heat_pump = _preview(hass, entry).attributes["heat_pump"]
+    model = heat_pump["model"]
+    assert model["basis"] == "heat"
+    assert model["w_per_degree"] == 100
+    assert model["cop"]["at_0"] == 3
+    assert heat_pump["levels"][0]["usage"] == [
+        pytest.approx(100 * 20 / 3 / 1000, abs=1e-3)
+    ]
 
 
 @pytest.mark.asyncio

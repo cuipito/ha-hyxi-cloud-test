@@ -62,6 +62,8 @@ class ComfortPreviewSensor(SensorEntity):
         self._attr_device_info = device_info
         self._preview: dict[str, Any] = {}
         self._usage_profile: dict[int, float] = {}
+        self._usage_model: comfort_preview.UsageModel | None = None
+        self._outdoor_forecast: dict[datetime, float] = {}
         self._usage_loaded: datetime | None = None
 
     def _setting_entity(self, key: str) -> str | None:
@@ -112,13 +114,53 @@ class ComfortPreviewSensor(SensorEntity):
         self._refresh()
 
     async def _async_load_usage(self) -> None:
-        """Make the heat pump's usage guess from its power history: its
-        hourly mean power per hour of the day over USAGE_HISTORY."""
-        self._usage_loaded = dt_util.utcnow()
+        """Make the heat pump's usage guess from its history over
+        USAGE_HISTORY: its hourly mean power per hour of the day, and, with
+        an outdoor temperature sensor, how its power follows the gap between
+        indoor and outdoor temperature (comfort_preview.fit_usage), with the
+        weather forecast to apply that to."""
+        now = dt_util.utcnow()
+        self._usage_loaded = now
         planner = planner_of(self._coordinator)
-        entity_id = planner.heat_pump_power_entity if planner is not None else None
-        if not entity_id:
+        power = planner.heat_pump_power_entity if planner is not None else None
+        if planner is None or not power:
             return
+        self._outdoor_forecast = await planner.async_outdoor_forecast(now)
+        outdoor, indoor = planner.outdoor_entity, planner.indoor_entity
+        cop = planner.heat_pump_cop_entity
+        history = await self._async_hourly_means(
+            now, {power: "W", outdoor: "°C", indoor: "°C", cop: ""}
+        )
+        self._usage_profile = comfort_preview.usage_profile(
+            (dt_util.as_local(start), mean) for start, mean in history[power].items()
+        )
+        target = planner.heating_preview_inputs()
+        # Without indoor history the house is taken to have been at its
+        # target.
+        indoor_history = history[indoor] if indoor else {}
+        self._usage_model = comfort_preview.fit_usage(
+            (
+                mean,
+                indoor_history.get(start, target[0] if target else 0.0),
+                history[outdoor][start],
+                history[cop].get(start) if cop else None,
+            )
+            for start, mean in history[power].items()
+            if outdoor
+            and start in history[outdoor]
+            and (target or start in indoor_history)
+        )
+
+    async def _async_hourly_means(
+        self, now: datetime, units: dict[str | None, str]
+    ) -> dict[str | None, dict[datetime, float]]:
+        """The recorder's hourly means of the given entities, by hour start
+        (UTC); empty for an entity without history or when it can't be
+        read."""
+        entities = {entity_id: unit for entity_id, unit in units.items() if entity_id}
+        means: dict[str | None, dict[datetime, float]] = {
+            entity_id: {} for entity_id in units
+        }
         # Imported here: the recorder isn't loaded where Home Assistant runs
         # without it.
         from homeassistant.components.recorder import get_instance
@@ -130,22 +172,24 @@ class ComfortPreviewSensor(SensorEntity):
             rows = await get_instance(self.hass).async_add_executor_job(
                 statistics_during_period,
                 self.hass,
-                self._usage_loaded - USAGE_HISTORY,
+                now - USAGE_HISTORY,
                 None,
-                {entity_id},
+                set(entities),
                 "hour",
-                {"power": "W"},
+                {"power": "W", "temperature": "°C"},
                 {"mean"},
             )
         # The guess is only a convenience: any failure means no guess.
         except Exception:  # pylint: disable=broad-exception-caught
-            _LOGGER.debug("Heat pump power history unavailable", exc_info=True)
-            return
-        self._usage_profile = comfort_preview.usage_profile(
-            (dt_util.as_local(dt_util.utc_from_timestamp(row["start"])), mean)
-            for row in rows.get(entity_id, [])
-            if (mean := row.get("mean")) is not None
-        )
+            _LOGGER.debug("Heat pump history unavailable", exc_info=True)
+            return means
+        for entity_id, hours in rows.items():
+            means[entity_id] = {
+                dt_util.utc_from_timestamp(row["start"]): mean
+                for row in hours
+                if (mean := row.get("mean")) is not None
+            }
+        return means
 
     @callback
     def _refresh(self) -> None:
@@ -175,10 +219,10 @@ class ComfortPreviewSensor(SensorEntity):
         inputs = planner.heating_preview_inputs() if planner is not None else None
         if inputs is not None:
             target, minimum, rated_w = inputs
-            usage = comfort_preview.guessed_usage(
-                [datetime.fromisoformat(row["start"]) for row in rows],
-                self._usage_profile,
-            )
+            starts = [datetime.fromisoformat(row["start"]) for row in rows]
+            usage = comfort_preview.guessed_usage(starts, self._usage_profile)
+            outdoor = self._outdoor(planner, starts)
+            model = self._usage_model if outdoor is not None else None
             preview["heat_pump"] = {
                 "setting_entity": self._setting_entity("ai_comfort"),
                 "comfort_end": "low"
@@ -188,8 +232,21 @@ class ComfortPreviewSensor(SensorEntity):
                 "minimum": minimum,
                 "rated_w": rated_w,
                 "usage": usage,
+                "usage_source": "temperature"
+                if model is not None
+                else "history"
+                if usage is not None
+                else "rated",
+                "model": model.as_dict() if model is not None else None,
+                "outdoor": outdoor if model is not None else None,
+                "outdoor_source": "forecast"
+                if starts and all(start in self._outdoor_forecast for start in starts)
+                else "now",
                 "levels": comfort_preview.heating_levels(
-                    prices, target, minimum, rated_w, usage
+                    prices,
+                    comfort_preview.HeatingInputs(
+                        target, minimum, rated_w, usage, model, outdoor
+                    ),
                 ),
             }
         ev = self._ev()
@@ -202,6 +259,15 @@ class ComfortPreviewSensor(SensorEntity):
                 "best": comfort_preview.best_windows(prices, top_w),
             }
         self._preview = preview
+
+    def _outdoor(self, planner, starts: list[datetime]) -> list[float] | None:
+        """The outdoor temperature of each coming hour: the forecast's, else
+        the outdoor sensor's now; None when one is missing."""
+        now = planner.outdoor_now()
+        temps = [self._outdoor_forecast.get(start, now) for start in starts]
+        if not temps or any(temp is None for temp in temps):
+            return None
+        return [float(temp) for temp in temps if temp is not None]
 
     def _ev(self):
         engine = self._coordinator.engine

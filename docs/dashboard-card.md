@@ -35,7 +35,12 @@ After an update of the integration, reload the browser page once to get the new 
 
 - Tiles: how many of the coming hours heat to the target, how far the house may cool in the other hours (the comfort floor), and the expected cost of heating in those hours.
 - Chart: one bar per hour, its height the import price. Blue hours heat to the target, grey hours only keep the floor. An orange dot marks an hour that changes compared with the saved setting; the dashed orange line is the price limit for the setting.
-- Guessed use (green line): what the heat pump typically uses in each coming hour, from the hourly average of its power sensor over the last 7 days, per hour of the day (the recorder's statistics, so the sensor needs a state class). The expected cost is that use times the price, in the hours that heat to the target. Without a power sensor or enough history the card shows the most it can cost instead: the heat pump at its rated power the whole hour. The guess doesn't yet look at the outdoor temperature forecast.
+- Guessed use (green line): what the heat pump is expected to use in each coming hour, at this setting. The card picks the best estimate the data allows:
+  1. **Temperature model** (with an outdoor temperature sensor that has history): from the last 7 days of hourly averages the Energy Manager learns how the heat pump's power grows with the gap between indoor and outdoor temperature (indoor from the indoor sensor, else the target). With a **COP sensor** it splits this in two: the house's heat demand per degree of gap, and the heat pump's COP against the outdoor temperature, so a cold hour costs more for both reasons. Each coming hour then uses the weather forecast (else the outdoor temperature now) and the setting's indoor temperature: the target in hours that heat, the floor in the others. The expected cost covers every hour, and the tile shows how much less it is than comfort first. The note under the card shows what was learned and how well it fits (R², 1 is perfect).
+  2. **Hour-of-day history**: the heat pump's average power at that hour over the last 7 days, costed in the hours that heat to the target.
+  3. **Rated power**: the most it can cost, the heat pump at full power the whole hour.
+
+  The sensors need a state class (measurement) so the recorder keeps hourly statistics. Not taken into account yet: solar gain through the windows, and the house warming up or cooling down slowly (thermal mass), so preheating isn't modelled.
 - Temperature band: the minimum temperature, the floor for this setting and the target.
 
 Hours with a solar surplus also heat to the target as they come, but aren't known ahead, so the chart doesn't mark them.
