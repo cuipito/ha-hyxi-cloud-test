@@ -34,7 +34,7 @@ The plan is checked before it is used. Unknown actions, unreadable times, two sl
 
 | Entity | |
 |---|---|
-| AI plan | `waiting`, `running`, `ok`, `failed` or `invalid` (refused), with the plan, summary and last error as attributes |
+| AI plan | `waiting`, `running`, `ok`, `failed` or `invalid` (refused), with the plan, summary, last error and `price_hours` (hours with an import price in the last request) as attributes |
 | AI battery action | The plan's battery action for now |
 | AI heating action | The plan's heating action for now (with a thermostat) |
 | Follow AI plan | Off by default. On: the Energy Manager carries out the battery part |
@@ -42,6 +42,20 @@ The plan is checked before it is used. Unknown actions, unreadable times, two sl
 | Comfort vs cost | 0 to 10, default 5 |
 | Target indoor temperature | The target while the AI steers heating |
 | Replan now | Ask for a new plan now |
+
+## When there's no plan
+
+The planner first asks a minute after Home Assistant starts, then on its interval, two hours before the plan runs out, and 15 minutes after a failed or refused run; never twice within 15 minutes, except with **Replan now**. Look at the **AI plan** sensor's `error` attribute; the log has the same line as a warning:
+
+| `error` | Meaning |
+|---|---|
+| `ServiceValidationError: ...` | Home Assistant's AI Task refused: no AI Task entity picked and no default one set, or the entity is gone |
+| `no answer within 180 s` | The model took too long (a large local model, or a long horizon) |
+| `HTTP 401 ...`, `HTTP 404 ...` | The OpenAI-compatible endpoint refused the key, or the URL or model is wrong (the URL normally ends in `/v1`) |
+| `cannot connect to the AI endpoint` | The endpoint can't be reached from Home Assistant |
+| `no JSON object in the answer`, `unknown battery action ...`, `the plan doesn't cover the current hour` | The model answered, but not with a usable plan (status `invalid`) |
+
+`price_hours` 0 means the price source gave no prices: the planner still asks, but the model then plans without prices. Fix the prices first. For more, turn on debug logging for `custom_components.hyxi_cloud_dev.ai_planner`: each run logs the request size, the answer size and the plan it kept. Reasoning models' `<think>` blocks are skipped.
 
 ## Safety
 
