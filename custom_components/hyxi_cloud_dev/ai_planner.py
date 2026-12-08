@@ -200,6 +200,11 @@ class AIPlanner:
         """How far ahead the planner looks."""
         return self._horizon
 
+    @property
+    def heat_pump_power_entity(self) -> str | None:
+        """The heat pump's power sensor, when given."""
+        return self._hp_power_entity
+
     def heating_preview_inputs(self) -> tuple[float, float, float] | None:
         """The target, minimum temperature and heat pump power (rated, else
         HEAT_PUMP_DEFAULT_W) the comfort preview works from; None without a

@@ -33,15 +33,17 @@ After an update of the integration, reload the browser page once to get the new 
 
 **Heat pump.** The slider is the **Comfort vs cost** setting: 0 puts comfort first, 10 puts cost first.
 
-- Tiles: how many of the coming hours heat to the target, how far the house may cool in the other hours (the comfort floor), and what heating in those hours costs at most (the heat pump at its rated power the whole hour).
+- Tiles: how many of the coming hours heat to the target, how far the house may cool in the other hours (the comfort floor), and the expected cost of heating in those hours.
 - Chart: one bar per hour, its height the import price. Blue hours heat to the target, grey hours only keep the floor. An orange dot marks an hour that changes compared with the saved setting; the dashed orange line is the price limit for the setting.
+- Guessed use (green line): what the heat pump typically uses in each coming hour, from the hourly average of its power sensor over the last 7 days, per hour of the day (the recorder's statistics, so the sensor needs a state class). The expected cost is that use times the price, in the hours that heat to the target. Without a power sensor or enough history the card shows the most it can cost instead: the heat pump at its rated power the whole hour. The guess doesn't yet look at the outdoor temperature forecast.
 - Temperature band: the minimum temperature, the floor for this setting and the target.
 
 Hours with a solar surplus also heat to the target as they come, but aren't known ahead, so the chart doesn't mark them.
 
 **EV charger.** The slider is the **EV charge level**: 0 charges from the solar surplus only, 10 charges whatever the cost.
 
-- Tiles: the grid power the charger may take on top of the surplus, and what an hour of it costs at the average and at the dearest price of the coming hours.
+- Best start: pick how long the car needs to charge (1 to 8 hours) and the card shows the cheapest run of hours to start in, marked green on the chart, with what that charge costs at the charger's top power. The Energy Manager doesn't start the charger at that time by itself yet; it's advice.
+- Tiles: the grid power the charger may take on top of the surplus at this level, the best start time and the cost of that charge.
 - Chart: blue hours may charge from the grid. The level doesn't follow the price yet: it allows the same grid power every hour.
 
 ## Look

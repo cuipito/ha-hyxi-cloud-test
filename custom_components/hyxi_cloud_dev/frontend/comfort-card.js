@@ -63,6 +63,17 @@ const TEXT = {
     missing: "Entity {entity} not found.",
     nothing: "No heat pump or EV charger to show.",
     panel: "Energy Manager",
+    expected_cost: "Expected cost",
+    guessed_kwh: "≈ {kwh} kWh, from its history",
+    rated_kwh: "{kwh} kWh at rated power",
+    guessed_use: "Guessed use",
+    best_start: "Best start",
+    until: "until {end}",
+    charge_cost: "Charge cost",
+    charge_for: "Charge for",
+    avg: "avg {price}",
+    best_window: "Cheapest hours",
+    best_note: "Best start is the cheapest run of hours at the charger's top power; the Energy Manager doesn't start the charger at that time by itself yet.",
     panel_empty: "Nothing to show yet: the Energy Manager needs prices and a heat pump or an EV charger.",
   },
   nl: {
@@ -107,6 +118,17 @@ const TEXT = {
     missing: "Entiteit {entity} niet gevonden.",
     nothing: "Geen warmtepomp of laadpaal om te tonen.",
     panel: "Energiebeheer",
+    expected_cost: "Verwachte kosten",
+    guessed_kwh: "≈ {kwh} kWh, uit de historie",
+    rated_kwh: "{kwh} kWh op vol vermogen",
+    guessed_use: "Geschat verbruik",
+    best_start: "Beste start",
+    until: "tot {end}",
+    charge_cost: "Laadkosten",
+    charge_for: "Laden voor",
+    avg: "gem. {price}",
+    best_window: "Goedkoopste uren",
+    best_note: "Beste start is het goedkoopste blok uren op het volle laadvermogen; het energiebeheer start de laadpaal nog niet zelf op dat moment.",
     panel_empty: "Nog niets te tonen: het energiebeheer heeft prijzen en een warmtepomp of laadpaal nodig.",
   },
 };
@@ -167,7 +189,7 @@ class HyxiComfortCard extends HTMLElement {
   }
 
   _euro(value, digits = 2) {
-    return `€ ${this._number(value, digits)}`;
+    return `€\u00a0${this._number(value, digits)}`;
   }
 
   _section() {
@@ -237,6 +259,7 @@ class HyxiComfortCard extends HTMLElement {
           <div class="tiles"></div>
           <div class="chart"></div>
           <div class="legend"></div>
+          <div class="extra"></div>
           <div class="band"></div>
           <div class="slider">
             <div class="mood"></div>
@@ -254,6 +277,12 @@ class HyxiComfortCard extends HTMLElement {
         this._update();
       })
     );
+    this.shadowRoot.querySelector(".extra").addEventListener("click", (event) => {
+      const chip = event.target.closest(".chip");
+      if (!chip) return;
+      this._evHours = Number(chip.dataset.hours);
+      this._update();
+    });
     const input = this.shadowRoot.querySelector("input");
     input.addEventListener("input", () => {
       this._previewSetting = Number(input.value);
@@ -327,19 +356,24 @@ class HyxiComfortCard extends HTMLElement {
     root.querySelector("input").classList.toggle("reverse", !comfortLow);
     root.querySelector(".tiles").innerHTML = [
       this._tile(this._t("heats"), `${level.hours}`, this._t("of_hours", { n: hours.length })),
-      this._tile(this._t("may_cool"), `${this._number(level.floor, 1)} °C`, `${this._t("target")} ${this._number(section.target, 1)} °C`),
-      this._tile(this._t("up_to"), this._euro(level.cost), `${this._number(level.kwh, 1)} kWh`),
+      this._tile(this._t("may_cool"), `${this._number(level.floor, 1)}\u00a0°C`, `${this._t("target")} ${this._number(section.target, 1)}\u00a0°C`),
+      section.usage
+        ? this._tile(this._t("expected_cost"), this._euro(level.cost), this._t("guessed_kwh", { kwh: this._number(level.kwh, 1) }))
+        : this._tile(this._t("up_to"), this._euro(level.cost), this._t("rated_kwh", { kwh: this._number(level.kwh, 1) })),
     ].join("");
     root.querySelector(".chart").innerHTML = this._chart(
       hours,
       level.heat,
       savedLevel.heat,
-      level.max_price
+      level.max_price,
+      { usage: section.usage }
     );
     root.querySelector(".legend").innerHTML = this._legend(
       this._t("heat_hour"),
-      this._t("floor_hour")
+      this._t("floor_hour"),
+      section.usage ? `<span><i class="sw usage"></i>${this._t("guessed_use")}</span>` : ""
     );
+    root.querySelector(".extra").innerHTML = "";
     root.querySelector(".band").innerHTML = this._band(section, level);
     root.querySelector(".note").textContent = hours.length
       ? this._t("heat_note")
@@ -362,21 +396,58 @@ class HyxiComfortCard extends HTMLElement {
     root.querySelector(".tiles").innerHTML = [
       this._tile(
         this._t("grid_power"),
-        level.allowance_w ? `${this._number(level.allowance_w / 1000, 1)} kW` : this._t("none"),
-        level.allowance_w ? `/ ${this._number(section.top_w / 1000, 1)} kW` : this._t("surplus")
+        level.allowance_w ? `${this._number(level.allowance_w / 1000, 1)}\u00a0kW` : this._t("none"),
+        level.allowance_w ? `/ ${this._number(section.top_w / 1000, 1)}\u00a0kW` : this._t("surplus")
       ),
-      this._tile(this._t("per_hour"), this._euro(level.cost_per_hour), this._t("average_price")),
-      this._tile(this._t("max_hour"), this._euro(level.max_cost_per_hour), this._t("at_most")),
+      ...this._bestTiles(section, hours, level),
     ].join("");
-    root.querySelector(".chart").innerHTML = this._chart(hours, on, savedOn, null);
+    const best = this._bestWindow(section);
+    root.querySelector(".chart").innerHTML = this._chart(hours, on, savedOn, null, { best });
     root.querySelector(".legend").innerHTML = this._legend(
       this._t("grid_hour"),
-      this._t("surplus_hour")
+      this._t("surplus_hour"),
+      best ? `<span><i class="sw best"></i>${this._t("best_window")}</span>` : ""
     );
+    root.querySelector(".extra").innerHTML = (section.best || []).length
+      ? `<span class="chips-label">${this._t("charge_for")}</span>${section.best
+          .map(
+            (window) =>
+              `<button class="chip${best && best.hours === window.hours ? " active" : ""}" data-hours="${window.hours}">${window.hours}\u00a0h</button>`
+          )
+          .join("")}`
+      : "";
     root.querySelector(".band").innerHTML = "";
     root.querySelector(".note").textContent = hours.length
-      ? this._t("ev_note")
+      ? `${this._t("best_note")} ${this._t("ev_note")}`
       : this._t("no_prices");
+  }
+
+  _bestWindow(section) {
+    const best = section.best || [];
+    if (!best.length) return null;
+    const wanted = this._evHours || 3;
+    return best.find((window) => window.hours === wanted) || best[best.length - 1];
+  }
+
+  _bestTiles(section, hours, level) {
+    const best = this._bestWindow(section);
+    if (!best) {
+      return [
+        this._tile(this._t("per_hour"), this._euro(level.cost_per_hour), this._t("average_price")),
+        this._tile(this._t("max_hour"), this._euro(level.max_cost_per_hour), this._t("at_most")),
+      ];
+    }
+    const start = hours[best.start].start.slice(11, 16);
+    const lastHour = Number(hours[best.start + best.hours - 1].start.slice(11, 13));
+    const end = `${String((lastHour + 1) % 24).padStart(2, "0")}:00`;
+    return [
+      this._tile(this._t("best_start"), start, this._t("until", { end })),
+      this._tile(
+        this._t("charge_cost"),
+        this._euro(best.cost),
+        `${this._number(best.kwh, 1)}\u00a0kWh · ${this._t("avg", { price: this._euro(best.average, 3) })}`
+      ),
+    ];
   }
 
   _tile(label, value, sub) {
@@ -384,13 +455,13 @@ class HyxiComfortCard extends HTMLElement {
       <div class="value">${value}</div><div class="sub">${sub}</div></div>`;
   }
 
-  _legend(on, off) {
+  _legend(on, off, extra = "") {
     return `<span><i class="sw on"></i>${on}</span>
       <span><i class="sw off"></i>${off}</span>
-      <span><i class="sw changed"></i>${this._t("changes")}</span>`;
+      <span><i class="sw changed"></i>${this._t("changes")}</span>${extra}`;
   }
 
-  _chart(hours, on, savedOn, limit) {
+  _chart(hours, on, savedOn, limit, extra = {}) {
     if (!hours.length) return "";
     const W = 600;
     const H = 190;
@@ -406,6 +477,10 @@ class HyxiComfortCard extends HTMLElement {
     const gap = Math.min(3, step * 0.2);
     const zero = y(0);
     let svg = "";
+    if (extra.best) {
+      const x0 = left + extra.best.start * step;
+      svg += `<rect class="best" x="${x0}" y="${top - 6}" width="${extra.best.hours * step}" height="${H - top - bottom + 6}" rx="6"/>`;
+    }
     [hi, (hi + lo) / 2, lo].forEach((price) => {
       svg += `<line class="grid" x1="${left}" x2="${W - right}" y1="${y(price)}" y2="${y(price)}"/>
         <text class="axis" x="${left - 6}" y="${y(price) + 4}" text-anchor="end">${this._number(price, 2)}</text>`;
@@ -431,6 +506,17 @@ class HyxiComfortCard extends HTMLElement {
         <text class="limit-label" x="${W - right}" y="${y(limit) - 4}" text-anchor="end">${this._t("limit")} ${this._euro(limit, 3)}</text>`;
     }
     svg += `<text class="axis" x="${left - 6}" y="${top - 14}" text-anchor="end">${this._t("unit")}</text>`;
+    if (extra.usage && extra.usage.length === hours.length) {
+      const peak = Math.max(...extra.usage, 0.1);
+      const span = H - top - bottom;
+      const uy = (kwh) => top + span * 0.1 + (1 - kwh / peak) * span * 0.9;
+      const cx = (i) => left + i * step + step / 2;
+      svg += `<polyline class="usage" points="${extra.usage.map((kwh, i) => `${cx(i)},${uy(kwh)}`).join(" ")}"/>`;
+      extra.usage.forEach((kwh, i) => {
+        svg += `<circle class="usage" cx="${cx(i)}" cy="${uy(kwh)}" r="2.5"><title>${this._number(kwh, 2)} kWh</title></circle>`;
+      });
+      svg += `<text class="axis usage-label" x="${W - right}" y="${top - 14}" text-anchor="end">${this._t("guessed_use")} · max ${this._number(peak, 1)} kWh</text>`;
+    }
     svg += `<line class="zero" x1="${left}" x2="${W - right}" y1="${zero}" y2="${zero}"/>`;
     return `<svg viewBox="0 0 ${W} ${H}" role="img">${svg}</svg>`;
   }
@@ -440,8 +526,8 @@ class HyxiComfortCard extends HTMLElement {
     const hi = section.target + 0.5;
     const pos = (value) => `${((value - lo) / (hi - lo)) * 100}%`;
     const text = this._t("band", {
-      target: `<b>${this._number(section.target, 1)} °C</b>`,
-      floor: `<b>${this._number(level.floor, 1)} °C</b>`,
+      target: `<b>${this._number(section.target, 1)}\u00a0°C</b>`,
+      floor: `<b>${this._number(level.floor, 1)}\u00a0°C</b>`,
     });
     return `<div class="track">
         <div class="range" style="left:${pos(level.floor)};right:calc(100% - ${pos(section.target)})"></div>
@@ -555,6 +641,18 @@ const STYLE = `
   .limit-label { fill: var(--hyxi-orange); font-size: 11px; font-weight: 600; paint-order: stroke;
     stroke: var(--ha-card-background, var(--card-background-color, #fff)); stroke-width: 4px; stroke-linejoin: round; }
   circle.changed { fill: var(--hyxi-orange); }
+  rect.best { fill: rgba(29, 179, 122, 0.14); stroke: #1db37a; stroke-width: 1.5; stroke-dasharray: 4 3; }
+  polyline.usage { fill: none; stroke: #1db37a; stroke-width: 2; stroke-linejoin: round; }
+  circle.usage { fill: #1db37a; }
+  .usage-label { fill: #1db37a; font-weight: 600; }
+  .sw.usage { background: #1db37a; border-radius: 50%; }
+  .sw.best { background: rgba(29, 179, 122, 0.25); border: 1.5px dashed #1db37a; }
+  .extra:empty { display: none; }
+  .extra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
+  .chips-label { font-size: 0.75rem; color: var(--secondary-text-color); margin-right: 2px; }
+  .chip { border: 1px solid var(--divider-color, #e0e0e0); background: transparent; color: var(--primary-text-color);
+    border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 0.78rem; cursor: pointer; }
+  .chip.active { background: var(--hyxi-blue); border-color: var(--hyxi-blue); color: #fff; font-weight: 600; }
   .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.75rem; color: var(--secondary-text-color); margin: 4px 0 8px; }
   .legend span { display: inline-flex; align-items: center; gap: 5px; }
   .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }

@@ -5,6 +5,7 @@ the coming prices and what every slider position would do
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -29,8 +30,14 @@ from .const import (
     ev_charger_configured,
 )
 
+_LOGGER = logging.getLogger(__name__)
+
 # How often the preview moves on with the clock, besides price updates.
 REFRESH = timedelta(minutes=5)
+# How much of the heat pump's power history its usage guess is made from,
+# and how often that guess is made again.
+USAGE_HISTORY = timedelta(days=7)
+USAGE_RELOAD = timedelta(hours=1)
 
 
 class ComfortPreviewSensor(SensorEntity):
@@ -54,6 +61,8 @@ class ComfortPreviewSensor(SensorEntity):
         self._attr_translation_key = "em_comfort_preview"
         self._attr_device_info = device_info
         self._preview: dict[str, Any] = {}
+        self._usage_profile: dict[int, float] = {}
+        self._usage_loaded: datetime | None = None
 
     def _setting_entity(self, key: str) -> str | None:
         """The entity_id of one of the Energy Manager's number entities."""
@@ -87,6 +96,7 @@ class ComfortPreviewSensor(SensorEntity):
                     )
                 )
         self.async_on_remove(async_track_time_interval(self.hass, self._tick, REFRESH))
+        await self._async_load_usage()
         self._update_preview()
         entity_id = self.entity_id
         await card.async_show_panel(self.hass, entity_id)
@@ -96,9 +106,46 @@ class ComfortPreviewSensor(SensorEntity):
     def _state_changed(self, _event: Event[EventStateChangedData]) -> None:
         self._refresh()
 
-    @callback
-    def _tick(self, _now: datetime) -> None:
+    async def _tick(self, now: datetime) -> None:
+        if self._usage_loaded is None or now - self._usage_loaded >= USAGE_RELOAD:
+            await self._async_load_usage()
         self._refresh()
+
+    async def _async_load_usage(self) -> None:
+        """Make the heat pump's usage guess from its power history: its
+        hourly mean power per hour of the day over USAGE_HISTORY."""
+        self._usage_loaded = dt_util.utcnow()
+        planner = planner_of(self._coordinator)
+        entity_id = planner.heat_pump_power_entity if planner is not None else None
+        if not entity_id:
+            return
+        # Imported here: the recorder isn't loaded where Home Assistant runs
+        # without it.
+        from homeassistant.components.recorder import get_instance
+        from homeassistant.components.recorder.statistics import (
+            statistics_during_period,
+        )
+
+        try:
+            rows = await get_instance(self.hass).async_add_executor_job(
+                statistics_during_period,
+                self.hass,
+                self._usage_loaded - USAGE_HISTORY,
+                None,
+                {entity_id},
+                "hour",
+                {"power": "W"},
+                {"mean"},
+            )
+        # The guess is only a convenience: any failure means no guess.
+        except Exception:  # pylint: disable=broad-exception-caught
+            _LOGGER.debug("Heat pump power history unavailable", exc_info=True)
+            return
+        self._usage_profile = comfort_preview.usage_profile(
+            (dt_util.as_local(dt_util.utc_from_timestamp(row["start"])), mean)
+            for row in rows.get(entity_id, [])
+            if (mean := row.get("mean")) is not None
+        )
 
     @callback
     def _refresh(self) -> None:
@@ -128,6 +175,10 @@ class ComfortPreviewSensor(SensorEntity):
         inputs = planner.heating_preview_inputs() if planner is not None else None
         if inputs is not None:
             target, minimum, rated_w = inputs
+            usage = comfort_preview.guessed_usage(
+                [datetime.fromisoformat(row["start"]) for row in rows],
+                self._usage_profile,
+            )
             preview["heat_pump"] = {
                 "setting_entity": self._setting_entity("ai_comfort"),
                 "comfort_end": "low"
@@ -136,8 +187,9 @@ class ComfortPreviewSensor(SensorEntity):
                 "target": target,
                 "minimum": minimum,
                 "rated_w": rated_w,
+                "usage": usage,
                 "levels": comfort_preview.heating_levels(
-                    prices, target, minimum, rated_w
+                    prices, target, minimum, rated_w, usage
                 ),
             }
         ev = self._ev()
@@ -147,6 +199,7 @@ class ComfortPreviewSensor(SensorEntity):
                 "setting_entity": self._setting_entity("ev_charge_level"),
                 "top_w": round(top_w),
                 "levels": comfort_preview.ev_levels(prices, top_w, ev.grid_allowance_w),
+                "best": comfort_preview.best_windows(prices, top_w),
             }
         self._preview = preview
 

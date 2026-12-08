@@ -5,8 +5,14 @@ from datetime import timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.components.recorder.models import StatisticMeanType
+from homeassistant.components.recorder.statistics import async_import_statistics
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.components.recorder.common import (
+    async_wait_recording_done,
+)
 
 from custom_components.hyxi_cloud_dev import card, tariff_manager
 from custom_components.hyxi_cloud_dev.card_entities import REFRESH
@@ -127,7 +133,7 @@ async def test_preview_shows_every_comfort_setting(
     # The clock moves the hours on (the price fetches stopped, so the
     # prices stay).
     entry.runtime_data.tariff.stop()
-    later = NOW + REFRESH + timedelta(minutes=50)
+    later = NOW + REFRESH + timedelta(minutes=60)
     freezer.move_to(later)
     async_fire_time_changed(hass, later)
     await hass.async_block_till_done()
@@ -177,6 +183,14 @@ async def test_preview_shows_every_ev_charge_level(
     assert ev["top_w"] == 11040
     assert ev["levels"][0]["allowance_w"] == 0
     assert ev["levels"][0]["cost_per_hour"] == 0
+    assert ev["best"][0] == {
+        "hours": 1,
+        "start": 0,
+        "average": 0.2,
+        "kwh": 11.0,
+        "cost": round(11.04 * 0.2, 2),
+    }
+    assert [window["hours"] for window in ev["best"]] == [1, 2]
     assert ev["levels"][5] == {
         "setting": 5,
         "allowance_w": 5520,
@@ -184,6 +198,55 @@ async def test_preview_shows_every_ev_charge_level(
         "cost_per_hour": round(5.52 * 0.30, 2),
         "max_cost_per_hour": round(5.52 * 0.40, 2),
     }
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("recorder_mock", "cloud_battery_control", "thermostat")
+async def test_heat_pump_use_is_guessed_from_its_power_history(
+    hass: HomeAssistant, client, aioclient_mock
+):
+    """The heat pump's guessed use per coming hour is its average hourly
+    mean power at that hour of the day over the last week, and the cost
+    estimate follows it."""
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    aioclient_mock.get(tariff_manager.ENERGYZERO_URL, status=500)
+    hour = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    async_import_statistics(
+        hass,
+        {
+            "mean_type": StatisticMeanType.ARITHMETIC,
+            "has_sum": False,
+            "name": None,
+            "source": "recorder",
+            "statistic_id": "sensor.hp_power",
+            "unit_class": "power",
+            "unit_of_measurement": "W",
+        },
+        [
+            {"start": start, "mean": dt_util.as_local(start).hour * 100.0}
+            for start in (hour - timedelta(hours=h) for h in range(1, 7 * 24))
+        ],
+    )
+    await async_wait_recording_done(hass)
+
+    entry = await _setup(
+        hass, client, AI_TASK | {CONF_EM_AI_WEATHER_ENTITY: ""} | PRICES
+    )
+    tariff = entry.runtime_data.tariff
+    tariff.import_slots = [
+        PriceSlot(hour + timedelta(hours=i), hour + timedelta(hours=i + 1), 0.2)
+        for i in range(3)
+    ]
+    for cb in list(tariff._callbacks):
+        cb()
+    await hass.async_block_till_done()
+
+    heat_pump = _preview(hass, entry).attributes["heat_pump"]
+    expected = [dt_util.as_local(hour + timedelta(hours=i)).hour / 10 for i in range(3)]
+    assert heat_pump["usage"] == pytest.approx(expected)
+    comfort = heat_pump["levels"][0]
+    assert comfort["kwh"] == round(sum(expected), 1)
+    assert comfort["cost"] == round(0.2 * sum(expected), 2)
 
 
 @pytest.mark.asyncio
