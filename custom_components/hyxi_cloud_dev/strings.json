@@ -993,6 +993,9 @@
       },
       "em_ev_charger": {
         "name": "EV charger"
+      },
+      "em_comfort_preview": {
+        "name": "Comfort and cost preview"
       }
     },
     "number": {

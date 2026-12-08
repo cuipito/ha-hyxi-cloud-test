@@ -992,6 +992,9 @@
       },
       "em_ev_charger": {
         "name": "Nabíječka EV"
+      },
+      "em_comfort_preview": {
+        "name": "Náhled komfortu a nákladů"
       }
     },
     "number": {

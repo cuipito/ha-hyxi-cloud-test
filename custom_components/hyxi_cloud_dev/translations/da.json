@@ -992,6 +992,9 @@
       },
       "em_ev_charger": {
         "name": "Elbillader"
+      },
+      "em_comfort_preview": {
+        "name": "Forhåndsvisning af komfort og pris"
       }
     },
     "number": {

@@ -992,6 +992,9 @@
       },
       "em_ev_charger": {
         "name": "EV充電器"
+      },
+      "em_comfort_preview": {
+        "name": "快適さとコストのプレビュー"
       }
     },
     "number": {

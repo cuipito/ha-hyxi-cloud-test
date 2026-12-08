@@ -1,0 +1,510 @@
+/*
+ * HYXI Energy Manager: Comfort & cost card.
+ *
+ * Draws the coming hours' prices from the Energy Manager's "Comfort and cost
+ * preview" sensor, marks the hours in which the heat pump heats to the target
+ * (or the car may charge from the grid), and holds the slider. Dragging the
+ * slider only previews: the preview sensor already holds what every slider
+ * position does, so nothing is worked out here. Letting go saves the setting.
+ *
+ *   type: custom:hyxi-dev-comfort-card
+ *   entity: sensor.<energy manager>_comfort_and_cost_preview
+ *   show: heat_pump      # optional: heat_pump or ev, else both with tabs
+ *   title: Comfort & cost  # optional
+ */
+
+const CARD = "hyxi-dev-comfort-card";
+const BLUE = "#165EFF";
+
+const TEXT = {
+  en: {
+    title: "Comfort & cost",
+    heat_pump: "Heat pump",
+    ev: "EV charger",
+    comfort_first: "Comfort first",
+    cost_first: "Cost first",
+    balanced: "Balanced",
+    leans_comfort: "Leans to comfort",
+    leans_cost: "Leans to cost",
+    solar_only: "Solar only",
+    charge_now: "Charge now",
+    heats: "Heats to target",
+    of_hours: "of {n} h",
+    may_cool: "May cool to",
+    up_to: "Costs up to",
+    grid_power: "Grid power",
+    per_hour: "Per hour",
+    max_hour: "Dearest hour",
+    average_price: "at the average price",
+    at_most: "at most",
+    unit: "€/kWh",
+    none: "None",
+    surplus: "Solar surplus only",
+    heat_hour: "Heats to target",
+    floor_hour: "Keeps the floor",
+    grid_hour: "May charge from the grid",
+    surplus_hour: "Solar surplus only",
+    changes: "Changes",
+    limit: "limit",
+    now: "now",
+    saved: "Saved",
+    preview: "Preview",
+    target: "Target",
+    minimum: "Minimum",
+    floor: "Floor",
+    band: "Cheap hours heat to {target}; the other hours may cool to {floor}.",
+    heat_note: "Hours with a solar surplus also heat to the target as they come.",
+    ev_note: "The charge level doesn't follow the price: the same grid power every hour, on top of the solar surplus.",
+    no_prices: "No prices for the coming hours yet.",
+    missing: "Entity {entity} not found.",
+    nothing: "No heat pump or EV charger to show.",
+  },
+  nl: {
+    title: "Comfort & kosten",
+    heat_pump: "Warmtepomp",
+    ev: "Laadpaal",
+    comfort_first: "Comfort eerst",
+    cost_first: "Kosten eerst",
+    balanced: "In balans",
+    leans_comfort: "Meer comfort",
+    leans_cost: "Meer besparen",
+    solar_only: "Alleen zon",
+    charge_now: "Nu laden",
+    heats: "Stookt naar doel",
+    of_hours: "van {n} u",
+    may_cool: "Mag afkoelen tot",
+    up_to: "Kost hooguit",
+    grid_power: "Vermogen van net",
+    per_hour: "Per uur",
+    max_hour: "Duurste uur",
+    average_price: "bij de gemiddelde prijs",
+    at_most: "hooguit",
+    unit: "€/kWh",
+    none: "Geen",
+    surplus: "Alleen zonne-overschot",
+    heat_hour: "Stookt naar doel",
+    floor_hour: "Houdt de ondergrens",
+    grid_hour: "Mag van het net laden",
+    surplus_hour: "Alleen zonne-overschot",
+    changes: "Verandert",
+    limit: "grens",
+    now: "nu",
+    saved: "Opgeslagen",
+    preview: "Voorbeeld",
+    target: "Doel",
+    minimum: "Minimum",
+    floor: "Ondergrens",
+    band: "Goedkope uren stoken naar {target}; de andere uren mag het afkoelen tot {floor}.",
+    heat_note: "Uren met zonne-overschot stoken ook naar het doel, als ze komen.",
+    ev_note: "Het laadniveau volgt de prijs niet: elk uur hetzelfde vermogen van het net, bovenop het zonne-overschot.",
+    no_prices: "Nog geen prijzen voor de komende uren.",
+    missing: "Entiteit {entity} niet gevonden.",
+    nothing: "Geen warmtepomp of laadpaal om te tonen.",
+  },
+};
+
+const fill = (text, values) =>
+  text.replace(/\{(\w+)\}/g, (_, key) => (key in values ? values[key] : ""));
+
+const escape = (value) =>
+  String(value).replace(
+    /[&<>"']/g,
+    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]
+  );
+
+class HyxiComfortCard extends HTMLElement {
+  static getStubConfig(hass) {
+    const entity = Object.keys(hass.states).find(
+      (id) => hass.states[id].attributes.card === CARD
+    );
+    return { entity: entity || "" };
+  }
+
+  setConfig(config) {
+    if (!config || !config.entity) {
+      throw new Error("entity is required");
+    }
+    this._config = config;
+    this._mode = config.show || null;
+    this._built = false;
+  }
+
+  getCardSize() {
+    return 7;
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  // ── Data ──────────────────────────────────────────────────────────────
+
+  _t(key, values) {
+    const lang = (this._hass && this._hass.locale && this._hass.locale.language) || "en";
+    const table = TEXT[lang.split("-")[0]] || TEXT.en;
+    return fill(table[key] || TEXT.en[key], values || {});
+  }
+
+  _number(value, digits) {
+    const lang = (this._hass && this._hass.locale && this._hass.locale.language) || "en";
+    return Number(value).toLocaleString(lang, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+  }
+
+  _euro(value, digits = 2) {
+    return `€ ${this._number(value, digits)}`;
+  }
+
+  _section() {
+    const attrs = this._stateObj.attributes;
+    return attrs[this._mode];
+  }
+
+  _savedSetting(section) {
+    const state = section.setting_entity && this._hass.states[section.setting_entity];
+    const value = state ? Number(state.state) : NaN;
+    return Number.isFinite(value) ? Math.round(value) : null;
+  }
+
+  // ── Rendering ─────────────────────────────────────────────────────────
+
+  _render() {
+    if (!this._config || !this._hass) return;
+    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    this._stateObj = this._hass.states[this._config.entity];
+    if (!this._stateObj) {
+      this._message(this._t("missing", { entity: escape(this._config.entity) }));
+      return;
+    }
+    const attrs = this._stateObj.attributes;
+    const modes = ["heat_pump", "ev"].filter(
+      (mode) => attrs[mode] && (!this._config.show || this._config.show === mode)
+    );
+    if (!modes.length) {
+      this._message(this._t("nothing"));
+      return;
+    }
+    if (!modes.includes(this._mode)) {
+      this._mode = modes[0];
+      this._built = false;
+    }
+    if (!this._built || this._modes !== modes.join()) {
+      this._modes = modes.join();
+      this._build(modes);
+    }
+    this._update();
+  }
+
+  _message(text) {
+    this._built = false;
+    this.shadowRoot.innerHTML = `<style>${STYLE}</style>
+      <ha-card><div class="message">${text}</div></ha-card>`;
+  }
+
+  _build(modes) {
+    const title = escape(this._config.title || this._t("title"));
+    const tabs =
+      modes.length > 1
+        ? `<div class="tabs">${modes
+            .map(
+              (mode) =>
+                `<button class="tab" data-mode="${mode}">${this._t(mode)}</button>`
+            )
+            .join("")}</div>`
+        : `<div class="tabs single">${this._t(modes[0])}</div>`;
+    this.shadowRoot.innerHTML = `<style>${STYLE}</style>
+      <ha-card>
+        <div class="header">
+          <div class="title">${title}</div>
+          ${tabs}
+        </div>
+        <div class="body">
+          <div class="tiles"></div>
+          <div class="chart"></div>
+          <div class="legend"></div>
+          <div class="band"></div>
+          <div class="slider">
+            <div class="mood"></div>
+            <input type="range" min="0" max="10" step="1" />
+            <div class="ends"><span class="left"></span><span class="right"></span></div>
+            <div class="status"></div>
+          </div>
+          <div class="note"></div>
+        </div>
+      </ha-card>`;
+    this.shadowRoot.querySelectorAll(".tab").forEach((tab) =>
+      tab.addEventListener("click", () => {
+        this._mode = tab.dataset.mode;
+        this._previewSetting = null;
+        this._update();
+      })
+    );
+    const input = this.shadowRoot.querySelector("input");
+    input.addEventListener("input", () => {
+      this._previewSetting = Number(input.value);
+      this._update();
+    });
+    input.addEventListener("change", () => this._save(Number(input.value)));
+    this._built = true;
+  }
+
+  _save(value) {
+    const section = this._section();
+    if (!section || !section.setting_entity) return;
+    this._hass.callService("number", "set_value", {
+      entity_id: section.setting_entity,
+      value,
+    });
+  }
+
+  _update() {
+    const root = this.shadowRoot;
+    const section = this._section();
+    root.querySelectorAll(".tab").forEach((tab) =>
+      tab.classList.toggle("active", tab.dataset.mode === this._mode)
+    );
+    const saved = this._savedSetting(section);
+    const input = root.querySelector("input");
+    if (this._previewSetting === null || this._previewSetting === undefined) {
+      this._previewSetting = saved === null ? 5 : saved;
+    }
+    if (saved !== null && this._lastSaved !== saved && this._previewSetting === this._lastSaved) {
+      // Saved elsewhere while not dragging: follow it.
+      this._previewSetting = saved;
+    }
+    this._lastSaved = saved;
+    input.value = String(this._previewSetting);
+    const level = section.levels[this._previewSetting];
+    const savedLevel = saved === null ? level : section.levels[saved];
+    const hours = this._stateObj.attributes.hours || [];
+
+    if (this._mode === "heat_pump") {
+      this._heatPump(root, section, level, savedLevel, hours);
+    } else {
+      this._ev(root, section, level, savedLevel, hours);
+    }
+    const percent = this._previewSetting * 10;
+    input.style.setProperty("--pos", `${percent}%`);
+    root.querySelector(".status").innerHTML =
+      saved === null
+        ? ""
+        : saved === this._previewSetting
+          ? `${this._t("saved")}: <b>${saved}</b>`
+          : `${this._t("saved")}: <b>${saved}</b> · ${this._t("preview")}: <b>${this._previewSetting}</b>`;
+  }
+
+  _heatPump(root, section, level, savedLevel, hours) {
+    const comfortLow = section.comfort_end === "low";
+    const comfort = comfortLow ? 10 - level.setting : level.setting;
+    const mood =
+      comfort >= 9
+        ? this._t("comfort_first")
+        : comfort <= 1
+          ? this._t("cost_first")
+          : comfort > 5
+            ? this._t("leans_comfort")
+            : comfort < 5
+              ? this._t("leans_cost")
+              : this._t("balanced");
+    root.querySelector(".mood").textContent = `${level.setting} · ${mood}`;
+    root.querySelector(".left").textContent = this._t(comfortLow ? "comfort_first" : "cost_first");
+    root.querySelector(".right").textContent = this._t(comfortLow ? "cost_first" : "comfort_first");
+    root.querySelector("input").classList.toggle("reverse", !comfortLow);
+    root.querySelector(".tiles").innerHTML = [
+      this._tile(this._t("heats"), `${level.hours}`, this._t("of_hours", { n: hours.length })),
+      this._tile(this._t("may_cool"), `${this._number(level.floor, 1)} °C`, `${this._t("target")} ${this._number(section.target, 1)} °C`),
+      this._tile(this._t("up_to"), this._euro(level.cost), `${this._number(level.kwh, 1)} kWh`),
+    ].join("");
+    root.querySelector(".chart").innerHTML = this._chart(
+      hours,
+      level.heat,
+      savedLevel.heat,
+      level.max_price
+    );
+    root.querySelector(".legend").innerHTML = this._legend(
+      this._t("heat_hour"),
+      this._t("floor_hour")
+    );
+    root.querySelector(".band").innerHTML = this._band(section, level);
+    root.querySelector(".note").textContent = hours.length
+      ? this._t("heat_note")
+      : this._t("no_prices");
+  }
+
+  _ev(root, section, level, savedLevel, hours) {
+    const on = hours.map(() => (level.allowance_w > 0 ? 1 : 0));
+    const savedOn = hours.map(() => (savedLevel.allowance_w > 0 ? 1 : 0));
+    const mood =
+      level.setting === 0
+        ? this._t("solar_only")
+        : level.setting === 10
+          ? this._t("charge_now")
+          : `${Math.round(level.share * 100)}%`;
+    root.querySelector(".mood").textContent = `${level.setting} · ${mood}`;
+    root.querySelector(".left").textContent = this._t("solar_only");
+    root.querySelector(".right").textContent = this._t("charge_now");
+    root.querySelector("input").classList.add("reverse");
+    root.querySelector(".tiles").innerHTML = [
+      this._tile(
+        this._t("grid_power"),
+        level.allowance_w ? `${this._number(level.allowance_w / 1000, 1)} kW` : this._t("none"),
+        level.allowance_w ? `/ ${this._number(section.top_w / 1000, 1)} kW` : this._t("surplus")
+      ),
+      this._tile(this._t("per_hour"), this._euro(level.cost_per_hour), this._t("average_price")),
+      this._tile(this._t("max_hour"), this._euro(level.max_cost_per_hour), this._t("at_most")),
+    ].join("");
+    root.querySelector(".chart").innerHTML = this._chart(hours, on, savedOn, null);
+    root.querySelector(".legend").innerHTML = this._legend(
+      this._t("grid_hour"),
+      this._t("surplus_hour")
+    );
+    root.querySelector(".band").innerHTML = "";
+    root.querySelector(".note").textContent = hours.length
+      ? this._t("ev_note")
+      : this._t("no_prices");
+  }
+
+  _tile(label, value, sub) {
+    return `<div class="tile"><div class="label">${label}</div>
+      <div class="value">${value}</div><div class="sub">${sub}</div></div>`;
+  }
+
+  _legend(on, off) {
+    return `<span><i class="sw on"></i>${on}</span>
+      <span><i class="sw off"></i>${off}</span>
+      <span><i class="sw changed"></i>${this._t("changes")}</span>`;
+  }
+
+  _chart(hours, on, savedOn, limit) {
+    if (!hours.length) return "";
+    const W = 600;
+    const H = 190;
+    const left = 44;
+    const right = 8;
+    const top = 26;
+    const bottom = 26;
+    const prices = hours.map((hour) => hour.price);
+    const hi = Math.max(...prices, limit || 0, 0.01);
+    const lo = Math.min(...prices, 0);
+    const y = (price) => top + ((hi - price) / (hi - lo)) * (H - top - bottom);
+    const step = (W - left - right) / hours.length;
+    const gap = Math.min(3, step * 0.2);
+    const zero = y(0);
+    let svg = "";
+    [hi, (hi + lo) / 2, lo].forEach((price) => {
+      svg += `<line class="grid" x1="${left}" x2="${W - right}" y1="${y(price)}" y2="${y(price)}"/>
+        <text class="axis" x="${left - 6}" y="${y(price) + 4}" text-anchor="end">${this._number(price, 2)}</text>`;
+    });
+    hours.forEach((hour, i) => {
+      const x = left + i * step + gap / 2;
+      const top_ = Math.min(y(hour.price), zero);
+      const height = Math.max(Math.abs(y(hour.price) - zero), 1.5);
+      const cls = on[i] ? "bar on" : "bar off";
+      svg += `<rect class="${cls}" x="${x}" y="${top_}" width="${step - gap}" height="${height}" rx="${Math.min(3, (step - gap) / 2)}">
+        <title>${escape(hour.start.slice(11, 16))} · ${this._euro(hour.price, 3)}/kWh</title></rect>`;
+      if (on[i] !== savedOn[i]) {
+        svg += `<circle class="changed" cx="${x + (step - gap) / 2}" cy="${top_ - 7}" r="3.5"/>`;
+      }
+      const hourOfDay = Number(hour.start.slice(11, 13));
+      if (i === 0 || hourOfDay % 3 === 0) {
+        const label = i === 0 ? this._t("now") : `${String(hourOfDay).padStart(2, "0")}`;
+        svg += `<text class="axis${i === 0 ? " now" : ""}" x="${x + (step - gap) / 2}" y="${H - 8}" text-anchor="middle">${label}</text>`;
+      }
+    });
+    if (limit !== null && limit !== undefined && limit > lo && limit < hi) {
+      svg += `<line class="limit" x1="${left}" x2="${W - right}" y1="${y(limit)}" y2="${y(limit)}"/>
+        <text class="limit-label" x="${W - right}" y="${y(limit) - 4}" text-anchor="end">${this._t("limit")} ${this._euro(limit, 3)}</text>`;
+    }
+    svg += `<text class="axis" x="${left - 6}" y="${top - 14}" text-anchor="end">${this._t("unit")}</text>`;
+    svg += `<line class="zero" x1="${left}" x2="${W - right}" y1="${zero}" y2="${zero}"/>`;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img">${svg}</svg>`;
+  }
+
+  _band(section, level) {
+    const lo = Math.min(section.minimum, section.target) - 0.5;
+    const hi = section.target + 0.5;
+    const pos = (value) => `${((value - lo) / (hi - lo)) * 100}%`;
+    const text = this._t("band", {
+      target: `<b>${this._number(section.target, 1)} °C</b>`,
+      floor: `<b>${this._number(level.floor, 1)} °C</b>`,
+    });
+    return `<div class="track">
+        <div class="range" style="left:${pos(level.floor)};right:calc(100% - ${pos(section.target)})"></div>
+        <div class="mark min" style="left:${pos(section.minimum)}"><span>${this._t("minimum")}<br>${this._number(section.minimum, 1)}°</span></div>
+        <div class="mark floor" style="left:${pos(level.floor)}"><span>${this._t("floor")}<br>${this._number(level.floor, 1)}°</span></div>
+        <div class="mark target" style="left:${pos(section.target)}"><span>${this._t("target")}<br>${this._number(section.target, 1)}°</span></div>
+      </div>
+      <div class="band-text">${text}</div>`;
+  }
+}
+
+const STYLE = `
+  :host { --hyxi-blue: ${BLUE}; --hyxi-blue-2: #4f8bff; --hyxi-orange: #ff8a3d; --hyxi-soft: rgba(22, 94, 255, 0.08); }
+  ha-card { overflow: hidden; border-radius: var(--ha-card-border-radius, 16px); }
+  .message { padding: 16px; color: var(--secondary-text-color); }
+  .header { background: linear-gradient(135deg, var(--hyxi-blue), var(--hyxi-blue-2)); color: #fff; padding: 14px 16px 12px; }
+  .title { font-size: 1.15rem; font-weight: 600; letter-spacing: 0.01em; }
+  .tabs { display: flex; gap: 6px; margin-top: 10px; }
+  .tabs.single { font-size: 0.85rem; opacity: 0.85; margin-top: 2px; }
+  .tab { border: 0; border-radius: 999px; padding: 5px 14px; font: inherit; font-size: 0.85rem; cursor: pointer; color: #fff; background: rgba(255, 255, 255, 0.18); }
+  .tab.active { background: #fff; color: var(--hyxi-blue); font-weight: 600; }
+  .body { padding: 12px 16px 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tile { background: var(--hyxi-soft); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+  .tile .label { font-size: 0.72rem; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .value { font-size: 1.25rem; font-weight: 700; color: var(--hyxi-blue); margin-top: 2px; white-space: nowrap; }
+  .tile .sub { font-size: 0.72rem; color: var(--secondary-text-color); }
+  .chart { margin-top: 10px; }
+  svg { width: 100%; height: auto; display: block; }
+  .bar.on { fill: var(--hyxi-blue); }
+  .bar.off { fill: var(--disabled-text-color, #bdbdbd); opacity: 0.45; }
+  .grid { stroke: var(--divider-color, #e0e0e0); stroke-width: 1; }
+  .zero { stroke: var(--secondary-text-color); stroke-width: 1; opacity: 0.5; }
+  .axis { fill: var(--secondary-text-color); font-size: 11px; }
+  .axis.now { fill: var(--hyxi-blue); font-weight: 600; }
+  .limit { stroke: var(--hyxi-orange); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .limit-label { fill: var(--hyxi-orange); font-size: 11px; font-weight: 600; paint-order: stroke;
+    stroke: var(--ha-card-background, var(--card-background-color, #fff)); stroke-width: 4px; stroke-linejoin: round; }
+  circle.changed { fill: var(--hyxi-orange); }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.75rem; color: var(--secondary-text-color); margin: 4px 0 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .sw.on { background: var(--hyxi-blue); }
+  .sw.off { background: var(--disabled-text-color, #bdbdbd); opacity: 0.45; }
+  .sw.changed { background: var(--hyxi-orange); border-radius: 50%; }
+  .band:empty { display: none; }
+  .track { position: relative; height: 8px; border-radius: 999px; background: var(--divider-color, #e0e0e0); margin: 10px 6px 34px; }
+  .range { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, #7fb0ff, var(--hyxi-orange)); transition: left 0.2s ease; }
+  .mark { position: absolute; top: -4px; width: 2px; height: 16px; background: var(--primary-text-color); transform: translateX(-1px); transition: left 0.2s ease; }
+  .mark span { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font-size: 0.68rem; line-height: 1.15; text-align: center; white-space: nowrap; color: var(--secondary-text-color); }
+  .mark.min { opacity: 0.5; }
+  .mark.floor { background: #7fb0ff; }
+  .mark.floor span { color: var(--hyxi-blue); font-weight: 600; }
+  .mark.target { background: var(--hyxi-orange); }
+  .band-text { font-size: 0.8rem; color: var(--primary-text-color); margin-bottom: 8px; }
+  .slider { background: var(--hyxi-soft); border-radius: 14px; padding: 10px 12px 8px; }
+  .mood { font-weight: 600; color: var(--hyxi-blue); margin-bottom: 4px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 999px; margin: 8px 0;
+    background: linear-gradient(90deg, var(--hyxi-orange), var(--hyxi-blue)); outline: none; }
+  input[type=range].reverse { background: linear-gradient(90deg, var(--hyxi-blue), var(--hyxi-orange)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--hyxi-blue); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--hyxi-blue); cursor: pointer; }
+  .ends { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--secondary-text-color); }
+  .status { font-size: 0.75rem; color: var(--secondary-text-color); margin-top: 4px; min-height: 1em; }
+  .note { font-size: 0.72rem; color: var(--secondary-text-color); margin-top: 8px; }
+`;
+
+if (!customElements.get(CARD)) {
+  customElements.define(CARD, HyxiComfortCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: CARD,
+    name: "HYXI (Dev) Comfort & cost",
+    description: "Prices of the coming hours, when the heat pump heats or the car charges, and the slider that sets it.",
+    preview: false,
+  });
+}

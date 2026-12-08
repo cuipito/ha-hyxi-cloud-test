@@ -992,6 +992,9 @@
       },
       "em_ev_charger": {
         "name": "电动车充电桩"
+      },
+      "em_comfort_preview": {
+        "name": "舒适与成本预览"
       }
     },
     "number": {

@@ -195,6 +195,20 @@ class AIPlanner:
         """Whether the user gave a thermostat for the heat pump."""
         return bool(self.climate_entity)
 
+    @property
+    def horizon(self) -> timedelta:
+        """How far ahead the planner looks."""
+        return self._horizon
+
+    def heating_preview_inputs(self) -> tuple[float, float, float] | None:
+        """The target, minimum temperature and heat pump power (rated, else
+        HEAT_PUMP_DEFAULT_W) the comfort preview works from; None without a
+        heat pump or a target."""
+        target = self.target_temperature() if self.has_heat_pump else None
+        if target is None:
+            return None
+        return target, self._min_temp, self._hp_rated_w or HEAT_PUMP_DEFAULT_W
+
     # ── Lifecycle ────────────────────────────────────────────────────────
 
     def start(self) -> None:
@@ -404,7 +418,8 @@ class AIPlanner:
     # ── Inputs ───────────────────────────────────────────────────────────
 
     def _comfort(self) -> float:
-        return float(self._engine.em_param("ai_comfort"))
+        """The comfort level (10 comfort first) the slider asks for."""
+        return ai_plan.comfort_level(float(self._engine.em_param("ai_comfort")))
 
     def _limits(self) -> PlanLimits:
         return PlanLimits(

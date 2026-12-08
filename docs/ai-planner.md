@@ -42,7 +42,7 @@ The plan is checked before it is used. Unknown actions, unreadable times, two sl
 | AI heating action | The plan's heating action for now (with a thermostat) |
 | Follow AI plan | Off by default. On: the Energy Manager carries out the battery part |
 | AI steers heating | Off by default (with a thermostat). On: the thermostat gets the plan's setpoint |
-| Comfort vs cost | 0 to 10, default 5 |
+| Comfort vs cost | 0 (comfort first) to 10 (cost first), default 5 |
 | Target indoor temperature | The target while the AI steers heating |
 | Replan now | Ask for a new plan now |
 
@@ -71,14 +71,16 @@ The Energy Manager's own limits always win:
 
 ## Comfort vs cost
 
-The setting (0 to 10, default 5) says what to put first: warmth or cost. It works the same with or without an AI plan, while **AI steers heating** is on.
+The slider (0 to 10, default 5) says what to put first: warmth or cost. **0 puts comfort first, 10 puts cost first.** It works the same with or without an AI plan, while **AI steers heating** is on.
 
-| Setting | Heats to the target (or preheats) | Otherwise lets the house cool to |
+| Slider | Heats to the target (or preheats) | Otherwise lets the house cool to |
 |---|---|---|
-| 10 | Every hour, whatever the price | (never below the target) |
+| 0 | Every hour, whatever the price | (never below the target) |
 | 5 | Solar hours, free hours and the cheapest half of the coming hours | Halfway between the target and the minimum temperature |
-| 0 | Only with free energy: a solar surplus that covers the heat pump, or an import price of zero or less | The minimum temperature |
+| 10 | Only with free energy: a solar surplus that covers the heat pump, or an import price of zero or less | The minimum temperature |
 
-In between it scales: setting *c* heats in the cheapest *c* × 10% of the coming hours and lets the house cool *(10 − c)* × 10% of the way from the target to the minimum. A solar surplus counts as free when it covers the heat pump's rated power (1000 W when that isn't set). Without price data every hour counts as cheap, except at 0.
+In between it scales: slider *s* heats in the cheapest *(10 − s)* × 10% of the coming hours and lets the house cool *s* × 10% of the way from the target to the minimum. A solar surplus counts as free when it covers the heat pump's rated power (1000 W when that isn't set). Without price data every hour counts as cheap, except at 10.
 
-The model gets the same numbers (`heating.max_heating_price_eur_kwh`, `heating.comfort_floor_c`) and the weighting (comfort *c* × 10%, cost the rest), so it plans heating and preheating in the right hours. The thermostat follows the rule above even when the plan asks for more: a preheat in an hour that's too expensive becomes the comfort floor. The **AI heating action** sensor shows whether now is worth heating in and the setpoint sent.
+Which end is comfort is one constant, `SLIDER_COMFORT_END` in `ai_plan.py`; everything else works on the comfort level `comfort_level` makes of the slider (10 = comfort first), which is also the number the model gets as `heating.comfort_0_10`. The [dashboard card](dashboard-card.md) shows what each slider position does before you pick it.
+
+The model gets the same numbers (`heating.max_heating_price_eur_kwh`, `heating.comfort_floor_c`) and the weighting (comfort level × 10%, cost the rest), so it plans heating and preheating in the right hours. The thermostat follows the rule above even when the plan asks for more: a preheat in an hour that's too expensive becomes the comfort floor. The **AI heating action** sensor shows whether now is worth heating in and the setpoint sent.

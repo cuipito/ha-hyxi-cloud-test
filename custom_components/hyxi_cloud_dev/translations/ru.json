@@ -992,6 +992,9 @@
       },
       "em_ev_charger": {
         "name": "Зарядная станция EV"
+      },
+      "em_comfort_preview": {
+        "name": "Предпросмотр комфорта и стоимости"
       }
     },
     "number": {

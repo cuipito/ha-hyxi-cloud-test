@@ -992,6 +992,9 @@
       },
       "em_ev_charger": {
         "name": "EV-töltő"
+      },
+      "em_comfort_preview": {
+        "name": "Komfort és költség előnézet"
       }
     },
     "number": {

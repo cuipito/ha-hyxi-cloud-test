@@ -992,6 +992,9 @@
       },
       "em_ev_charger": {
         "name": "Ładowarka EV"
+      },
+      "em_comfort_preview": {
+        "name": "Podgląd komfortu i kosztów"
       }
     },
     "number": {

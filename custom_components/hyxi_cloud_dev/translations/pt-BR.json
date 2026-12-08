@@ -992,6 +992,9 @@
       },
       "em_ev_charger": {
         "name": "Carregador de VE"
+      },
+      "em_comfort_preview": {
+        "name": "Prévia de conforto e custo"
       }
     },
     "number": {

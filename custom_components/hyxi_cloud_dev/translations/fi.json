@@ -992,6 +992,9 @@
       },
       "em_ev_charger": {
         "name": "Sähköauton laturi"
+      },
+      "em_comfort_preview": {
+        "name": "Mukavuuden ja kustannusten esikatselu"
       }
     },
     "number": {
