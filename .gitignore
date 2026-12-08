@@ -38,6 +38,7 @@ home-assistant.log
 
 # Local Home Assistant dev environments
 dev_env/ha_testing_*
+dev_env/*.local.json
 
 #Mock data
 mock_data.json

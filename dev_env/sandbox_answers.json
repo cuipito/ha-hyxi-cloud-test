@@ -1,0 +1,23 @@
+{
+  "_comment": "Answers for dev_env/sandbox_setup.py, keyed by screen (step_id), then field. Unlisted fields keep their defaults; a menu answer is the option's step_id. Put personal values (API key, your own entities) in sandbox_answers.local.json next to this file: it is laid over this one and ignored by git. Set config_flow or options_flow to null to skip it.",
+  "user": {
+    "name": "Sandbox",
+    "username": "dev",
+    "password": "dev"
+  },
+  "config_flow": {
+    "user": {"transport": "modbus"},
+    "modbus": {"modbus_type": "simulated"},
+    "modbus_simulated": {}
+  },
+  "options_flow": {
+    "_comment": "The Energy Manager needs a P1 meter (positive = import), which the simulator doesn't provide. To turn it on, set enable_energy_manager to true in sandbox_answers.local.json and answer energy_manager.em_p1_entity with your meter, e.g. \"$entity:sensor.*p1*active_power*\".",
+    "init": {
+      "enable_battery_control": true,
+      "enable_energy_manager": false
+    },
+    "energy_manager": {
+      "em_inverter_sn": "$first"
+    }
+  }
+}

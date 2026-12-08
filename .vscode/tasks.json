@@ -17,6 +17,21 @@
             }
         },
         {
+            "label": "HA: Start Sandbox (pinned API, auto setup)",
+            "type": "shell",
+            "command": "./manage.sh sandbox",
+            "options": {
+                "cwd": "${workspaceFolder}/dev_env"
+            },
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": true,
+                "focus": false
+            }
+        },
+        {
             "label": "HA: Stop Sandbox",
             "type": "shell",
             "command": "./manage.sh stop",
