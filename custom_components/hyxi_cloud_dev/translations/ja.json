@@ -162,7 +162,8 @@
           "em_loop_interval": "判定ループ間隔 (秒)",
           "em_dry_run": "ドライラン モード (API呼び出しなし)",
           "em_tariff_supplier": "電力会社（変動料金）",
-          "em_ai_enabled": "AI エネルギープランナー（任意）"
+          "em_ai_enabled": "AI エネルギープランナー（任意）",
+          "go_back": "前のページに戻る"
         },
         "data_description": {
           "em_extra_pv_entities": "このデバイスが計測していないソーラーインバーター（SolarEdge など）の電力センサー。エネルギーマネージャーが太陽光でバッテリーを充電するかどうかを判断する際、その出力がこのデバイス自身の PV に加算されます。数秒ごとに更新されるセンサーを使用してください。",
@@ -178,21 +179,24 @@
           "em_tariff_integration": "インストール済み統合の料金センサー（推奨）",
           "em_tariff_enever": "Enever 料金フィード（無料の Enever トークン）",
           "em_tariff_day_ahead": "EnergyZero の前日市場価格（キー不要）＋自分のコスト",
-          "em_tariff_entsoe": "ENTSO-E の前日市場価格（セキュリティトークン）＋自分のコスト"
+          "em_tariff_entsoe": "ENTSO-E の前日市場価格（セキュリティトークン）＋自分のコスト",
+          "go_back": "前のページに戻る"
         }
       },
       "em_tariff_integration": {
         "title": "料金センサー",
         "description": "⚠️ まず統合をインストールして設定し、その後ここで現在の電気料金センサーを選択してください。{supplier} の場合:\n{integrations}\n\nEnergy Manager はセンサーの属性から料金一覧を読み取るか、統合に料金アクションがあればそこから取得します。",
         "data": {
-          "em_tariff_price_entity": "電気料金センサー"
+          "em_tariff_price_entity": "電気料金センサー",
+          "go_back": "前のページに戻る"
         }
       },
       "em_tariff_enever": {
         "title": "Enever 料金フィード",
         "description": "Enever は {supplier} と他の多くのオランダの電力会社の総額料金を公開しています。enever.nl（Prijzenfeeds）で無料トークンを申請してください。無料トークンは月 250 リクエストまでで、Energy Manager は 1 日に約 3 回使います。",
         "data": {
-          "em_tariff_api_key": "API トークン"
+          "em_tariff_api_key": "API トークン",
+          "go_back": "前のページに戻る"
         }
       },
       "em_tariff_entsoe": {
@@ -200,7 +204,8 @@
         "description": "欧州の任意の入札ゾーンの前日価格です。transparency.entsoe.eu に登録し、API アクセスを申請してセキュリティトークンを取得してください。電力会社のコストは次のページで入力します。",
         "data": {
           "em_tariff_api_key": "セキュリティトークン",
-          "em_tariff_area": "入札ゾーン（EIC コード）"
+          "em_tariff_area": "入札ゾーン（EIC コード）",
+          "go_back": "前のページに戻る"
         }
       },
       "em_tariff_costs": {
@@ -215,7 +220,8 @@
           "em_tariff_efficiency_pct": "バッテリーの往復効率",
           "em_tariff_wear_cost": "バッテリー劣化コスト",
           "em_tariff_grid_charge": "安い時間帯の系統からの充電を許可",
-          "em_tariff_export": "バッテリー電力の系統への売電を許可"
+          "em_tariff_export": "バッテリー電力の系統への売電を許可",
+          "go_back": "前のページに戻る"
         },
         "data_description": {
           "em_tariff_grid_charge": "既定ではオフ。オンにすると、損失と劣化を取り戻せる高い時間帯が後に続く場合、料金アドバイスは最も安い時間帯に系統からバッテリーを充電できます。",
@@ -227,14 +233,16 @@
         "description": "Energy Manager はどの方法でモデルに接続しますか？ AI タスクは Home Assistant に設定された AI 統合（OpenAI、Google Gemini、Anthropic Claude、Ollama など）を使います。ローカルの llama.cpp、LM Studio、vLLM サーバーには OpenAI 互換エンドポイントを使います。",
         "menu_options": {
           "em_ai_ai_task": "Home Assistant の AI 統合の AI タスク（推奨）",
-          "em_ai_openai": "OpenAI 互換エンドポイント（llama.cpp、LM Studio、vLLM など）"
+          "em_ai_openai": "OpenAI 互換エンドポイント（llama.cpp、LM Studio、vLLM など）",
+          "go_back": "前のページに戻る"
         }
       },
       "em_ai_ai_task": {
         "title": "AI タスク",
         "description": "AI タスクエンティティを選ぶか、空欄にして 設定 > システム > AI の既定を使います。",
         "data": {
-          "em_ai_task_entity": "AI タスクエンティティ（任意）"
+          "em_ai_task_entity": "AI タスクエンティティ（任意）",
+          "go_back": "前のページに戻る"
         }
       },
       "em_ai_openai": {
@@ -243,7 +251,8 @@
         "data": {
           "em_ai_url": "ベース URL",
           "em_ai_model": "モデル",
-          "em_ai_api_key": "API キー（任意）"
+          "em_ai_api_key": "API キー（任意）",
+          "go_back": "前のページに戻る"
         }
       },
       "em_ai_inputs": {
@@ -257,7 +266,8 @@
           "em_ai_outdoor_temp_entity": "外気温センサー（任意）",
           "em_ai_load_entities": "その他の負荷（任意）",
           "em_ai_import_limit_w": "充電中の系統受電上限（任意）",
-          "em_ai_notes": "AI へのメモ（任意）"
+          "em_ai_notes": "AI へのメモ（任意）",
+          "go_back": "前のページに戻る"
         },
         "data_description": {
           "em_ai_solar_forecast_entity": "空欄にするとエネルギーダッシュボードの太陽光予測を使用します。Solcast の今日の予測のように、属性に時間ごとの予測を持つセンサー。",
@@ -268,7 +278,7 @@
       },
       "em_ai_heating": {
         "title": "ヒートポンプ",
-        "description": "ヒートポンプで家を暖房する場合のみ。それ以外はサーモスタットを空欄にします。",
+        "description": "ヒートポンプで家を暖房する場合のみ。それ以外はサーモスタットを空欄にします。サーモスタットがない場合は何も制御しません。",
         "data": {
           "em_ai_climate_entity": "ヒートポンプのサーモスタット（任意）",
           "em_ai_indoor_temp_entity": "室温センサー（任意）",
@@ -276,7 +286,8 @@
           "em_ai_heat_pump_cop_entity": "ヒートポンプ COP センサー（任意）",
           "em_ai_heat_pump_rated_w": "ヒートポンプ定格電力（任意）",
           "em_ai_preheat_offset": "予熱幅",
-          "em_ai_min_temp": "最低室温"
+          "em_ai_min_temp": "最低室温",
+          "go_back": "前のページに戻る"
         },
         "data_description": {
           "em_ai_preheat_offset": "計画が目標より上に予熱できる幅、およびエコ時間に下げられる幅。",
@@ -290,7 +301,8 @@
       "no_public_url": "プッシュには、HYXI のクラウドから到達できる公開 HTTPS URL が必要です。Home Assistant Cloud または外部 HTTPS URL を設定するか（設定 → システム → ネットワーク）、https:// で始まるカスタム URL を入力してください。",
       "price_entity_missing": "そのセンサーは存在しません。まず料金統合をインストールして設定し、そのセンサーを選択してください。",
       "api_key_required": "トークンを入力してください。",
-      "invalid_url": "http:// または https:// で始まる URL を入力してください。"
+      "invalid_url": "http:// または https:// で始まる URL を入力してください。",
+      "model_required": "モデル名を入力してください。"
     }
   },
   "entity": {

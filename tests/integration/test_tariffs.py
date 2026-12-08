@@ -183,6 +183,7 @@ async def test_supplier_with_an_integration_warns_and_takes_its_sensor(
         "em_tariff_enever",
         "em_tariff_day_ahead",
         "em_tariff_entsoe",
+        "go_back",
     ]
     assert (
         "home-assistant-frank-energie"
@@ -678,3 +679,51 @@ async def test_manager_without_a_battery_or_entity_gives_no_advice(
     manager.unregister_update_callback(lambda: None)
     manager.stop()
     manager.stop()
+
+
+def _has_back(form: dict) -> bool:
+    return any(key == "go_back" for key in form["data_schema"].schema)
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "offline_sources")
+async def test_every_page_after_the_first_can_go_back(hass: HomeAssistant, client):
+    """Each Energy Manager page and menu goes back to the page before it,
+    without saving the page it leaves, also with its fields left empty; the
+    first page has no way back."""
+    entry = await _setup(hass, client, {})
+    configure = hass.config_entries.options.async_configure
+
+    form = await _open_energy_manager(hass, entry)
+    assert _has_back(form)
+    first = await configure(form["flow_id"], {"go_back": True})
+    assert first["step_id"] == "init"
+    assert not _has_back(first)
+
+    form = await configure(first["flow_id"], {"enable_energy_manager": True})
+    menu = await _choose_supplier(hass, form, "frank")
+    assert menu["menu_options"][-1] == "go_back"
+    form = await configure(menu["flow_id"], {"next_step_id": "go_back"})
+    assert form["step_id"] == "energy_manager"
+    # The page shows what was entered on it before.
+    assert _suggested(form, CONF_EM_P1_ENTITY) == "sensor.p1_meter"
+
+    menu = await _choose_supplier(hass, form, "frank")
+    form = await configure(menu["flow_id"], {"next_step_id": "em_tariff_integration"})
+    form = await configure(form["flow_id"], {})
+    assert form["errors"] == {"base": "price_entity_missing"}
+    menu = await configure(form["flow_id"], {"go_back": True})
+    assert menu["step_id"] == "em_tariff_source"
+
+    form = await configure(menu["flow_id"], {"next_step_id": "em_tariff_enever"})
+    menu = await configure(form["flow_id"], {"go_back": True})
+    assert menu["step_id"] == "em_tariff_source"
+
+    form = await configure(menu["flow_id"], {"next_step_id": "em_tariff_day_ahead"})
+    assert form["step_id"] == "em_tariff_costs"
+    menu = await configure(form["flow_id"], {**COSTS, "go_back": True})
+    assert menu["step_id"] == "em_tariff_source"
+    form = await configure(menu["flow_id"], {"next_step_id": "em_tariff_day_ahead"})
+    await _submit_costs(hass, form)
+    assert entry.options[CONF_EM_TARIFF_SOURCE] == PriceSource.DAY_AHEAD
+    assert "go_back" not in entry.options

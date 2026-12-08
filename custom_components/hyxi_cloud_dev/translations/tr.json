@@ -162,7 +162,8 @@
           "em_loop_interval": "Karar Döngüsü Aralığı (saniye)",
           "em_dry_run": "Deneme Modu (API çağrısı yok)",
           "em_tariff_supplier": "Enerji tedarikçisi (dinamik fiyatlar)",
-          "em_ai_enabled": "Yapay zekâ enerji planlayıcı (isteğe bağlı)"
+          "em_ai_enabled": "Yapay zekâ enerji planlayıcı (isteğe bağlı)",
+          "go_back": "Önceki sayfaya dön"
         },
         "data_description": {
           "em_extra_pv_entities": "Bu cihazın ölçmediği güneş invertörlerinin (ör. SolarEdge) güç sensörleri. Enerji Yöneticisi bataryanın güneşten şarj edilip edilmeyeceğine karar verirken bunların üretimi bu cihazın kendi PV'sine eklenir. Birkaç saniyede bir güncellenen sensörler kullanın.",
@@ -178,21 +179,24 @@
           "em_tariff_integration": "Kurulu bir entegrasyonun fiyat sensörü (önerilen)",
           "em_tariff_enever": "Enever fiyat akışı (ücretsiz Enever jetonu)",
           "em_tariff_day_ahead": "EnergyZero gün öncesi piyasa fiyatı (anahtarsız) artı maliyetleriniz",
-          "em_tariff_entsoe": "ENTSO-E gün öncesi piyasa fiyatı (güvenlik jetonu) artı maliyetleriniz"
+          "em_tariff_entsoe": "ENTSO-E gün öncesi piyasa fiyatı (güvenlik jetonu) artı maliyetleriniz",
+          "go_back": "Önceki sayfaya dön"
         }
       },
       "em_tariff_integration": {
         "title": "Fiyat sensörü",
         "description": "⚠️ Önce entegrasyonu kurup yapılandırın, ardından burada güncel elektrik fiyatı sensörünü seçin. {supplier} için:\n{integrations}\n\nEnergy Manager fiyat listesini sensörün özniteliklerinden okur ya da entegrasyonun bir fiyat eylemi varsa listeyi ondan ister.",
         "data": {
-          "em_tariff_price_entity": "Elektrik fiyatı sensörü"
+          "em_tariff_price_entity": "Elektrik fiyatı sensörü",
+          "go_back": "Önceki sayfaya dön"
         }
       },
       "em_tariff_enever": {
         "title": "Enever fiyat akışı",
         "description": "Enever, {supplier} ve diğer Hollanda tedarikçilerinin çoğunun nihai fiyatlarını yayınlar. enever.nl adresinden (Prijzenfeeds) ücretsiz bir jeton isteyin. Ücretsiz jeton ayda 250 isteğe izin verir; Energy Manager günde yaklaşık üç istek kullanır.",
         "data": {
-          "em_tariff_api_key": "API jetonu"
+          "em_tariff_api_key": "API jetonu",
+          "go_back": "Önceki sayfaya dön"
         }
       },
       "em_tariff_entsoe": {
@@ -200,7 +204,8 @@
         "description": "Herhangi bir Avrupa teklif bölgesi için gün öncesi fiyatlar. transparency.entsoe.eu adresine kaydolun ve güvenlik jetonu için API erişimi isteyin. Tedarikçinizin maliyetlerini sonraki sayfada ekleyin.",
         "data": {
           "em_tariff_api_key": "Güvenlik jetonu",
-          "em_tariff_area": "Teklif bölgesi (EIC kodu)"
+          "em_tariff_area": "Teklif bölgesi (EIC kodu)",
+          "go_back": "Önceki sayfaya dön"
         }
       },
       "em_tariff_costs": {
@@ -215,7 +220,8 @@
           "em_tariff_efficiency_pct": "Batarya gidiş-dönüş verimi",
           "em_tariff_wear_cost": "Batarya aşınma maliyeti",
           "em_tariff_grid_charge": "Ucuz saatlerde şebekeden şarja izin ver",
-          "em_tariff_export": "Batarya enerjisinin şebekeye satışına izin ver"
+          "em_tariff_export": "Batarya enerjisinin şebekeye satışına izin ver",
+          "go_back": "Önceki sayfaya dön"
         },
         "data_description": {
           "em_tariff_grid_charge": "Varsayılan olarak kapalı. Açıkken fiyat önerisi, kayıpları ve aşınmayı geri kazandıracak daha pahalı saatler takip ediyorsa bataryayı en ucuz saatlerde şebekeden şarj edebilir.",
@@ -227,14 +233,16 @@
         "description": "Energy Manager modele nasıl ulaşsın? Yapay zekâ görevleri Home Assistant'ta kurulu yapay zekâ entegrasyonlarını (OpenAI, Google Gemini, Anthropic Claude, Ollama ve diğerleri) kullanır. Yerel bir llama.cpp, LM Studio veya vLLM sunucusu için OpenAI uyumlu bir uç nokta kullanın.",
         "menu_options": {
           "em_ai_ai_task": "Home Assistant yapay zekâ entegrasyonunun yapay zekâ görevi (önerilen)",
-          "em_ai_openai": "OpenAI uyumlu uç nokta (llama.cpp, LM Studio, vLLM, ...)"
+          "em_ai_openai": "OpenAI uyumlu uç nokta (llama.cpp, LM Studio, vLLM, ...)",
+          "go_back": "Önceki sayfaya dön"
         }
       },
       "em_ai_ai_task": {
         "title": "Yapay zekâ görevi",
         "description": "Yapay zekâ görevi varlığını seçin veya Ayarlar > Sistem > Yapay Zekâ altındaki varsayılan için boş bırakın.",
         "data": {
-          "em_ai_task_entity": "Yapay zekâ görevi varlığı (isteğe bağlı)"
+          "em_ai_task_entity": "Yapay zekâ görevi varlığı (isteğe bağlı)",
+          "go_back": "Önceki sayfaya dön"
         }
       },
       "em_ai_openai": {
@@ -243,7 +251,8 @@
         "data": {
           "em_ai_url": "Temel URL",
           "em_ai_model": "Model",
-          "em_ai_api_key": "API anahtarı (isteğe bağlı)"
+          "em_ai_api_key": "API anahtarı (isteğe bağlı)",
+          "go_back": "Önceki sayfaya dön"
         }
       },
       "em_ai_inputs": {
@@ -257,7 +266,8 @@
           "em_ai_outdoor_temp_entity": "Dış sıcaklık sensörü (isteğe bağlı)",
           "em_ai_load_entities": "Diğer yükler (isteğe bağlı)",
           "em_ai_import_limit_w": "Şarj sırasında şebeke çekiş sınırı (isteğe bağlı)",
-          "em_ai_notes": "Yapay zekâ için notlar (isteğe bağlı)"
+          "em_ai_notes": "Yapay zekâ için notlar (isteğe bağlı)",
+          "go_back": "Önceki sayfaya dön"
         },
         "data_description": {
           "em_ai_solar_forecast_entity": "Enerji panosunun güneş tahminini kullanmak için boş bırakın. Öznitelikleri arasında saatlik tahmin bulunan bir sensör, örneğin Solcast'in bugünkü tahmini.",
@@ -268,7 +278,7 @@
       },
       "em_ai_heating": {
         "title": "Isı pompası",
-        "description": "Yalnızca evi bir ısı pompası ısıtıyorsa; aksi halde termostatı boş bırakın.",
+        "description": "Yalnızca evi bir ısı pompası ısıtıyorsa; aksi halde termostatı boş bırakın. Termostat olmadan hiçbir şey kontrol edilmez.",
         "data": {
           "em_ai_climate_entity": "Isı pompası termostatı (isteğe bağlı)",
           "em_ai_indoor_temp_entity": "İç sıcaklık sensörü (isteğe bağlı)",
@@ -276,7 +286,8 @@
           "em_ai_heat_pump_cop_entity": "Isı pompası COP sensörü (isteğe bağlı)",
           "em_ai_heat_pump_rated_w": "Isı pompası nominal gücü (isteğe bağlı)",
           "em_ai_preheat_offset": "Ön ısıtma payı",
-          "em_ai_min_temp": "En düşük iç sıcaklık"
+          "em_ai_min_temp": "En düşük iç sıcaklık",
+          "go_back": "Önceki sayfaya dön"
         },
         "data_description": {
           "em_ai_preheat_offset": "Planın hedefin ne kadar üstüne ön ısıtma yapabileceği ve eko saatlerde ne kadar altına inebileceği.",
@@ -290,7 +301,8 @@
       "no_public_url": "Push için HYXI bulutunun erişebileceği herkese açık bir HTTPS URL'si gerekir. Home Assistant Cloud'u veya harici bir HTTPS URL'sini ayarlayın (Ayarlar → Sistem → Ağ) ya da https:// ile başlayan özel bir URL girin.",
       "price_entity_missing": "Bu sensör yok. Önce fiyat entegrasyonunu kurup yapılandırın, ardından sensörünü seçin.",
       "api_key_required": "Jetonu girin.",
-      "invalid_url": "http:// veya https:// ile başlayan bir URL girin."
+      "invalid_url": "http:// veya https:// ile başlayan bir URL girin.",
+      "model_required": "Model adını girin."
     }
   },
   "entity": {

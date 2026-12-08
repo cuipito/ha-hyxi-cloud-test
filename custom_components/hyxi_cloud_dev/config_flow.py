@@ -369,6 +369,10 @@ def _build_simulated_schema(current: Mapping[str, Any] | None = None) -> vol.Sch
     )
 
 
+# The options flow's field and menu option that return to the previous page.
+GO_BACK = "go_back"
+
+
 def _build_em_schema(
     options: Mapping[str, Any], sn_options: list[str], current_sn: str
 ) -> vol.Schema:
@@ -485,6 +489,14 @@ AI_HEATING_ENTITY_KEYS = (
     CONF_EM_AI_INDOOR_ENTITY,
     CONF_EM_AI_HP_POWER_ENTITY,
     CONF_EM_AI_HP_COP_ENTITY,
+)
+# The heating settings only a thermostat to steer uses.
+HEAT_PUMP_STEERING_KEYS = (
+    CONF_EM_AI_INDOOR_ENTITY,
+    CONF_EM_AI_HP_COP_ENTITY,
+    CONF_EM_AI_HP_RATED_W,
+    CONF_EM_AI_PREHEAT_OFFSET,
+    CONF_EM_AI_MIN_TEMP,
 )
 
 
@@ -1430,6 +1442,51 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         self._options: dict = {}
         # The Energy dashboard's settings, read once per flow.
         self._dashboard: dict[str, Any] | None = None
+        # The pages shown so far, for going back.
+        self._history: list[str] = []
+
+    @callback
+    def async_show_form(
+        self,
+        *,
+        step_id: str | None = None,
+        data_schema: vol.Schema | None = None,
+        **kwargs: Any,
+    ) -> config_entries.ConfigFlowResult:
+        """Show a page; every page after the first can go back."""
+        if self._remember(step_id) and data_schema is not None:
+            data_schema = data_schema.extend(
+                {vol.Optional(GO_BACK, default=False): selector.BooleanSelector()}
+            )
+        return super().async_show_form(
+            step_id=step_id, data_schema=data_schema, **kwargs
+        )
+
+    @callback
+    def async_show_menu(
+        self,
+        *,
+        step_id: str | None = None,
+        menu_options: Any,
+        **kwargs: Any,
+    ) -> config_entries.ConfigFlowResult:
+        """Show a menu; every menu after the first page can go back."""
+        if self._remember(step_id):
+            menu_options = [*menu_options, GO_BACK]
+        return super().async_show_menu(
+            step_id=step_id, menu_options=menu_options, **kwargs
+        )
+
+    def _remember(self, step_id: str | None) -> bool:
+        """Note a page as shown; whether there's a page to go back to."""
+        if step_id and (not self._history or self._history[-1] != step_id):
+            self._history.append(step_id)
+        return len(self._history) > 1
+
+    async def async_step_go_back(self, user_input=None):
+        """Show the previous page again, without saving the current one."""
+        self._history.pop()
+        return await getattr(self, f"async_step_{self._history[-1]}")()
 
     async def async_step_init(self, user_input=None):
         """Manage the options form."""
@@ -1668,6 +1725,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
             "Config flow: entering step_energy_manager (input provided=%s)",
             user_input is not None,
         )
+        if user_input is not None and user_input.get(GO_BACK):
+            return await self.async_step_go_back()
         if user_input is not None:
             self._save_energy_manager_input(user_input)
             if self._options[CONF_EM_TARIFF_SUPPLIER] != SUPPLIER_NONE:
@@ -1681,11 +1740,15 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         # use, so every control-capable device (including a HALO over local
         # Modbus) can run it.
         sn_options = self._get_control_capable_sns()
-        current_sn = self._config_entry.options.get(CONF_EM_INVERTER_SN, "")
+        current_sn = (self._options or self._config_entry.options).get(
+            CONF_EM_INVERTER_SN, ""
+        )
         if not current_sn and len(sn_options) == 1:
             current_sn = sn_options[0]
 
-        suggested = await self._async_with_dashboard(self._config_entry.options)
+        suggested = await self._async_with_dashboard(
+            self._options or self._config_entry.options
+        )
         schema = self.add_suggested_values_to_schema(
             _build_em_schema(suggested, sn_options, current_sn), suggested
         )
@@ -1721,9 +1784,11 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
     async def async_step_em_tariff_integration(self, user_input=None):
         """Use another integration's price sensor; it must be installed first."""
         errors: dict[str, str] = {}
+        if user_input is not None and user_input.get(GO_BACK):
+            return await self.async_step_go_back()
         if user_input is not None:
-            entity_id = user_input[CONF_EM_TARIFF_PRICE_ENTITY]
-            if self.hass.states.get(entity_id) is None:
+            entity_id = user_input.get(CONF_EM_TARIFF_PRICE_ENTITY)
+            if not entity_id or self.hass.states.get(entity_id) is None:
                 errors["base"] = "price_entity_missing"
             else:
                 self._options[CONF_EM_TARIFF_SOURCE] = PriceSource.INTEGRATION.value
@@ -1731,7 +1796,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 return await self.async_step_em_tariff_costs()
         schema = vol.Schema(
             {
-                vol.Required(CONF_EM_TARIFF_PRICE_ENTITY): selector.EntitySelector(
+                # Optional, so the page can go back with it empty.
+                vol.Optional(CONF_EM_TARIFF_PRICE_ENTITY): selector.EntitySelector(
                     selector.EntitySelectorConfig(domain="sensor")
                 )
             }
@@ -1749,6 +1815,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         self, step_id: str, source: PriceSource, user_input, extra: dict
     ):
         errors: dict[str, str] = {}
+        if user_input is not None and user_input.get(GO_BACK):
+            return await self.async_step_go_back()
         if user_input is not None:
             api_key = (user_input.get(CONF_EM_TARIFF_API_KEY) or "").strip()
             if not api_key:
@@ -1761,7 +1829,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 return await self.async_step_em_tariff_costs()
         schema = vol.Schema(
             {
-                vol.Required(CONF_EM_TARIFF_API_KEY): selector.TextSelector(
+                # Optional, so the page can go back with it empty.
+                vol.Optional(CONF_EM_TARIFF_API_KEY): selector.TextSelector(
                     selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
                 ),
                 **{
@@ -1801,6 +1870,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
     async def async_step_em_tariff_costs(self, user_input=None):
         """Price components on top of the source's prices, and the battery
         trading choices."""
+        if user_input is not None and user_input.get(GO_BACK):
+            return await self.async_step_go_back()
         if user_input is not None:
             for key in (
                 CONF_EM_TARIFF_MARKUP,
@@ -1847,6 +1918,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
 
     async def async_step_em_ai_ai_task(self, user_input=None):
         """Use one of Home Assistant's AI Task entities."""
+        if user_input is not None and user_input.get(GO_BACK):
+            return await self.async_step_go_back()
         if user_input is not None:
             self._options[CONF_EM_AI_BACKEND] = Backend.AI_TASK.value
             for key in (CONF_EM_AI_URL, CONF_EM_AI_MODEL, CONF_EM_AI_API_KEY):
@@ -1862,27 +1935,33 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
     async def async_step_em_ai_openai(self, user_input=None):
         """Use an OpenAI-compatible endpoint, such as a local llama.cpp."""
         errors: dict[str, str] = {}
+        if user_input is not None and user_input.get(GO_BACK):
+            return await self.async_step_go_back()
         if user_input is not None:
             url = (user_input.get(CONF_EM_AI_URL) or "").strip()
+            model = (user_input.get(CONF_EM_AI_MODEL) or "").strip()
             if not url.startswith(("http://", "https://")):
                 errors[CONF_EM_AI_URL] = "invalid_url"
+            elif not model:
+                errors[CONF_EM_AI_MODEL] = "model_required"
             else:
                 self._options[CONF_EM_AI_BACKEND] = Backend.OPENAI.value
                 self._options.pop(CONF_EM_AI_TASK_ENTITY, None)
                 self._options[CONF_EM_AI_URL] = url
-                self._options[CONF_EM_AI_MODEL] = user_input[CONF_EM_AI_MODEL].strip()
+                self._options[CONF_EM_AI_MODEL] = model
                 key = (user_input.get(CONF_EM_AI_API_KEY) or "").strip()
                 if key:
                     self._options[CONF_EM_AI_API_KEY] = key
                 else:
                     self._options.pop(CONF_EM_AI_API_KEY, None)
                 return await self.async_step_em_ai_inputs()
+        # Optional, so the page can go back with them empty.
         schema = vol.Schema(
             {
-                vol.Required(CONF_EM_AI_URL): selector.TextSelector(
+                vol.Optional(CONF_EM_AI_URL): selector.TextSelector(
                     selector.TextSelectorConfig(type=selector.TextSelectorType.URL)
                 ),
-                vol.Required(CONF_EM_AI_MODEL): selector.TextSelector(),
+                vol.Optional(CONF_EM_AI_MODEL): selector.TextSelector(),
                 vol.Optional(CONF_EM_AI_API_KEY): selector.TextSelector(
                     selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
                 ),
@@ -1908,6 +1987,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
 
     async def async_step_em_ai_inputs(self, user_input=None):
         """How often and how far ahead to plan, and what the plan uses."""
+        if user_input is not None and user_input.get(GO_BACK):
+            return await self.async_step_go_back()
         if user_input is not None:
             self._options[CONF_EM_AI_INTERVAL] = int(user_input[CONF_EM_AI_INTERVAL])
             self._options[CONF_EM_AI_HORIZON] = int(user_input[CONF_EM_AI_HORIZON])
@@ -1933,6 +2014,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
 
     async def async_step_em_ai_heating(self, user_input=None):
         """The heat pump, when there is one."""
+        if user_input is not None and user_input.get(GO_BACK):
+            return await self.async_step_go_back()
         if user_input is not None:
             for key in (*AI_HEATING_ENTITY_KEYS, CONF_EM_AI_HP_RATED_W):
                 self._set_or_drop(key, user_input)
@@ -1940,6 +2023,12 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 CONF_EM_AI_PREHEAT_OFFSET
             ]
             self._options[CONF_EM_AI_MIN_TEMP] = user_input[CONF_EM_AI_MIN_TEMP]
+            if not self._options.get(CONF_EM_AI_CLIMATE_ENTITY):
+                # Without a thermostat nothing is steered: the heating
+                # settings are left out. The power sensor stays, as a
+                # large load.
+                for key in HEAT_PUMP_STEERING_KEYS:
+                    self._options.pop(key, None)
             return self.async_create_entry(title="", data=self._options)
         return self.async_show_form(
             step_id="em_ai_heating",

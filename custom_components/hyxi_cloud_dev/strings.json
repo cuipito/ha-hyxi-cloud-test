@@ -163,7 +163,8 @@
           "em_loop_interval": "Decision Loop Interval (seconds)",
           "em_dry_run": "Dry-Run Mode (no API calls)",
           "em_tariff_supplier": "Energy Supplier (dynamic prices)",
-          "em_ai_enabled": "AI energy planner (optional)"
+          "em_ai_enabled": "AI energy planner (optional)",
+          "go_back": "Go back to the previous page"
         },
         "data_description": {
           "em_extra_pv_entities": "Power sensors of solar inverters this device doesn't measure, such as a SolarEdge. Their output is added to this device's own PV when the Energy Manager decides whether to charge the battery from solar. Use sensors that update every few seconds.",
@@ -179,21 +180,24 @@
           "em_tariff_integration": "Price sensor of an installed integration (recommended)",
           "em_tariff_enever": "Enever price feed (free Enever token)",
           "em_tariff_day_ahead": "Day-ahead market price from EnergyZero (no key) plus your costs",
-          "em_tariff_entsoe": "Day-ahead market price from ENTSO-E (security token) plus your costs"
+          "em_tariff_entsoe": "Day-ahead market price from ENTSO-E (security token) plus your costs",
+          "go_back": "Go back to the previous page"
         }
       },
       "em_tariff_integration": {
         "title": "Price sensor",
         "description": "⚠️ Install and set up the integration first, then pick its current electricity price sensor here. For {supplier}:\n{integrations}\n\nThe Energy Manager reads the price list from the sensor's attributes, or asks the integration for it when it offers a price action.",
         "data": {
-          "em_tariff_price_entity": "Electricity Price Sensor"
+          "em_tariff_price_entity": "Electricity Price Sensor",
+          "go_back": "Go back to the previous page"
         }
       },
       "em_tariff_enever": {
         "title": "Enever price feed",
         "description": "Enever publishes the all-in prices of {supplier} and most other Dutch suppliers. Request a free token at enever.nl (Prijzenfeeds). The free token allows 250 requests a month; the Energy Manager uses about three a day.",
         "data": {
-          "em_tariff_api_key": "API Token"
+          "em_tariff_api_key": "API Token",
+          "go_back": "Go back to the previous page"
         }
       },
       "em_tariff_entsoe": {
@@ -201,7 +205,8 @@
         "description": "Day-ahead prices for any European bidding zone. Register at transparency.entsoe.eu and request API access to get a security token. Add your supplier's costs on the next page.",
         "data": {
           "em_tariff_api_key": "Security Token",
-          "em_tariff_area": "Bidding Zone (EIC code)"
+          "em_tariff_area": "Bidding Zone (EIC code)",
+          "go_back": "Go back to the previous page"
         }
       },
       "em_tariff_costs": {
@@ -216,7 +221,8 @@
           "em_tariff_efficiency_pct": "Battery Round-trip Efficiency",
           "em_tariff_wear_cost": "Battery Wear Cost",
           "em_tariff_grid_charge": "Allow Charging from the Grid in Cheap Hours",
-          "em_tariff_export": "Allow Selling Battery Energy to the Grid"
+          "em_tariff_export": "Allow Selling Battery Energy to the Grid",
+          "go_back": "Go back to the previous page"
         },
         "data_description": {
           "em_tariff_grid_charge": "Off by default. When on, the price advice can charge the battery from the grid in the cheapest hours if dearer hours follow that pay back the losses and wear.",
@@ -228,14 +234,16 @@
         "description": "How should the Energy Manager reach the model? AI tasks use the AI integrations set up in Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama and others). Use an OpenAI-compatible endpoint for a local llama.cpp, LM Studio or vLLM server.",
         "menu_options": {
           "em_ai_ai_task": "AI task of a Home Assistant AI integration (recommended)",
-          "em_ai_openai": "OpenAI-compatible endpoint (llama.cpp, LM Studio, vLLM, ...)"
+          "em_ai_openai": "OpenAI-compatible endpoint (llama.cpp, LM Studio, vLLM, ...)",
+          "go_back": "Go back to the previous page"
         }
       },
       "em_ai_ai_task": {
         "title": "AI task",
         "description": "Pick the AI task entity, or leave it empty to use the default one from Settings > System > AI.",
         "data": {
-          "em_ai_task_entity": "AI task entity (optional)"
+          "em_ai_task_entity": "AI task entity (optional)",
+          "go_back": "Go back to the previous page"
         }
       },
       "em_ai_openai": {
@@ -244,7 +252,8 @@
         "data": {
           "em_ai_url": "Base URL",
           "em_ai_model": "Model",
-          "em_ai_api_key": "API key (optional)"
+          "em_ai_api_key": "API key (optional)",
+          "go_back": "Go back to the previous page"
         }
       },
       "em_ai_inputs": {
@@ -258,7 +267,8 @@
           "em_ai_outdoor_temp_entity": "Outdoor temperature sensor (optional)",
           "em_ai_load_entities": "Other loads (optional)",
           "em_ai_import_limit_w": "Grid import limit while charging (optional)",
-          "em_ai_notes": "Notes for the AI (optional)"
+          "em_ai_notes": "Notes for the AI (optional)",
+          "go_back": "Go back to the previous page"
         },
         "data_description": {
           "em_ai_solar_forecast_entity": "Leave empty to use the Energy dashboard's solar forecast. A sensor with an hourly forecast in its attributes, such as Solcast's forecast for today.",
@@ -269,7 +279,7 @@
       },
       "em_ai_heating": {
         "title": "Heat pump",
-        "description": "Only when a heat pump heats the house; leave the thermostat empty otherwise.",
+        "description": "Only when a heat pump heats the house; leave the thermostat empty otherwise. Without a thermostat nothing is steered.",
         "data": {
           "em_ai_climate_entity": "Heat pump thermostat (optional)",
           "em_ai_indoor_temp_entity": "Indoor temperature sensor (optional)",
@@ -277,7 +287,8 @@
           "em_ai_heat_pump_cop_entity": "Heat pump COP sensor (optional)",
           "em_ai_heat_pump_rated_w": "Heat pump rated power (optional)",
           "em_ai_preheat_offset": "Preheat offset",
-          "em_ai_min_temp": "Minimum indoor temperature"
+          "em_ai_min_temp": "Minimum indoor temperature",
+          "go_back": "Go back to the previous page"
         },
         "data_description": {
           "em_ai_preheat_offset": "How far above the target the plan may preheat, and below it in eco hours.",
@@ -291,7 +302,8 @@
       "no_public_url": "Push needs a public HTTPS URL that HYXI's cloud can reach. Set up Home Assistant Cloud or an external HTTPS URL (Settings → System → Network), or enter a custom URL that starts with https://.",
       "price_entity_missing": "That sensor doesn't exist. Install and set up the price integration first, then pick its sensor.",
       "api_key_required": "Enter the token.",
-      "invalid_url": "Enter a URL that starts with http:// or https://."
+      "invalid_url": "Enter a URL that starts with http:// or https://.",
+      "model_required": "Enter the model name."
     }
   },
   "entity": {
