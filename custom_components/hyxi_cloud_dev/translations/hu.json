@@ -162,6 +162,7 @@
           "em_loop_interval": "Döntési ciklus időköze (másodperc)",
           "em_dry_run": "Próbafuttatás mód (API-hívások nélkül)",
           "em_tariff_supplier": "Energiaszolgáltató (dinamikus árak)",
+          "em_ev_enabled": "EV-töltő (opcionális)",
           "em_ai_enabled": "MI energiatervező (opcionális)",
           "go_back": "Vissza az előző oldalra"
         },
@@ -169,7 +170,33 @@
           "em_extra_pv_entities": "Olyan napelemes inverterek teljesítményérzékelői, amelyeket ez az eszköz nem mér, például egy SolarEdge. Kimenetük hozzáadódik ennek az eszköznek a saját PV-termeléséhez, amikor az Energiakezelő eldönti, hogy napenergiából töltse-e az akkumulátort. Néhány másodpercenként frissülő érzékelőket használjon.",
           "em_big_load_entities": "Nagy fogyasztók, például elektromosautó-töltő vagy hőszivattyú teljesítményérzékelői. Az energiakezelő nem süti ki beléjük az akkumulátort: amíg valamelyik működik és a napenergia nem fedezi, az akkumulátor csak a ház többi részét fedezi, és a nagy terhelésű akkumulátortámogatás nem veszi őket figyelembe. Használjon néhány másodpercenként frissülő érzékelőket. Javaslat az Energia irányítópultról: azok az eszközök, amelyek az elmúlt 30 napban egy órán belül 1 kWh-t vagy többet fogyasztottak. A rövid csúcsok, mint egy vízforraló, és a kis állandó fogyasztók, mint egy hűtő, kimaradnak.",
           "em_tariff_supplier": "Válaszd ki a szolgáltatódat, hogy az Energy Manager olvashassa a dinamikus áramáraidat. Fix áras szerződésnél hagyd a \"No dynamic prices\" értéket.",
+          "em_ev_enabled": "Hagyja, hogy az Energy Manager kapcsoljon egy EV-töltőt, és a napelemes többlet szerint állítsa a töltőáramot. A beállítások a következő oldalon jönnek.",
           "em_ai_enabled": "Egy MI-modell tervezi az akkumulátort, a hőszivattyút és a nagy fogyasztókat az árak, a napelem-előrejelzés és a hőmérsékletek alapján. Az adatok a következőként választott modellhez kerülnek."
+        }
+      },
+      "em_ev_charger": {
+        "title": "EV-töltő",
+        "description": "Válassza ki a töltő integrációja által adott entitásokat; bármely márka működik. Az Energy Manager csak akkor vezérli a töltőt, ha az EV-vezérlés kapcsoló be van kapcsolva. Az Energy Manager EV töltési szint csúszkája szabja meg, mennyit vehet a töltő a hálózatból: 0 csak napelemes többlet, 10 töltés bármi áron, 5 a csúcsteljesítménye fele a hálózatból a többleten felül.",
+        "data": {
+          "em_ev_switch_entity": "A töltő be/ki kapcsolója",
+          "em_ev_power_entity": "A töltő teljesítményszenzora",
+          "em_ev_current_entity": "Töltőáram-korlát (opcionális)",
+          "em_ev_min_current_a": "Minimális áram fázisonként",
+          "em_ev_max_current_a": "Maximális áram fázisonként",
+          "em_ev_phases": "Fázisok",
+          "em_ev_voltage": "Feszültség fázisonként",
+          "em_ev_main_fuse_a": "Főbiztosíték fázisonként (opcionális)",
+          "em_ev_phase_current_entities": "Hálózati áram fázisonként (opcionális)",
+          "go_back": "Vissza az előző oldalra"
+        },
+        "data_description": {
+          "em_ev_switch_entity": "Egy switch vagy input_boolean, amely elindítja és leállítja a töltést.",
+          "em_ev_power_entity": "Nagy fogyasztónak számít, így az akku nem merül az autóba, és megmutatja, mennyit vesz fel valójában a töltő.",
+          "em_ev_current_entity": "Egy number vagy input_number, amely megadja, hány ampert vehet fel a töltő. Nélküle a töltő csak a minimális árammal megy.",
+          "em_ev_min_current_a": "A legtöbb autónak legalább 6 A kell.",
+          "em_ev_phases": "Ha bizonytalan, válasszon három fázist: a töltő ekkor több többletre vár, sosem kevesebbre.",
+          "em_ev_main_fuse_a": "Az alábbi hálózati áramszenzorokkal a töltőt visszafogja, hogy egyik fázis se lépje túl a biztosíték 90%-át. Nélkülük a maximális áram alatta marad.",
+          "em_ev_phase_current_entities": "A mérőóra áramszenzorai L1, L2, L3 sorrendben. Az egyfázisú töltőt L1-en feltételezi."
         }
       },
       "em_tariff_source": {
@@ -302,7 +329,10 @@
       "price_entity_missing": "Ez a szenzor nem létezik. Előbb telepítsd és állítsd be az árintegrációt, majd válaszd ki a szenzorát.",
       "api_key_required": "Add meg a tokent.",
       "invalid_url": "Adjon meg http:// vagy https:// kezdetű URL-t.",
-      "model_required": "Add meg a modell nevét."
+      "model_required": "Add meg a modell nevét.",
+      "ev_switch_required": "Válassza ki a töltőt be- és kikapcsoló kapcsolót.",
+      "ev_max_below_min": "A maximális áram nem lehet kisebb a minimálisnál.",
+      "ev_power_required": "Válassza ki a töltő teljesítményszenzorát."
     }
   },
   "entity": {
@@ -959,6 +989,9 @@
           "normal": "Normál",
           "preheat": "Előfűtés"
         }
+      },
+      "em_ev_charger": {
+        "name": "EV-töltő"
       }
     },
     "number": {
@@ -1090,6 +1123,12 @@
       },
       "em_ai_target_temperature": {
         "name": "Cél belső hőmérséklet"
+      },
+      "em_ev_battery_first_soc": {
+        "name": "EV: előbb az akku SOC alatt"
+      },
+      "em_ev_charge_level": {
+        "name": "EV töltési szint"
       }
     },
     "switch": {
@@ -1128,6 +1167,12 @@
       },
       "em_ai_steer_heating": {
         "name": "Az MI vezérli a fűtést"
+      },
+      "em_ev_steering": {
+        "name": "EV-vezérlés"
+      },
+      "em_ev_fast_charge": {
+        "name": "EV gyorstöltés"
       }
     },
     "button": {
@@ -1200,6 +1245,12 @@
         "charge": "Töltés",
         "discharge": "Kisütés",
         "self_consume": "Önfogyasztás"
+      }
+    },
+    "em_ev_phases": {
+      "options": {
+        "1": "Egyfázisú",
+        "3": "Háromfázisú"
       }
     }
   },

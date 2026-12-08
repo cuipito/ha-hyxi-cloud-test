@@ -162,6 +162,7 @@
           "em_loop_interval": "Beslislusinterval (seconden)",
           "em_dry_run": "Testmodus (geen API-aanroepen)",
           "em_tariff_supplier": "Energieleverancier (dynamische prijzen)",
+          "em_ev_enabled": "Laadpaal (optioneel)",
           "em_ai_enabled": "AI-energieplanner (optioneel)",
           "go_back": "Terug naar de vorige pagina"
         },
@@ -169,7 +170,33 @@
           "em_extra_pv_entities": "Vermogenssensoren van zonne-omvormers die dit apparaat niet meet, zoals een SolarEdge. Hun opbrengst wordt opgeteld bij de eigen PV van dit apparaat wanneer Energiebeheer beslist of de batterij met zonne-energie wordt geladen. Gebruik sensoren die om de paar seconden bijwerken.",
           "em_big_load_entities": "Vermogenssensoren van grote verbruikers zoals een laadpaal of een warmtepomp. Energiebeheer ontlaadt de batterij niet in deze verbruikers: zolang er een draait en de zon die niet dekt, dekt de batterij alleen de rest van het huis, en batterijondersteuning bij hoge belasting laat ze buiten beschouwing. Gebruik sensoren die om de paar seconden bijwerken. Voorgesteld vanuit het Energie-dashboard: apparaten die in de afgelopen 30 dagen binnen één uur 1 kWh of meer verbruikten. Korte pieken zoals een waterkoker en kleine constante verbruikers zoals een koelkast vallen erbuiten.",
           "em_tariff_supplier": "Kies je leverancier zodat de Energy Manager je dynamische stroomprijzen kan lezen. Laat \"No dynamic prices\" staan bij een vast contract.",
+          "em_ev_enabled": "Laat de Energy Manager een laadpaal schakelen en de laadstroom instellen op basis van zonne-overschot. De instellingen volgen op de volgende pagina.",
           "em_ai_enabled": "Laat een AI-model de batterij, warmtepomp en grote verbruikers plannen op basis van prijzen, zonneverwachting en temperaturen. De gegevens gaan naar het model dat je hierna kiest."
+        }
+      },
+      "em_ev_charger": {
+        "title": "Laadpaal",
+        "description": "Kies de entiteiten die de integratie van je laadpaal levert; elk merk werkt. De Energy Manager stuurt de laadpaal alleen zolang de schakelaar EV-sturing aan staat. De schuifregelaar EV-laadniveau op de Energy Manager bepaalt hoeveel de laadpaal van het net mag nemen: 0 alleen zonne-overschot, 10 laden ongeacht de kosten, 5 de helft van zijn topvermogen van het net bovenop het overschot.",
+        "data": {
+          "em_ev_switch_entity": "Aan/uit-schakelaar van de laadpaal",
+          "em_ev_power_entity": "Vermogenssensor van de laadpaal",
+          "em_ev_current_entity": "Laadstroomlimiet (optioneel)",
+          "em_ev_min_current_a": "Minimale stroom per fase",
+          "em_ev_max_current_a": "Maximale stroom per fase",
+          "em_ev_phases": "Fasen",
+          "em_ev_voltage": "Spanning per fase",
+          "em_ev_main_fuse_a": "Hoofdzekering per fase (optioneel)",
+          "em_ev_phase_current_entities": "Netstroom per fase (optioneel)",
+          "go_back": "Terug naar de vorige pagina"
+        },
+        "data_description": {
+          "em_ev_switch_entity": "Een switch of input_boolean die het laden start en stopt.",
+          "em_ev_power_entity": "Telt als grote verbruiker, zodat de batterij niet in de auto ontlaadt, en geeft wat de laadpaal echt trekt.",
+          "em_ev_current_entity": "Een number of input_number die instelt hoeveel ampère de laadpaal mag trekken. Zonder deze laadt de laadpaal alleen op de minimale stroom.",
+          "em_ev_min_current_a": "De meeste auto's hebben minstens 6 A nodig.",
+          "em_ev_phases": "Twijfel je, kies dan drie fasen: de laadpaal wacht dan op meer overschot, nooit op minder.",
+          "em_ev_main_fuse_a": "Met de netstroomsensoren hieronder wordt de laadpaal teruggeschroefd zodat geen fase boven 90% van de zekering komt. Zonder die sensoren blijft de maximale stroom eronder.",
+          "em_ev_phase_current_entities": "De stroomsensoren van je slimme meter, in de volgorde L1, L2, L3. Een eenfase-laadpaal wordt op L1 verondersteld."
         }
       },
       "em_tariff_source": {
@@ -302,7 +329,10 @@
       "price_entity_missing": "Die sensor bestaat niet. Installeer en configureer eerst de prijsintegratie en kies daarna de sensor.",
       "api_key_required": "Vul het token in.",
       "invalid_url": "Vul een URL in die begint met http:// of https://.",
-      "model_required": "Vul de naam van het model in."
+      "model_required": "Vul de naam van het model in.",
+      "ev_switch_required": "Kies de schakelaar die de laadpaal aan- en uitzet.",
+      "ev_max_below_min": "De maximale stroom kan niet lager zijn dan de minimale.",
+      "ev_power_required": "Kies de vermogenssensor van de laadpaal."
     }
   },
   "entity": {
@@ -959,6 +989,9 @@
           "normal": "Normaal",
           "preheat": "Voorverwarmen"
         }
+      },
+      "em_ev_charger": {
+        "name": "Laadpaal"
       }
     },
     "number": {
@@ -1090,6 +1123,12 @@
       },
       "em_ai_target_temperature": {
         "name": "Gewenste binnentemperatuur"
+      },
+      "em_ev_battery_first_soc": {
+        "name": "EV: batterij eerst onder SOC"
+      },
+      "em_ev_charge_level": {
+        "name": "EV-laadniveau"
       }
     },
     "switch": {
@@ -1128,6 +1167,12 @@
       },
       "em_ai_steer_heating": {
         "name": "AI stuurt verwarming"
+      },
+      "em_ev_steering": {
+        "name": "EV-sturing"
+      },
+      "em_ev_fast_charge": {
+        "name": "EV snelladen"
       }
     },
     "button": {
@@ -1200,6 +1245,12 @@
         "charge": "Laden",
         "discharge": "Ontladen",
         "self_consume": "Zelfverbruik"
+      }
+    },
+    "em_ev_phases": {
+      "options": {
+        "1": "Eén fase",
+        "3": "Drie fasen"
       }
     }
   },

@@ -172,6 +172,9 @@ class TickInput:
     p1_w is the smoothed grid power (positive import). battery_w is the
     battery's power, positive while charging. night_soc_target is the SOC
     below which the Balanced policy puts the battery first.
+    grid_allowance_w is grid power the loads may take on top of the
+    surplus, whatever it costs and whatever the house draws; it isn't
+    shared with the battery.
     """
 
     now: float
@@ -188,6 +191,7 @@ class TickInput:
     start_margin_w: float = 200.0
     stop_margin_w: float = 100.0
     ticks_needed: int = 2
+    grid_allowance_w: float = 0.0
     limits: SiteLimits = field(default_factory=SiteLimits)
 
 
@@ -398,7 +402,11 @@ def allocate(
     battery_share = battery_share_w(tick, budget)
     # A projected peak overrun is taken off the loads' surplus, so the
     # lowest-priority loads are the ones that give way.
-    pool = _Pool(tick, grid, budget - battery_share - grid.over_peak_w)
+    # The grid allowance comes on top of whatever surplus there is; a
+    # shortfall in the surplus doesn't eat into it.
+    allowance = max(tick.grid_allowance_w, 0.0)
+    solar = budget - battery_share - grid.over_peak_w
+    pool = _Pool(tick, grid, max(solar, 0.0) + allowance if allowance else solar)
 
     actions = _shed_for_phases(ordered, runtime, grid)
     for load in ordered:
@@ -411,7 +419,7 @@ def allocate(
         pool.take(load, rt, action, battery)
 
     battery_target = min(
-        max(battery_share + max(pool.solar, 0.0), 0.0), tick.max_charge_w
+        max(battery_share + max(pool.solar - allowance, 0.0), 0.0), tick.max_charge_w
     )
     return Allocation(budget, battery_target, actions)
 

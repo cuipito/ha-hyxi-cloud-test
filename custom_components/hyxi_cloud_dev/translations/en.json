@@ -162,6 +162,7 @@
           "em_loop_interval": "Decision Loop Interval (seconds)",
           "em_dry_run": "Dry-Run Mode (no API calls)",
           "em_tariff_supplier": "Energy Supplier (dynamic prices)",
+          "em_ev_enabled": "EV charger (optional)",
           "em_ai_enabled": "AI energy planner (optional)",
           "go_back": "Go back to the previous page"
         },
@@ -169,7 +170,33 @@
           "em_extra_pv_entities": "Power sensors of solar inverters this device doesn't measure, such as a SolarEdge. Their output is added to this device's own PV when the Energy Manager decides whether to charge the battery from solar. Use sensors that update every few seconds.",
           "em_big_load_entities": "Power sensors of large loads such as an EV charger or a heat pump. The Energy Manager doesn't discharge the battery into them: while one runs and solar doesn't cover it, the battery covers only the rest of the house, and high-load battery assist leaves them out. Use sensors that update every few seconds. Suggested from the Energy dashboard: devices that used 1 kWh or more within one hour in the last 30 days. Short peaks such as a kettle and small steady loads such as a fridge are left out.",
           "em_tariff_supplier": "Pick your supplier so the Energy Manager can read your dynamic electricity prices. Keep \"No dynamic prices\" for a fixed contract.",
+          "em_ev_enabled": "Let the Energy Manager switch an EV charger and set its charge current from solar surplus. Its settings come on the next page.",
           "em_ai_enabled": "Let an AI model plan the battery, heat pump and big loads from prices, solar forecast and temperatures. The data goes to the model you pick next."
+        }
+      },
+      "em_ev_charger": {
+        "title": "EV charger",
+        "description": "Pick the entities your charger's integration provides; any brand works. The Energy Manager only steers the charger while its EV steering switch is on. The EV charge level slider on the Energy Manager sets how much the charger may take from the grid: 0 solar surplus only, 10 charge whatever the cost, 5 half of its top power from the grid on top of the surplus.",
+        "data": {
+          "em_ev_switch_entity": "Charger on/off switch",
+          "em_ev_power_entity": "Charger power sensor",
+          "em_ev_current_entity": "Charge current limit (optional)",
+          "em_ev_min_current_a": "Minimum current per phase",
+          "em_ev_max_current_a": "Maximum current per phase",
+          "em_ev_phases": "Phases",
+          "em_ev_voltage": "Voltage per phase",
+          "em_ev_main_fuse_a": "Main fuse per phase (optional)",
+          "em_ev_phase_current_entities": "Grid current per phase (optional)",
+          "go_back": "Go back to the previous page"
+        },
+        "data_description": {
+          "em_ev_switch_entity": "A switch or input_boolean that starts and stops charging.",
+          "em_ev_power_entity": "Counted as a large load, so the battery doesn't discharge into the car, and used for what the charger really draws.",
+          "em_ev_current_entity": "A number or input_number that sets how many amps the charger may draw. Without it the charger runs at its minimum current only.",
+          "em_ev_min_current_a": "Most cars need at least 6 A.",
+          "em_ev_phases": "When unsure, pick three phases: the charger then waits for more surplus, never less.",
+          "em_ev_main_fuse_a": "With the grid current sensors below, the charger is held back so no phase goes over 90% of the fuse. Without them, the maximum current stays under it.",
+          "em_ev_phase_current_entities": "Your grid meter's current sensors, in phase order L1, L2, L3. A single-phase charger is taken to be on L1."
         }
       },
       "em_tariff_source": {
@@ -302,7 +329,10 @@
       "price_entity_missing": "That sensor doesn't exist. Install and set up the price integration first, then pick its sensor.",
       "api_key_required": "Enter the token.",
       "invalid_url": "Enter a URL that starts with http:// or https://.",
-      "model_required": "Enter the model name."
+      "model_required": "Enter the model name.",
+      "ev_switch_required": "Pick the switch that turns the charger on and off.",
+      "ev_max_below_min": "The maximum current can't be below the minimum.",
+      "ev_power_required": "Pick the charger's power sensor."
     }
   },
   "entity": {
@@ -959,6 +989,9 @@
           "normal": "Normal",
           "preheat": "Preheat"
         }
+      },
+      "em_ev_charger": {
+        "name": "EV charger"
       }
     },
     "number": {
@@ -1090,6 +1123,12 @@
       },
       "em_ai_target_temperature": {
         "name": "Target indoor temperature"
+      },
+      "em_ev_battery_first_soc": {
+        "name": "EV: battery first below SOC"
+      },
+      "em_ev_charge_level": {
+        "name": "EV charge level"
       }
     },
     "switch": {
@@ -1128,6 +1167,12 @@
       },
       "em_ai_steer_heating": {
         "name": "AI steers heating"
+      },
+      "em_ev_steering": {
+        "name": "EV steering"
+      },
+      "em_ev_fast_charge": {
+        "name": "EV fast charge"
       }
     },
     "button": {
@@ -1200,6 +1245,12 @@
         "charge": "Charge",
         "discharge": "Discharge",
         "self_consume": "Self-consume"
+      }
+    },
+    "em_ev_phases": {
+      "options": {
+        "1": "Single phase",
+        "3": "Three phases"
       }
     }
   },

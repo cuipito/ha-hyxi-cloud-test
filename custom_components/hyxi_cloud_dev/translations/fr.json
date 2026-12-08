@@ -162,6 +162,7 @@
           "em_loop_interval": "Intervalle de la boucle de décision (secondes)",
           "em_dry_run": "Mode simulation (aucun appel API)",
           "em_tariff_supplier": "Fournisseur d'énergie (prix dynamiques)",
+          "em_ev_enabled": "Borne de recharge (facultatif)",
           "em_ai_enabled": "Planificateur d'énergie IA (facultatif)",
           "go_back": "Revenir à la page précédente"
         },
@@ -169,7 +170,33 @@
           "em_extra_pv_entities": "Capteurs de puissance d'onduleurs solaires que cet appareil ne mesure pas, comme un SolarEdge. Leur production s'ajoute au PV propre de cet appareil lorsque le Gestionnaire d'énergie décide de charger la batterie avec le solaire. Utilisez des capteurs mis à jour toutes les quelques secondes.",
           "em_big_load_entities": "Capteurs de puissance des grosses charges comme une borne de recharge ou une pompe à chaleur. Le gestionnaire d'énergie ne décharge pas la batterie dans ces charges : tant que l'une fonctionne et que le solaire ne la couvre pas, la batterie ne couvre que le reste de la maison, et l'assistance batterie en charge élevée les exclut. Utilisez des capteurs mis à jour toutes les quelques secondes. Proposés depuis le tableau de bord Énergie : les appareils ayant consommé 1 kWh ou plus en une heure au cours des 30 derniers jours. Les pics courts comme une bouilloire et les petites charges continues comme un réfrigérateur sont exclus.",
           "em_tariff_supplier": "Choisissez votre fournisseur pour que l'Energy Manager lise vos prix d'électricité dynamiques. Gardez \"No dynamic prices\" pour un contrat à prix fixe.",
+          "em_ev_enabled": "Laissez l'Energy Manager commuter une borne de recharge et régler son courant selon le surplus solaire. Ses réglages suivent à la page suivante.",
           "em_ai_enabled": "Un modèle d'IA planifie la batterie, la pompe à chaleur et les gros consommateurs selon les prix, la prévision solaire et les températures. Les données vont au modèle choisi ensuite."
+        }
+      },
+      "em_ev_charger": {
+        "title": "Borne de recharge",
+        "description": "Choisissez les entités fournies par l'intégration de votre borne ; toutes les marques conviennent. L'Energy Manager ne pilote la borne que lorsque l'interrupteur Pilotage VE est activé. Le curseur Niveau de charge VE de l'Energy Manager fixe ce que la borne peut prendre au réseau : 0 surplus solaire seulement, 10 charger quel qu'en soit le coût, 5 la moitié de sa puissance maximale prise au réseau en plus du surplus.",
+        "data": {
+          "em_ev_switch_entity": "Interrupteur marche/arrêt de la borne",
+          "em_ev_power_entity": "Capteur de puissance de la borne",
+          "em_ev_current_entity": "Limite du courant de charge (facultatif)",
+          "em_ev_min_current_a": "Courant minimal par phase",
+          "em_ev_max_current_a": "Courant maximal par phase",
+          "em_ev_phases": "Phases",
+          "em_ev_voltage": "Tension par phase",
+          "em_ev_main_fuse_a": "Fusible principal par phase (facultatif)",
+          "em_ev_phase_current_entities": "Courant réseau par phase (facultatif)",
+          "go_back": "Revenir à la page précédente"
+        },
+        "data_description": {
+          "em_ev_switch_entity": "Un switch ou input_boolean qui démarre et arrête la charge.",
+          "em_ev_power_entity": "Compté comme une grosse charge, pour que la batterie ne se décharge pas dans la voiture, et donne ce que la borne tire réellement.",
+          "em_ev_current_entity": "Un number ou input_number qui fixe le nombre d'ampères que la borne peut tirer. Sans lui, la borne charge uniquement au courant minimal.",
+          "em_ev_min_current_a": "La plupart des voitures ont besoin d'au moins 6 A.",
+          "em_ev_phases": "En cas de doute, choisissez trois phases : la borne attend alors plus de surplus, jamais moins.",
+          "em_ev_main_fuse_a": "Avec les capteurs de courant réseau ci-dessous, la borne est bridée pour qu'aucune phase ne dépasse 90 % du fusible. Sans eux, le courant maximal reste en dessous.",
+          "em_ev_phase_current_entities": "Les capteurs de courant de votre compteur, dans l'ordre L1, L2, L3. Une borne monophasée est supposée sur L1."
         }
       },
       "em_tariff_source": {
@@ -302,7 +329,10 @@
       "price_entity_missing": "Ce capteur n'existe pas. Installez et configurez d'abord l'intégration de prix, puis choisissez son capteur.",
       "api_key_required": "Saisissez le jeton.",
       "invalid_url": "Saisissez une URL commençant par http:// ou https://.",
-      "model_required": "Saisissez le nom du modèle."
+      "model_required": "Saisissez le nom du modèle.",
+      "ev_switch_required": "Choisissez l'interrupteur qui allume et éteint la borne.",
+      "ev_max_below_min": "Le courant maximal ne peut pas être inférieur au minimal.",
+      "ev_power_required": "Choisissez le capteur de puissance de la borne."
     }
   },
   "entity": {
@@ -959,6 +989,9 @@
           "normal": "Normal",
           "preheat": "Préchauffage"
         }
+      },
+      "em_ev_charger": {
+        "name": "Borne de recharge"
       }
     },
     "number": {
@@ -1090,6 +1123,12 @@
       },
       "em_ai_target_temperature": {
         "name": "Température intérieure cible"
+      },
+      "em_ev_battery_first_soc": {
+        "name": "VE : batterie d'abord sous SOC"
+      },
+      "em_ev_charge_level": {
+        "name": "Niveau de charge VE"
       }
     },
     "switch": {
@@ -1128,6 +1167,12 @@
       },
       "em_ai_steer_heating": {
         "name": "L'IA pilote le chauffage"
+      },
+      "em_ev_steering": {
+        "name": "Pilotage VE"
+      },
+      "em_ev_fast_charge": {
+        "name": "Charge rapide VE"
       }
     },
     "button": {
@@ -1200,6 +1245,12 @@
         "charge": "Charge",
         "discharge": "Décharge",
         "self_consume": "Autoconsommation"
+      }
+    },
+    "em_ev_phases": {
+      "options": {
+        "1": "Monophasé",
+        "3": "Triphasé"
       }
     }
   },

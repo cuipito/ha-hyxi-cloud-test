@@ -162,6 +162,7 @@
           "em_loop_interval": "Beslutningsloop-interval (sekunder)",
           "em_dry_run": "Testtilstand (ingen API-kald)",
           "em_tariff_supplier": "Energileverandør (dynamiske priser)",
+          "em_ev_enabled": "Elbillader (valgfri)",
           "em_ai_enabled": "AI-energiplanlægger (valgfri)",
           "go_back": "Tilbage til forrige side"
         },
@@ -169,7 +170,33 @@
           "em_extra_pv_entities": "Effektsensorer fra solcelleinvertere, som denne enhed ikke måler, f.eks. en SolarEdge. Deres produktion lægges til denne enheds egen PV, når Energistyringen afgør, om batteriet skal oplades fra solen. Brug sensorer, der opdateres hvert par sekunder.",
           "em_big_load_entities": "Effektsensorer for store forbrugere som en elbillader eller en varmepumpe. Energistyringen aflader ikke batteriet til dem: mens en kører, og solen ikke dækker den, dækker batteriet kun resten af huset, og batteriassistance ved høj belastning ser bort fra dem. Brug sensorer, der opdateres med få sekunders mellemrum. Foreslået fra Energi-dashboardet: enheder, der har brugt 1 kWh eller mere inden for en time i de sidste 30 dage. Korte spidser som en elkedel og små konstante forbrugere som et køleskab udelades.",
           "em_tariff_supplier": "Vælg din leverandør, så Energy Manager kan læse dine dynamiske elpriser. Behold \"No dynamic prices\" ved en fastprisaftale.",
+          "em_ev_enabled": "Lad Energy Manager tænde en elbillader og indstille ladestrømmen efter solcelleoverskud. Indstillingerne kommer på næste side.",
           "em_ai_enabled": "Lad en AI-model planlægge batteri, varmepumpe og store forbrugere ud fra priser, solprognose og temperaturer. Data sendes til den model, du vælger herefter."
+        }
+      },
+      "em_ev_charger": {
+        "title": "Elbillader",
+        "description": "Vælg de enheder, din laders integration leverer; alle mærker virker. Energy Manager styrer kun laderen, mens kontakten Elbilstyring er tændt. Skyderen Elbil-ladeniveau på Energy Manager bestemmer, hvor meget laderen må tage fra nettet: 0 kun solcelleoverskud, 10 oplad uanset prisen, 5 halvdelen af dens højeste effekt fra nettet oven i overskuddet.",
+        "data": {
+          "em_ev_switch_entity": "Laderens tænd/sluk-kontakt",
+          "em_ev_power_entity": "Laderens effektsensor",
+          "em_ev_current_entity": "Grænse for ladestrøm (valgfri)",
+          "em_ev_min_current_a": "Mindste strøm pr. fase",
+          "em_ev_max_current_a": "Største strøm pr. fase",
+          "em_ev_phases": "Faser",
+          "em_ev_voltage": "Spænding pr. fase",
+          "em_ev_main_fuse_a": "Hovedsikring pr. fase (valgfri)",
+          "em_ev_phase_current_entities": "Netstrøm pr. fase (valgfri)",
+          "go_back": "Tilbage til forrige side"
+        },
+        "data_description": {
+          "em_ev_switch_entity": "En switch eller input_boolean, der starter og stopper opladningen.",
+          "em_ev_power_entity": "Tæller som et stort forbrug, så batteriet ikke aflades i bilen, og viser hvad laderen faktisk trækker.",
+          "em_ev_current_entity": "En number eller input_number, der angiver, hvor mange ampere laderen må trække. Uden den lader den kun med mindste strøm.",
+          "em_ev_min_current_a": "De fleste biler kræver mindst 6 A.",
+          "em_ev_phases": "Er du i tvivl, så vælg tre faser: laderen venter så på mere overskud, aldrig mindre.",
+          "em_ev_main_fuse_a": "Med netstrømsensorerne nedenfor holdes laderen tilbage, så ingen fase går over 90 % af sikringen. Uden dem holdes den største strøm under den.",
+          "em_ev_phase_current_entities": "Din elmålers strømsensorer i rækkefølgen L1, L2, L3. En enfaset lader antages at sidde på L1."
         }
       },
       "em_tariff_source": {
@@ -302,7 +329,10 @@
       "price_entity_missing": "Den sensor findes ikke. Installer og opsæt prisintegrationen først, og vælg derefter dens sensor.",
       "api_key_required": "Indtast tokenet.",
       "invalid_url": "Indtast en URL, der starter med http:// eller https://.",
-      "model_required": "Indtast modellens navn."
+      "model_required": "Indtast modellens navn.",
+      "ev_switch_required": "Vælg kontakten, der tænder og slukker laderen.",
+      "ev_max_below_min": "Den største strøm kan ikke være under den mindste.",
+      "ev_power_required": "Vælg laderens effektsensor."
     }
   },
   "entity": {
@@ -959,6 +989,9 @@
           "normal": "Normal",
           "preheat": "Forvarm"
         }
+      },
+      "em_ev_charger": {
+        "name": "Elbillader"
       }
     },
     "number": {
@@ -1090,6 +1123,12 @@
       },
       "em_ai_target_temperature": {
         "name": "Ønsket indetemperatur"
+      },
+      "em_ev_battery_first_soc": {
+        "name": "Elbil: batteri først under SOC"
+      },
+      "em_ev_charge_level": {
+        "name": "Elbil-ladeniveau"
       }
     },
     "switch": {
@@ -1128,6 +1167,12 @@
       },
       "em_ai_steer_heating": {
         "name": "AI styrer varmen"
+      },
+      "em_ev_steering": {
+        "name": "Elbilstyring"
+      },
+      "em_ev_fast_charge": {
+        "name": "Elbil hurtigopladning"
       }
     },
     "button": {
@@ -1200,6 +1245,12 @@
         "charge": "Opladning",
         "discharge": "Afladning",
         "self_consume": "Selvforbrug"
+      }
+    },
+    "em_ev_phases": {
+      "options": {
+        "1": "Enfaset",
+        "3": "Trefaset"
       }
     }
   },

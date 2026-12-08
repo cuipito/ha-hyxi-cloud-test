@@ -932,6 +932,35 @@ EM_AI_OPTION_KEYS = (
     CONF_EM_AI_IMPORT_LIMIT,
     CONF_EM_AI_NOTES,
 )
+# EV charger steering (ev_charger.py)
+CONF_EM_EV_ENABLED = "em_ev_enabled"
+CONF_EM_EV_SWITCH_ENTITY = "em_ev_switch_entity"
+CONF_EM_EV_CURRENT_ENTITY = "em_ev_current_entity"
+CONF_EM_EV_POWER_ENTITY = "em_ev_power_entity"
+CONF_EM_EV_MIN_CURRENT = "em_ev_min_current_a"
+CONF_EM_EV_MAX_CURRENT = "em_ev_max_current_a"
+CONF_EM_EV_PHASES = "em_ev_phases"
+CONF_EM_EV_VOLTAGE = "em_ev_voltage"
+CONF_EM_EV_MAIN_FUSE = "em_ev_main_fuse_a"
+CONF_EM_EV_PHASE_CURRENT_ENTITIES = "em_ev_phase_current_entities"
+EM_EV_DEFAULT_MIN_CURRENT = 6
+EM_EV_DEFAULT_MAX_CURRENT = 16
+# Three phases is the safe default: a single-phase charger taken for a
+# three-phase one waits for more surplus than it needs, never less.
+EM_EV_DEFAULT_PHASES = 3
+EM_EV_DEFAULT_VOLTAGE = 230
+EM_EV_OPTION_KEYS = (
+    CONF_EM_EV_ENABLED,
+    CONF_EM_EV_SWITCH_ENTITY,
+    CONF_EM_EV_CURRENT_ENTITY,
+    CONF_EM_EV_POWER_ENTITY,
+    CONF_EM_EV_MIN_CURRENT,
+    CONF_EM_EV_MAX_CURRENT,
+    CONF_EM_EV_PHASES,
+    CONF_EM_EV_VOLTAGE,
+    CONF_EM_EV_MAIN_FUSE,
+    CONF_EM_EV_PHASE_CURRENT_ENTITIES,
+)
 # Read only by the 2.2 migration, which removes it from entries' options.
 CONF_EM_FORECAST_POWER_ENTITY = "em_forecast_power_entity"
 # Every Energy Manager option, dropped together when it's turned off.
@@ -948,16 +977,31 @@ EM_OPTION_KEYS = (
     CONF_EM_DRY_RUN,
     *EM_TARIFF_OPTION_KEYS,
     *EM_AI_OPTION_KEYS,
+    *EM_EV_OPTION_KEYS,
 )
+
+
+def ev_charger_configured(options: Mapping[str, Any]) -> bool:
+    """Whether the Energy Manager has an EV charger to steer: its switch and
+    power sensor set."""
+    return bool(
+        options.get(CONF_EM_EV_ENABLED)
+        and options.get(CONF_EM_EV_SWITCH_ENTITY)
+        and options.get(CONF_EM_EV_POWER_ENTITY)
+    )
 
 
 def large_load_entities(options: Mapping[str, Any]) -> list[str]:
     """The large loads' power sensors: the Energy Manager's list plus the
-    AI planner's heat pump power sensor, when the planner is on."""
+    AI planner's heat pump power sensor, when the planner is on, and the
+    steered EV charger's power sensor."""
     entities = list(options.get(CONF_EM_BIG_LOAD_ENTITIES, ()))
     heat_pump = options.get(CONF_EM_AI_HP_POWER_ENTITY)
     if options.get(CONF_EM_AI_ENABLED) and heat_pump and heat_pump not in entities:
         entities.append(heat_pump)
+    ev_power = options.get(CONF_EM_EV_POWER_ENTITY)
+    if ev_charger_configured(options) and ev_power not in entities:
+        entities.append(ev_power)
     return entities
 
 
@@ -984,6 +1028,8 @@ EM_DEFAULTS: dict[str, int | float] = {
     "surplus_off_delay": 300,
     "surplus_battery_reserve": 0,
     "ai_comfort": 5,
+    "ev_battery_first_soc": 80,
+    "ev_charge_level": 0,
     "ai_target_temperature": 20.5,
 }
 EM_LOOP_INTERVAL = 15  # seconds
