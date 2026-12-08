@@ -391,13 +391,24 @@ def test_bad_requests(serve: Any, raw: bytes, message: str) -> None:
     assert payload["error"]["message"].startswith(message)
 
 
-def test_empty_and_oversized_body(serve: Any) -> None:
-    """A request without a body, or one past the size limit, is refused."""
-    base = serve()
-    url = f"{base}/v1/chat/completions"
-    assert _request(url, raw=b"")[0] == 400
-    big = b" " * (bridge.MAX_BODY_BYTES + 1)
-    assert _request(url, raw=big)[0] == 400
+def _raw_post(base: str, content_length: str) -> bytes:
+    """Send only the headers of a POST with this Content-Length; the answer."""
+    host, port = base.removeprefix("http://").split(":")
+    with socket.create_connection((host, int(port)), timeout=10) as conn:
+        conn.sendall(
+            b"POST /v1/chat/completions HTTP/1.1\r\nHost: x\r\n"
+            + f"Content-Length: {content_length}\r\n".encode()
+            + b"Connection: close\r\n\r\n"
+        )
+        return conn.recv(4096)
+
+
+@pytest.mark.parametrize("content_length", ["0", "abc", str(bridge.MAX_BODY_BYTES + 1)])
+def test_body_length_refused(serve: Any, content_length: str) -> None:
+    """A request without a body, with an unreadable Content-Length or past the
+    size limit is refused before anything is read."""
+    answer = _raw_post(serve(), content_length)
+    assert answer.startswith(b"HTTP/1.0 400 missing or too large body")
 
 
 def test_load_settings(tmp_path: Path) -> None:
@@ -477,16 +488,3 @@ def test_main_logs_start(
     assert "Claude Code 9.9.9 (Claude Code)" in caplog.text
     assert "No Claude sign-in" in caplog.text
     assert "API key required" in caplog.text
-
-
-def test_bad_content_length(serve: Any) -> None:
-    """A Content-Length that isn't a number is refused."""
-    base = serve()
-    host, port = base.removeprefix("http://").split(":")
-    with socket.create_connection((host, int(port)), timeout=10) as conn:
-        conn.sendall(
-            b"POST /v1/chat/completions HTTP/1.1\r\nHost: x\r\n"
-            b"Content-Length: abc\r\nConnection: close\r\n\r\n"
-        )
-        answer = conn.recv(4096)
-    assert answer.startswith(b"HTTP/1.0 400 missing or too large body")
