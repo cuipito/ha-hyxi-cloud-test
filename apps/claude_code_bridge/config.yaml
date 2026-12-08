@@ -1,0 +1,32 @@
+name: Claude Code bridge (dev)
+version: "0.1.0"
+slug: claude_code_bridge
+description: >-
+  OpenAI-compatible endpoint answered by Claude Code with your own Claude
+  subscription, for the HYXI (Dev) AI planner. Personal development use only.
+url: https://github.com/cuipito/ha-hyxi-cloud-test/tree/main/apps/claude_code_bridge
+arch:
+  - aarch64
+  - amd64
+init: true
+startup: application
+boot: auto
+ports:
+  8099/tcp: null
+ports_description:
+  8099/tcp: >-
+    Only needed to reach the endpoint from outside Home Assistant; Home
+    Assistant itself uses the app's hostname
+options:
+  oauth_token: ""
+  model: haiku
+  timeout: 150
+  effort: default
+  log_level: info
+schema:
+  oauth_token: password
+  model: str
+  timeout: int(30,600)
+  effort: list(default|low|medium|high|xhigh|max)
+  api_key: password?
+  log_level: list(debug|info|warning|error)
