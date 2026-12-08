@@ -146,9 +146,27 @@ async def test_preview_shows_every_ev_charge_level(
     hass: HomeAssistant, client, aioclient_mock
 ):
     """With an EV charger the preview holds, per charge level, the grid
-    power on top of the surplus and what an hour of it costs."""
+    power on top of the surplus and what an hour of it costs. Where the card
+    is served, the sensor puts the Energy Manager page in the sidebar until
+    it is removed."""
     aioclient_mock.get(tariff_manager.ENERGYZERO_URL, status=500)
-    entry = await _setup(hass, client, EV | PRICES)
+    hass.data[card.DATA_CARD_REGISTERED] = "/card.js?v=1"
+    with (
+        patch(
+            "homeassistant.components.panel_custom.async_register_panel"
+        ) as register_panel,
+        patch("homeassistant.components.frontend.async_remove_panel") as remove,
+    ):
+        entry = await _setup(hass, client, EV | PRICES)
+        register_panel.assert_awaited_once()
+        assert register_panel.await_args.kwargs["module_url"] == "/card.js?v=1"
+        assert register_panel.await_args.kwargs["webcomponent_name"] == (
+            card.PANEL_ELEMENT
+        )
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        remove.assert_called_once_with(hass, card.PANEL_URL_PATH, warn_if_unknown=False)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
     _set_prices(entry, [0.20, 0.40])
     await hass.async_block_till_done()
 
@@ -232,8 +250,36 @@ async def test_card_is_served_once_where_the_frontend_runs(hass: HomeAssistant):
     assert url.startswith(f"{card.CARD_URL}?v=")
 
 
+@pytest.mark.asyncio
+async def test_panel_is_added_once_and_removed_with_the_last_sensor(
+    hass: HomeAssistant,
+):
+    """The Energy Manager page comes with the first preview sensor and goes
+    with the last; without the card served there is none."""
+    with (
+        patch(
+            "homeassistant.components.panel_custom.async_register_panel"
+        ) as register_panel,
+        patch("homeassistant.components.frontend.async_remove_panel") as remove,
+    ):
+        await card.async_show_panel(hass, "sensor.a")
+        register_panel.assert_not_called()
+
+        hass.data[card.DATA_CARD_REGISTERED] = "/card.js?v=1"
+        await card.async_show_panel(hass, "sensor.a")
+        await card.async_show_panel(hass, "sensor.b")
+        register_panel.assert_awaited_once()
+
+        card.hide_panel(hass, "sensor.unknown")
+        card.hide_panel(hass, "sensor.a")
+        remove.assert_not_called()
+        card.hide_panel(hass, "sensor.b")
+        remove.assert_called_once()
+
+
 def test_card_defines_the_element_the_sensor_names():
     """The shipped card defines the custom element the sensor points the
     card picker to."""
     source = card.CARD_FILE.read_text(encoding="utf-8")
     assert f'const CARD = "{card.CARD_ELEMENT}";' in source
+    assert f'const PANEL = "{card.PANEL_ELEMENT}";' in source

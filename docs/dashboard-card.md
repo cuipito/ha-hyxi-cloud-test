@@ -11,7 +11,11 @@ The Energy Manager ships its own dashboard card. It shows the electricity prices
 
 With these the Energy Manager device gets a **Comfort and cost preview** sensor (diagnostic). The card reads only that sensor: its attributes hold the coming hours and, for every slider position, what the Energy Manager would do. The card works nothing out itself.
 
-## Adding it
+## The Energy Manager page
+
+As soon as the preview sensor exists, the sidebar gets an **Energy Manager** page that shows the card, one for the heat pump and one for the EV charger, side by side where there is room. Nothing needs to be added for it. To hide it, long-press the sidebar title (or open your profile's sidebar settings) and hide **Energy Manager**, as with any sidebar item.
+
+## Adding it to a dashboard
 
 The card is loaded on every dashboard page by the integration, so there is no resource to add and nothing to install from HACS. Edit a dashboard, **Add card**, and pick **HYXI (Dev) Comfort & cost**, or add it in YAML:
 

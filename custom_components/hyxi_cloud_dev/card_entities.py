@@ -20,9 +20,8 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.util import dt as dt_util
 
-from . import ai_plan, comfort_preview
+from . import ai_plan, card, comfort_preview
 from .ai_entities import planner_of
-from .card import CARD_ELEMENT
 from .const import (
     DOMAIN,
     EM_AI_DEFAULT_HORIZON,
@@ -89,6 +88,9 @@ class ComfortPreviewSensor(SensorEntity):
                 )
         self.async_on_remove(async_track_time_interval(self.hass, self._tick, REFRESH))
         self._update_preview()
+        entity_id = self.entity_id
+        await card.async_show_panel(self.hass, entity_id)
+        self.async_on_remove(lambda: card.hide_panel(self.hass, entity_id))
 
     @callback
     def _state_changed(self, _event: Event[EventStateChangedData]) -> None:
@@ -120,7 +122,7 @@ class ComfortPreviewSensor(SensorEntity):
         )
         prices = [row["import"] for row in rows]
         preview: dict[str, Any] = {
-            "card": CARD_ELEMENT,
+            "card": card.CARD_ELEMENT,
             "hours": comfort_preview.hours(rows),
         }
         inputs = planner.heating_preview_inputs() if planner is not None else None

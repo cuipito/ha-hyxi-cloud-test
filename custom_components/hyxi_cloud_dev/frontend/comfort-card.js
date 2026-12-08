@@ -11,9 +11,13 @@
  *   entity: sensor.<energy manager>_comfort_and_cost_preview
  *   show: heat_pump      # optional: heat_pump or ev, else both with tabs
  *   title: Comfort & cost  # optional
+ *
+ * The same file defines the sidebar's Energy Manager page (PANEL), which shows
+ * the card for every preview sensor, so it is there without a dashboard.
  */
 
 const CARD = "hyxi-dev-comfort-card";
+const PANEL = "hyxi-dev-energy-panel";
 const BLUE = "#165EFF";
 
 const TEXT = {
@@ -58,6 +62,8 @@ const TEXT = {
     no_prices: "No prices for the coming hours yet.",
     missing: "Entity {entity} not found.",
     nothing: "No heat pump or EV charger to show.",
+    panel: "Energy Manager",
+    panel_empty: "Nothing to show yet: the Energy Manager needs prices and a heat pump or an EV charger.",
   },
   nl: {
     title: "Comfort & kosten",
@@ -100,7 +106,15 @@ const TEXT = {
     no_prices: "Nog geen prijzen voor de komende uren.",
     missing: "Entiteit {entity} niet gevonden.",
     nothing: "Geen warmtepomp of laadpaal om te tonen.",
+    panel: "Energiebeheer",
+    panel_empty: "Nog niets te tonen: het energiebeheer heeft prijzen en een warmtepomp of laadpaal nodig.",
   },
+};
+
+const text = (hass, key) => {
+  const lang = (hass && hass.locale && hass.locale.language) || "en";
+  const table = TEXT[lang.split("-")[0]] || TEXT.en;
+  return table[key] || TEXT.en[key];
 };
 
 const fill = (text, values) =>
@@ -115,7 +129,7 @@ const escape = (value) =>
 class HyxiComfortCard extends HTMLElement {
   static getStubConfig(hass) {
     const entity = Object.keys(hass.states).find(
-      (id) => hass.states[id].attributes.card === CARD
+      (id) => (hass.states[id].attributes || {}).card === CARD
     );
     return { entity: entity || "" };
   }
@@ -141,9 +155,7 @@ class HyxiComfortCard extends HTMLElement {
   // ── Data ──────────────────────────────────────────────────────────────
 
   _t(key, values) {
-    const lang = (this._hass && this._hass.locale && this._hass.locale.language) || "en";
-    const table = TEXT[lang.split("-")[0]] || TEXT.en;
-    return fill(table[key] || TEXT.en[key], values || {});
+    return fill(text(this._hass, key), values || {});
   }
 
   _number(value, digits) {
@@ -441,6 +453,80 @@ class HyxiComfortCard extends HTMLElement {
   }
 }
 
+
+class HyxiEnergyPanel extends HTMLElement {
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  set narrow(narrow) {
+    this._narrow = narrow;
+    if (this._menu) this._menu.narrow = narrow;
+  }
+
+  _sensors() {
+    return Object.keys(this._hass.states)
+      .filter((id) => (this._hass.states[id].attributes || {}).card === CARD)
+      .sort();
+  }
+
+  _render() {
+    if (!this._hass) return;
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: "open" });
+      this.shadowRoot.innerHTML = `<style>${PANEL_STYLE}</style>
+        <div class="toolbar"><span class="menu"></span><div class="name"></div></div>
+        <div class="cards"></div>`;
+      this._menu = document.createElement("ha-menu-button");
+      this._menu.narrow = this._narrow;
+      this.shadowRoot.querySelector(".menu").appendChild(this._menu);
+    }
+    this._menu.hass = this._hass;
+    this.shadowRoot.querySelector(".name").textContent = text(this._hass, "panel");
+    // One card per section, so the heat pump and the car sit side by side
+    // where there is room.
+    const configs = [];
+    this._sensors().forEach((entity) => {
+      const attrs = this._hass.states[entity].attributes;
+      ["heat_pump", "ev"]
+        .filter((show) => attrs[show])
+        .forEach((show) => configs.push({ entity, show }));
+    });
+    const key = JSON.stringify(configs);
+    const cards = this.shadowRoot.querySelector(".cards");
+    if (key !== this._key) {
+      this._key = key;
+      cards.innerHTML = "";
+      configs.forEach((config) => {
+        const card = document.createElement(CARD);
+        card.setConfig(config);
+        cards.appendChild(card);
+      });
+      if (!configs.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = text(this._hass, "panel_empty");
+        cards.appendChild(empty);
+      }
+    }
+    cards.querySelectorAll(CARD).forEach((card) => {
+      card.hass = this._hass;
+    });
+  }
+}
+
+const PANEL_STYLE = `
+  :host { display: block; min-height: 100%; background: var(--primary-background-color); }
+  .toolbar { display: flex; align-items: center; height: var(--header-height, 56px); padding: 0 12px;
+    background: linear-gradient(135deg, ${BLUE}, #4f8bff); color: #fff; font-size: 20px; font-weight: 500;
+    --mdc-icon-button-ink-color: #fff; --app-header-text-color: #fff; }
+  .name { margin-left: 8px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 520px)); gap: 16px;
+    padding: 16px; justify-content: center; }
+  .empty { color: var(--secondary-text-color); padding: 24px; text-align: center; }
+`;
+
 const STYLE = `
   :host { --hyxi-blue: ${BLUE}; --hyxi-blue-2: #4f8bff; --hyxi-orange: #ff8a3d; --hyxi-soft: rgba(22, 94, 255, 0.08); }
   ha-card { overflow: hidden; border-radius: var(--ha-card-border-radius, 16px); }
@@ -497,6 +583,10 @@ const STYLE = `
   .status { font-size: 0.75rem; color: var(--secondary-text-color); margin-top: 4px; min-height: 1em; }
   .note { font-size: 0.72rem; color: var(--secondary-text-color); margin-top: 8px; }
 `;
+
+if (!customElements.get(PANEL)) {
+  customElements.define(PANEL, HyxiEnergyPanel);
+}
 
 if (!customElements.get(CARD)) {
   customElements.define(CARD, HyxiComfortCard);
