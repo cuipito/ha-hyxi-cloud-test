@@ -176,11 +176,11 @@
       },
       "em_ev_charger": {
         "title": "Laadpaal",
-        "description": "Kies de entiteiten die de integratie van je laadpaal levert; elk merk werkt. De Energy Manager stuurt de laadpaal alleen zolang de schakelaar EV-sturing aan staat.",
+        "description": "Kies de entiteiten die de integratie van je laadpaal levert; elk merk werkt. De Energy Manager stuurt de laadpaal alleen zolang de schakelaar EV-sturing aan staat. De schuifregelaar EV-laadniveau op de Energy Manager bepaalt hoeveel de laadpaal van het net mag nemen: 0 alleen zonne-overschot, 10 laden ongeacht de kosten, 5 de helft van zijn topvermogen van het net bovenop het overschot.",
         "data": {
           "em_ev_switch_entity": "Aan/uit-schakelaar van de laadpaal",
+          "em_ev_power_entity": "Vermogenssensor van de laadpaal",
           "em_ev_current_entity": "Laadstroomlimiet (optioneel)",
-          "em_ev_power_entity": "Vermogenssensor van de laadpaal (optioneel)",
           "em_ev_min_current_a": "Minimale stroom per fase",
           "em_ev_max_current_a": "Maximale stroom per fase",
           "em_ev_phases": "Fasen",
@@ -191,8 +191,8 @@
         },
         "data_description": {
           "em_ev_switch_entity": "Een switch of input_boolean die het laden start en stopt.",
+          "em_ev_power_entity": "Telt als grote verbruiker, zodat de batterij niet in de auto ontlaadt, en geeft wat de laadpaal echt trekt.",
           "em_ev_current_entity": "Een number of input_number die instelt hoeveel ampère de laadpaal mag trekken. Zonder deze laadt de laadpaal alleen op de minimale stroom.",
-          "em_ev_power_entity": "Telt als grote verbruiker, zodat de batterij niet in de auto ontlaadt. Zonder deze telt de Energy Manager het vermogen dat hij de laadpaal gaf.",
           "em_ev_min_current_a": "De meeste auto's hebben minstens 6 A nodig.",
           "em_ev_phases": "Twijfel je, kies dan drie fasen: de laadpaal wacht dan op meer overschot, nooit op minder.",
           "em_ev_main_fuse_a": "Met de netstroomsensoren hieronder wordt de laadpaal teruggeschroefd zodat geen fase boven 90% van de zekering komt. Zonder die sensoren blijft de maximale stroom eronder.",
@@ -331,7 +331,8 @@
       "invalid_url": "Vul een URL in die begint met http:// of https://.",
       "model_required": "Vul de naam van het model in.",
       "ev_switch_required": "Kies de schakelaar die de laadpaal aan- en uitzet.",
-      "ev_max_below_min": "De maximale stroom kan niet lager zijn dan de minimale."
+      "ev_max_below_min": "De maximale stroom kan niet lager zijn dan de minimale.",
+      "ev_power_required": "Kies de vermogenssensor van de laadpaal."
     }
   },
   "entity": {
@@ -1125,6 +1126,9 @@
       },
       "em_ev_battery_first_soc": {
         "name": "EV: batterij eerst onder SOC"
+      },
+      "em_ev_charge_level": {
+        "name": "EV-laadniveau"
       }
     },
     "switch": {

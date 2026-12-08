@@ -176,11 +176,11 @@
       },
       "em_ev_charger": {
         "title": "电动车充电桩",
-        "description": "选择充电桩集成提供的实体；任何品牌都可以。只有在“电动车控制”开关打开时，Energy Manager 才会控制充电桩。",
+        "description": "选择充电桩集成提供的实体；任何品牌都可以。只有在“电动车控制”开关打开时，Energy Manager 才会控制充电桩。 Energy Manager 上的“电动车充电等级”滑块决定充电桩可从电网取多少电：0 只用光伏余电，10 不计成本充电，5 在余电之外再从电网取其最大功率的一半。",
         "data": {
           "em_ev_switch_entity": "充电桩开关",
+          "em_ev_power_entity": "充电桩功率传感器",
           "em_ev_current_entity": "充电电流上限（可选）",
-          "em_ev_power_entity": "充电桩功率传感器（可选）",
           "em_ev_min_current_a": "每相最小电流",
           "em_ev_max_current_a": "每相最大电流",
           "em_ev_phases": "相数",
@@ -191,8 +191,8 @@
         },
         "data_description": {
           "em_ev_switch_entity": "用于开始和停止充电的 switch 或 input_boolean。",
+          "em_ev_power_entity": "计为大负载，电池不会向车辆放电，并用于获取充电桩的实际功率。",
           "em_ev_current_entity": "设置充电桩可用电流（安培）的 number 或 input_number。没有它时，充电桩只以最小电流充电。",
-          "em_ev_power_entity": "计为大负载，电池不会向车辆放电。没有它时，Energy Manager 按分配给充电桩的功率计算。",
           "em_ev_min_current_a": "大多数车辆至少需要 6 A。",
           "em_ev_phases": "不确定时选择三相：充电桩会等待更多余电，绝不会更少。",
           "em_ev_main_fuse_a": "配合下方的电网电流传感器，会限制充电桩，使任何一相都不超过保险的 90%。没有这些传感器时，最大电流保持在其以下。",
@@ -331,7 +331,8 @@
       "invalid_url": "请输入以 http:// 或 https:// 开头的 URL。",
       "model_required": "请输入模型名称。",
       "ev_switch_required": "请选择开关充电桩的开关。",
-      "ev_max_below_min": "最大电流不能低于最小电流。"
+      "ev_max_below_min": "最大电流不能低于最小电流。",
+      "ev_power_required": "请选择充电桩的功率传感器。"
     }
   },
   "entity": {
@@ -1125,6 +1126,9 @@
       },
       "em_ev_battery_first_soc": {
         "name": "电动车：SOC 以下电池优先"
+      },
+      "em_ev_charge_level": {
+        "name": "电动车充电等级"
       }
     },
     "switch": {

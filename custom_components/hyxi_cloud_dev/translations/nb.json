@@ -176,11 +176,11 @@
       },
       "em_ev_charger": {
         "title": "Elbillader",
-        "description": "Velg enhetene laderens integrasjon gir; alle merker fungerer. Energy Manager styrer bare laderen mens bryteren Elbilstyring er på.",
+        "description": "Velg enhetene laderens integrasjon gir; alle merker fungerer. Energy Manager styrer bare laderen mens bryteren Elbilstyring er på. Glidebryteren Elbil-ladenivå på Energy Manager bestemmer hvor mye laderen kan ta fra nettet: 0 bare solcelleoverskudd, 10 lad uansett pris, 5 halvparten av høyeste effekt fra nettet i tillegg til overskuddet.",
         "data": {
           "em_ev_switch_entity": "Laderens av/på-bryter",
+          "em_ev_power_entity": "Laderens effektsensor",
           "em_ev_current_entity": "Grense for ladestrøm (valgfritt)",
-          "em_ev_power_entity": "Laderens effektsensor (valgfritt)",
           "em_ev_min_current_a": "Minste strøm per fase",
           "em_ev_max_current_a": "Største strøm per fase",
           "em_ev_phases": "Faser",
@@ -191,8 +191,8 @@
         },
         "data_description": {
           "em_ev_switch_entity": "En switch eller input_boolean som starter og stopper ladingen.",
+          "em_ev_power_entity": "Telles som et stort forbruk, så batteriet ikke lades ut i bilen, og viser hva laderen faktisk trekker.",
           "em_ev_current_entity": "En number eller input_number som angir hvor mange ampere laderen kan trekke. Uten den lader den bare med minste strøm.",
-          "em_ev_power_entity": "Telles som et stort forbruk, så batteriet ikke lades ut i bilen. Uten den teller Energy Manager effekten den ga laderen.",
           "em_ev_min_current_a": "De fleste biler trenger minst 6 A.",
           "em_ev_phases": "Er du usikker, velg tre faser: laderen venter da på mer overskudd, aldri mindre.",
           "em_ev_main_fuse_a": "Med nettstrømsensorene nedenfor holdes laderen tilbake så ingen fase går over 90 % av sikringen. Uten dem holdes største strøm under den.",
@@ -331,7 +331,8 @@
       "invalid_url": "Skriv inn en URL som starter med http:// eller https://.",
       "model_required": "Skriv inn navnet på modellen.",
       "ev_switch_required": "Velg bryteren som slår laderen av og på.",
-      "ev_max_below_min": "Største strøm kan ikke være under minste."
+      "ev_max_below_min": "Største strøm kan ikke være under minste.",
+      "ev_power_required": "Velg laderens effektsensor."
     }
   },
   "entity": {
@@ -1125,6 +1126,9 @@
       },
       "em_ev_battery_first_soc": {
         "name": "Elbil: batteri først under SOC"
+      },
+      "em_ev_charge_level": {
+        "name": "Elbil-ladenivå"
       }
     },
     "switch": {

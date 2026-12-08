@@ -176,11 +176,11 @@
       },
       "em_ev_charger": {
         "title": "EV şarj cihazı",
-        "description": "Şarj cihazınızın entegrasyonunun sağladığı varlıkları seçin; her marka çalışır. Energy Manager şarj cihazını yalnızca EV yönetimi anahtarı açıkken yönetir.",
+        "description": "Şarj cihazınızın entegrasyonunun sağladığı varlıkları seçin; her marka çalışır. Energy Manager şarj cihazını yalnızca EV yönetimi anahtarı açıkken yönetir. Energy Manager'daki EV şarj seviyesi kaydırıcısı şarj cihazının şebekeden ne kadar alabileceğini belirler: 0 yalnızca güneş fazlası, 10 maliyeti ne olursa olsun şarj, 5 fazlanın üstüne şebekeden en yüksek gücünün yarısı.",
         "data": {
           "em_ev_switch_entity": "Şarj cihazı aç/kapa anahtarı",
+          "em_ev_power_entity": "Şarj cihazı güç sensörü",
           "em_ev_current_entity": "Şarj akımı sınırı (isteğe bağlı)",
-          "em_ev_power_entity": "Şarj cihazı güç sensörü (isteğe bağlı)",
           "em_ev_min_current_a": "Faz başına en düşük akım",
           "em_ev_max_current_a": "Faz başına en yüksek akım",
           "em_ev_phases": "Fazlar",
@@ -191,8 +191,8 @@
         },
         "data_description": {
           "em_ev_switch_entity": "Şarjı başlatan ve durduran bir switch veya input_boolean.",
+          "em_ev_power_entity": "Büyük yük sayılır, böylece pil arabaya boşalmaz, ve şarj cihazının gerçekte ne çektiğini gösterir.",
           "em_ev_current_entity": "Şarj cihazının kaç amper çekebileceğini ayarlayan bir number veya input_number. Olmadan şarj cihazı yalnızca en düşük akımda çalışır.",
-          "em_ev_power_entity": "Büyük yük sayılır, böylece pil arabaya boşalmaz. Olmadan Energy Manager şarj cihazına verdiği gücü sayar.",
           "em_ev_min_current_a": "Çoğu araba en az 6 A gerektirir.",
           "em_ev_phases": "Emin değilseniz üç faz seçin: şarj cihazı o zaman daha fazla fazlayı bekler, asla daha azını değil.",
           "em_ev_main_fuse_a": "Aşağıdaki şebeke akımı sensörleriyle şarj cihazı, hiçbir faz sigortanın %90'ını aşmayacak şekilde kısılır. Onlar olmadan en yüksek akım bunun altında kalır.",
@@ -331,7 +331,8 @@
       "invalid_url": "http:// veya https:// ile başlayan bir URL girin.",
       "model_required": "Model adını girin.",
       "ev_switch_required": "Şarj cihazını açıp kapatan anahtarı seçin.",
-      "ev_max_below_min": "En yüksek akım en düşükten az olamaz."
+      "ev_max_below_min": "En yüksek akım en düşükten az olamaz.",
+      "ev_power_required": "Şarj cihazının güç sensörünü seçin."
     }
   },
   "entity": {
@@ -1125,6 +1126,9 @@
       },
       "em_ev_battery_first_soc": {
         "name": "EV: SOC altında önce pil"
+      },
+      "em_ev_charge_level": {
+        "name": "EV şarj seviyesi"
       }
     },
     "switch": {

@@ -176,11 +176,11 @@
       },
       "em_ev_charger": {
         "title": "EV充電器",
-        "description": "充電器の統合が提供するエンティティを選んでください。どのメーカーでも使えます。Energy Managerは「EV制御」スイッチがオンの間だけ充電器を制御します。",
+        "description": "充電器の統合が提供するエンティティを選んでください。どのメーカーでも使えます。Energy Managerは「EV制御」スイッチがオンの間だけ充電器を制御します。 Energy Managerの「EV充電レベル」スライダーで、充電器が系統から取れる量を決めます。0は太陽光の余剰のみ、10はコストに関係なく充電、5は余剰に加えて最大出力の半分を系統から。",
         "data": {
           "em_ev_switch_entity": "充電器のオン/オフスイッチ",
+          "em_ev_power_entity": "充電器の電力センサー",
           "em_ev_current_entity": "充電電流の上限（任意）",
-          "em_ev_power_entity": "充電器の電力センサー（任意）",
           "em_ev_min_current_a": "1相あたりの最小電流",
           "em_ev_max_current_a": "1相あたりの最大電流",
           "em_ev_phases": "相数",
@@ -191,8 +191,8 @@
         },
         "data_description": {
           "em_ev_switch_entity": "充電を開始・停止するswitchまたはinput_boolean。",
+          "em_ev_power_entity": "大きな負荷として数えられ、バッテリーが車へ放電しません。充電器の実際の消費電力にも使います。",
           "em_ev_current_entity": "充電器が使える電流（A）を設定するnumberまたはinput_number。なければ最小電流でのみ充電します。",
-          "em_ev_power_entity": "大きな負荷として数えられ、バッテリーが車へ放電しません。なければEnergy Managerは充電器に与えた電力を数えます。",
           "em_ev_min_current_a": "ほとんどの車は6 A以上が必要です。",
           "em_ev_phases": "迷ったら3相を選んでください。充電器はより多くの余剰を待ち、少なすぎることはありません。",
           "em_ev_main_fuse_a": "下の系統電流センサーがあれば、どの相もブレーカーの90%を超えないよう充電器を抑えます。なければ最大電流をその下に保ちます。",
@@ -331,7 +331,8 @@
       "invalid_url": "http:// または https:// で始まる URL を入力してください。",
       "model_required": "モデル名を入力してください。",
       "ev_switch_required": "充電器をオン/オフするスイッチを選んでください。",
-      "ev_max_below_min": "最大電流は最小電流より小さくできません。"
+      "ev_max_below_min": "最大電流は最小電流より小さくできません。",
+      "ev_power_required": "充電器の電力センサーを選んでください。"
     }
   },
   "entity": {
@@ -1125,6 +1126,9 @@
       },
       "em_ev_battery_first_soc": {
         "name": "EV：SOC未満はバッテリー優先"
+      },
+      "em_ev_charge_level": {
+        "name": "EV充電レベル"
       }
     },
     "switch": {

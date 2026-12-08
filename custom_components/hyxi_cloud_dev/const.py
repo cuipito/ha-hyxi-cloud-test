@@ -982,9 +982,12 @@ EM_OPTION_KEYS = (
 
 
 def ev_charger_configured(options: Mapping[str, Any]) -> bool:
-    """Whether the Energy Manager has an EV charger to steer."""
+    """Whether the Energy Manager has an EV charger to steer: its switch and
+    power sensor set."""
     return bool(
-        options.get(CONF_EM_EV_ENABLED) and options.get(CONF_EM_EV_SWITCH_ENTITY)
+        options.get(CONF_EM_EV_ENABLED)
+        and options.get(CONF_EM_EV_SWITCH_ENTITY)
+        and options.get(CONF_EM_EV_POWER_ENTITY)
     )
 
 
@@ -997,7 +1000,7 @@ def large_load_entities(options: Mapping[str, Any]) -> list[str]:
     if options.get(CONF_EM_AI_ENABLED) and heat_pump and heat_pump not in entities:
         entities.append(heat_pump)
     ev_power = options.get(CONF_EM_EV_POWER_ENTITY)
-    if ev_charger_configured(options) and ev_power and ev_power not in entities:
+    if ev_charger_configured(options) and ev_power not in entities:
         entities.append(ev_power)
     return entities
 
@@ -1026,6 +1029,7 @@ EM_DEFAULTS: dict[str, int | float] = {
     "surplus_battery_reserve": 0,
     "ai_comfort": 5,
     "ev_battery_first_soc": 80,
+    "ev_charge_level": 0,
     "ai_target_temperature": 20.5,
 }
 EM_LOOP_INTERVAL = 15  # seconds

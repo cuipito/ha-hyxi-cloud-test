@@ -491,10 +491,11 @@ def _build_ev_charger_schema(options: Mapping[str, Any]) -> vol.Schema:
     """Build the EV charger page: its entities and electrical settings."""
     return vol.Schema(
         {
-            # Optional, so the page can go back with it empty.
+            # Optional, so the page can go back with them empty; the switch
+            # and the power sensor are checked on saving.
             **_optional_entity(CONF_EM_EV_SWITCH_ENTITY, ["switch", "input_boolean"]),
-            **_optional_entity(CONF_EM_EV_CURRENT_ENTITY, ["number", "input_number"]),
             **_optional_entity(CONF_EM_EV_POWER_ENTITY, "sensor"),
+            **_optional_entity(CONF_EM_EV_CURRENT_ENTITY, ["number", "input_number"]),
             vol.Required(
                 CONF_EM_EV_MIN_CURRENT,
                 default=options.get(CONF_EM_EV_MIN_CURRENT, EM_EV_DEFAULT_MIN_CURRENT),
@@ -1841,6 +1842,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         if user_input is not None:
             if not user_input.get(CONF_EM_EV_SWITCH_ENTITY):
                 errors[CONF_EM_EV_SWITCH_ENTITY] = "ev_switch_required"
+            elif not user_input.get(CONF_EM_EV_POWER_ENTITY):
+                errors[CONF_EM_EV_POWER_ENTITY] = "ev_power_required"
             elif (
                 user_input[CONF_EM_EV_MAX_CURRENT] < user_input[CONF_EM_EV_MIN_CURRENT]
             ):

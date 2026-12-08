@@ -176,11 +176,11 @@
       },
       "em_ev_charger": {
         "title": "Carregador de VE",
-        "description": "Escolha as entidades que a integração do seu carregador fornece; qualquer marca serve. O Energy Manager só controla o carregador enquanto o interruptor Controlo de VE estiver ligado.",
+        "description": "Escolha as entidades que a integração do seu carregador fornece; qualquer marca serve. O Energy Manager só controla o carregador enquanto o interruptor Controlo de VE estiver ligado. O controlo deslizante Nível de carga de VE do Energy Manager define quanto o carregador pode tirar da rede: 0 só excedente solar, 10 carregar seja qual for o custo, 5 metade da sua potência máxima da rede além do excedente.",
         "data": {
           "em_ev_switch_entity": "Interruptor ligar/desligar do carregador",
+          "em_ev_power_entity": "Sensor de potência do carregador",
           "em_ev_current_entity": "Limite de corrente de carga (opcional)",
-          "em_ev_power_entity": "Sensor de potência do carregador (opcional)",
           "em_ev_min_current_a": "Corrente mínima por fase",
           "em_ev_max_current_a": "Corrente máxima por fase",
           "em_ev_phases": "Fases",
@@ -191,8 +191,8 @@
         },
         "data_description": {
           "em_ev_switch_entity": "Um switch ou input_boolean que inicia e para a carga.",
+          "em_ev_power_entity": "Conta como carga grande, para que a bateria não descarregue para o carro, e indica o que o carregador consome realmente.",
           "em_ev_current_entity": "Um number ou input_number que define quantos amperes o carregador pode consumir. Sem ele, o carregador funciona só na corrente mínima.",
-          "em_ev_power_entity": "Conta como carga grande, para que a bateria não descarregue para o carro. Sem ele, o Energy Manager conta a potência que deu ao carregador.",
           "em_ev_min_current_a": "A maioria dos carros precisa de pelo menos 6 A.",
           "em_ev_phases": "Na dúvida, escolha três fases: o carregador espera então por mais excedente, nunca menos.",
           "em_ev_main_fuse_a": "Com os sensores de corrente da rede abaixo, o carregador é limitado para que nenhuma fase passe de 90% do fusível. Sem eles, a corrente máxima fica abaixo dele.",
@@ -331,7 +331,8 @@
       "invalid_url": "Introduza um URL que comece por http:// ou https://.",
       "model_required": "Introduza o nome do modelo.",
       "ev_switch_required": "Escolha o interruptor que liga e desliga o carregador.",
-      "ev_max_below_min": "A corrente máxima não pode ser inferior à mínima."
+      "ev_max_below_min": "A corrente máxima não pode ser inferior à mínima.",
+      "ev_power_required": "Escolha o sensor de potência do carregador."
     }
   },
   "entity": {
@@ -1125,6 +1126,9 @@
       },
       "em_ev_battery_first_soc": {
         "name": "VE: bateria primeiro abaixo do SOC"
+      },
+      "em_ev_charge_level": {
+        "name": "Nível de carga de VE"
       }
     },
     "switch": {

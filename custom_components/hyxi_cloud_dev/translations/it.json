@@ -176,11 +176,11 @@
       },
       "em_ev_charger": {
         "title": "Wallbox",
-        "description": "Scegli le entità fornite dall'integrazione della tua wallbox; va bene qualsiasi marca. L'Energy Manager pilota la wallbox solo quando l'interruttore Controllo VE è acceso.",
+        "description": "Scegli le entità fornite dall'integrazione della tua wallbox; va bene qualsiasi marca. L'Energy Manager pilota la wallbox solo quando l'interruttore Controllo VE è acceso. Il cursore Livello di ricarica VE dell'Energy Manager stabilisce quanto la wallbox può prendere dalla rete: 0 solo surplus solare, 10 ricarica a qualsiasi costo, 5 metà della sua potenza massima dalla rete oltre al surplus.",
         "data": {
           "em_ev_switch_entity": "Interruttore on/off della wallbox",
+          "em_ev_power_entity": "Sensore di potenza della wallbox",
           "em_ev_current_entity": "Limite di corrente di carica (facoltativo)",
-          "em_ev_power_entity": "Sensore di potenza della wallbox (facoltativo)",
           "em_ev_min_current_a": "Corrente minima per fase",
           "em_ev_max_current_a": "Corrente massima per fase",
           "em_ev_phases": "Fasi",
@@ -191,8 +191,8 @@
         },
         "data_description": {
           "em_ev_switch_entity": "Uno switch o input_boolean che avvia e ferma la carica.",
+          "em_ev_power_entity": "Conta come carico grande, così la batteria non si scarica nell'auto, e indica quanto assorbe davvero la wallbox.",
           "em_ev_current_entity": "Un number o input_number che imposta quanti ampere può assorbire la wallbox. Senza, la wallbox carica solo alla corrente minima.",
-          "em_ev_power_entity": "Conta come carico grande, così la batteria non si scarica nell'auto. Senza, l'Energy Manager conta la potenza data alla wallbox.",
           "em_ev_min_current_a": "La maggior parte delle auto richiede almeno 6 A.",
           "em_ev_phases": "Nel dubbio scegli tre fasi: la wallbox aspetta più surplus, mai meno.",
           "em_ev_main_fuse_a": "Con i sensori di corrente di rete qui sotto, la wallbox viene limitata così che nessuna fase superi il 90% del fusibile. Senza, la corrente massima resta sotto.",
@@ -331,7 +331,8 @@
       "invalid_url": "Inserisci un URL che inizi con http:// o https://.",
       "model_required": "Inserisci il nome del modello.",
       "ev_switch_required": "Scegli l'interruttore che accende e spegne la wallbox.",
-      "ev_max_below_min": "La corrente massima non può essere inferiore alla minima."
+      "ev_max_below_min": "La corrente massima non può essere inferiore alla minima.",
+      "ev_power_required": "Scegli il sensore di potenza della wallbox."
     }
   },
   "entity": {
@@ -1125,6 +1126,9 @@
       },
       "em_ev_battery_first_soc": {
         "name": "VE: prima la batteria sotto SOC"
+      },
+      "em_ev_charge_level": {
+        "name": "Livello di ricarica VE"
       }
     },
     "switch": {

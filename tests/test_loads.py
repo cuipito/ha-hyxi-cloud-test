@@ -400,3 +400,21 @@ def test_commit_records_starts_stops_and_counters():
     assert new["b"].surplus_ticks == 3
     assert new["c"].surplus_ticks == 1
     assert new["c"].last_on is None
+
+
+def test_grid_allowance_comes_on_top_of_the_surplus():
+    """A grid allowance adds to the surplus, and a house import doesn't eat
+    into it; the battery's share comes from the surplus only, and what the
+    loads leave of the allowance isn't battery charge."""
+    importing = run([EV], {}, tick(p1_w=1000, grid_allowance_w=2000))
+    assert importing.actions["ev"].on
+    assert importing.actions["ev"].power_w == 1380 + 2 * 230 - 230
+
+    battery_first = run(
+        [EV], {}, tick(p1_w=-1000, soc=50, battery_first_soc=80, grid_allowance_w=2000)
+    )
+    assert battery_first.battery_target_w == 850
+    assert battery_first.actions["ev"].power_w == 1380 + 230
+
+    unused = run([], {}, tick(p1_w=-1000, grid_allowance_w=2000))
+    assert unused.battery_target_w == 850

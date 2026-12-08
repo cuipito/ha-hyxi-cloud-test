@@ -176,11 +176,11 @@
       },
       "em_ev_charger": {
         "title": "Borne de recharge",
-        "description": "Choisissez les entités fournies par l'intégration de votre borne ; toutes les marques conviennent. L'Energy Manager ne pilote la borne que lorsque l'interrupteur Pilotage VE est activé.",
+        "description": "Choisissez les entités fournies par l'intégration de votre borne ; toutes les marques conviennent. L'Energy Manager ne pilote la borne que lorsque l'interrupteur Pilotage VE est activé. Le curseur Niveau de charge VE de l'Energy Manager fixe ce que la borne peut prendre au réseau : 0 surplus solaire seulement, 10 charger quel qu'en soit le coût, 5 la moitié de sa puissance maximale prise au réseau en plus du surplus.",
         "data": {
           "em_ev_switch_entity": "Interrupteur marche/arrêt de la borne",
+          "em_ev_power_entity": "Capteur de puissance de la borne",
           "em_ev_current_entity": "Limite du courant de charge (facultatif)",
-          "em_ev_power_entity": "Capteur de puissance de la borne (facultatif)",
           "em_ev_min_current_a": "Courant minimal par phase",
           "em_ev_max_current_a": "Courant maximal par phase",
           "em_ev_phases": "Phases",
@@ -191,8 +191,8 @@
         },
         "data_description": {
           "em_ev_switch_entity": "Un switch ou input_boolean qui démarre et arrête la charge.",
+          "em_ev_power_entity": "Compté comme une grosse charge, pour que la batterie ne se décharge pas dans la voiture, et donne ce que la borne tire réellement.",
           "em_ev_current_entity": "Un number ou input_number qui fixe le nombre d'ampères que la borne peut tirer. Sans lui, la borne charge uniquement au courant minimal.",
-          "em_ev_power_entity": "Compté comme une grosse charge, pour que la batterie ne se décharge pas dans la voiture. Sans lui, l'Energy Manager compte la puissance qu'il a donnée à la borne.",
           "em_ev_min_current_a": "La plupart des voitures ont besoin d'au moins 6 A.",
           "em_ev_phases": "En cas de doute, choisissez trois phases : la borne attend alors plus de surplus, jamais moins.",
           "em_ev_main_fuse_a": "Avec les capteurs de courant réseau ci-dessous, la borne est bridée pour qu'aucune phase ne dépasse 90 % du fusible. Sans eux, le courant maximal reste en dessous.",
@@ -331,7 +331,8 @@
       "invalid_url": "Saisissez une URL commençant par http:// ou https://.",
       "model_required": "Saisissez le nom du modèle.",
       "ev_switch_required": "Choisissez l'interrupteur qui allume et éteint la borne.",
-      "ev_max_below_min": "Le courant maximal ne peut pas être inférieur au minimal."
+      "ev_max_below_min": "Le courant maximal ne peut pas être inférieur au minimal.",
+      "ev_power_required": "Choisissez le capteur de puissance de la borne."
     }
   },
   "entity": {
@@ -1125,6 +1126,9 @@
       },
       "em_ev_battery_first_soc": {
         "name": "VE : batterie d'abord sous SOC"
+      },
+      "em_ev_charge_level": {
+        "name": "Niveau de charge VE"
       }
     },
     "switch": {

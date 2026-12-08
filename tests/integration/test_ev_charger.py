@@ -51,6 +51,7 @@ P1 = "sensor.p1_meter"
 EV_OPTIONS = {
     CONF_EM_EV_ENABLED: True,
     CONF_EM_EV_SWITCH_ENTITY: SWITCH,
+    CONF_EM_EV_POWER_ENTITY: POWER,
     CONF_EM_EV_CURRENT_ENTITY: CURRENT,
     CONF_EM_EV_MIN_CURRENT: 6,
     CONF_EM_EV_MAX_CURRENT: 16,
@@ -60,10 +61,12 @@ EV_OPTIONS = {
 
 
 class Calls:
-    """The service calls made to the charger's entities."""
+    """The service calls made to the charger's entities. The charger's power
+    sensor follows them, as if a car charged at the current it was given."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.calls: list[tuple[str, str, dict]] = []
+        self.ev = None
         self._hass = hass
         for domain, service in (
             ("switch", "turn_on"),
@@ -88,6 +91,14 @@ class Calls:
         else:
             new = "on" if call.service == "turn_on" else "off"
             self._hass.states.async_set(entity_id, new, attributes)
+        if self.ev is not None:
+            config = self.ev.config
+            amps = config.min_current_a
+            if config.current_entity:
+                amps = float(self._hass.states.get(config.current_entity).state)
+            on = self._hass.states.get(config.switch_entity).state == "on"
+            power = config.watts(amps) if on else 0
+            self._hass.states.async_set(POWER, str(power), {"unit_of_measurement": "W"})
 
     def take(self) -> list[tuple[str, str, dict]]:
         calls, self.calls = self.calls, []
@@ -128,6 +139,7 @@ def _engine(hass: HomeAssistant, options=None, metrics=None, key="ak"):
     hass.states.async_set(P1, "-6000", {"unit_of_measurement": "W"})
     hass.states.async_set(SWITCH, "off")
     hass.states.async_set(CURRENT, "16", {"min": 6, "max": 32})
+    hass.states.async_set(POWER, "0", {"unit_of_measurement": "W"})
     return engine, coordinator
 
 
@@ -170,6 +182,7 @@ async def test_the_charger_starts_on_surplus_at_the_current_it_fits(
     for and is switched on, the current first."""
     calls = Calls(hass)
     engine, _ = _engine(hass)
+    calls.ev = engine.ev
     ev = engine.ev
 
     await ev.async_step(_state())
@@ -188,9 +201,12 @@ async def test_the_charger_starts_on_surplus_at_the_current_it_fits(
     assert ev.status == LoadState.RUNNING
     assert trace["target_current_a"] == 8
     assert trace["commands"] == ["current 8 A", "turn on"]
-    assert trace["mode"] == "solar"
-    assert trace["reason"].startswith("Charging at 8 A (5520 W)")
-    assert engine.ev.commanded_w == pytest.approx(5520)
+    assert trace["charge_level"] == 0
+    assert trace["grid_allowance_w"] == 0
+    assert trace["reason"] == (
+        "Charging at 8 A (5520 W): the surplus is 5850 W, the battery keeps 0 W "
+        "of it, and charge level 0 adds up to 0 W from the grid"
+    )
 
     # Running, the charger's own draw counts back in: the surplus stays,
     # the current is left as it is.
@@ -210,6 +226,7 @@ async def test_the_battery_gets_the_surplus_first_below_its_soc(hass: HomeAssist
     charge power; what's left doesn't pay for the charger's 6 A."""
     calls = Calls(hass)
     engine, coordinator = _engine(hass, metrics={"bat_charging": "1000"})
+    calls.ev = engine.ev
 
     await _steps(engine, _state(soc=60), 3)
 
@@ -234,6 +251,7 @@ async def test_battery_discharge_counts_as_import(hass: HomeAssistant):
     is up."""
     calls = Calls(hass)
     engine, coordinator = _engine(hass)
+    calls.ev = engine.ev
     await _steps(engine, _state(), 2)
     calls.take()
 
@@ -262,6 +280,7 @@ async def test_low_soc_stops_the_charger(hass: HomeAssistant):
     """At or below the minimum SOC the charger stops at once."""
     calls = Calls(hass)
     engine, _ = _engine(hass)
+    calls.ev = engine.ev
     hass.states.async_set(SWITCH, "on")
 
     await engine.ev.async_step(_state(soc=20))
@@ -278,6 +297,7 @@ async def test_fast_charge_charges_at_the_maximum(hass: HomeAssistant):
     """Fast charge charges at the maximum current whatever the surplus."""
     calls = Calls(hass)
     engine, coordinator = _engine(hass)
+    calls.ev = engine.ev
     _set(hass, coordinator.entry, "switch", "em_ev_fast_charge", "on")
     hass.states.async_set(CURRENT, "10", {"min": 6, "max": 32})
     hass.states.async_set(P1, "unavailable")
@@ -285,8 +305,11 @@ async def test_fast_charge_charges_at_the_maximum(hass: HomeAssistant):
     await engine.ev.async_step(_state(soc=40, p1=2000))
 
     assert engine.ev.status == LoadState.FORCED
-    assert engine.ev.trace()["reason"] == "Fast charge is on: charging at 16 A"
-    assert engine.ev.trace()["mode"] == "fast"
+    assert engine.ev.trace()["reason"] == (
+        "Fast charge is on: charging at 16 A whatever the cost"
+    )
+    assert engine.ev.trace()["charge_level"] == 10
+    assert engine.ev.trace()["fast_charge"] is True
     assert calls.take() == [
         ("number.set_value", CURRENT, {"value": 16}),
         ("switch.turn_on", SWITCH, {}),
@@ -306,6 +329,7 @@ async def test_the_main_fuse_holds_the_charger_back(hass: HomeAssistant):
             CONF_EM_EV_PHASE_CURRENT_ENTITIES: ["sensor.l1", "sensor.l2"],
         },
     )
+    calls.ev = engine.ev
     hass.states.async_set("sensor.l1", "-4")
     hass.states.async_set("sensor.l2", "12")
     _set(hass, coordinator.entry, "switch", "em_ev_fast_charge", "on")
@@ -353,6 +377,7 @@ async def test_a_switch_only_single_phase_charger(hass: HomeAssistant):
             CONF_EM_EV_PHASES: 1,
         },
     )
+    calls.ev = engine.ev
     hass.states.async_set("input_boolean.ev", "off")
     load = engine.ev.config.load(LoadMode.SOLAR)
     assert load.min_power_w == 1380
@@ -376,6 +401,7 @@ async def test_the_current_stays_in_the_entitys_range(hass: HomeAssistant):
             CONF_EM_EV_MAX_CURRENT: 32,
         },
     )
+    calls.ev = engine.ev
     hass.states.async_set("input_number.ev_amps", "unknown_value", {"max": 10})
 
     await _steps(engine, _state(p1=-20000), 2)
@@ -394,6 +420,7 @@ async def test_the_charger_is_left_alone_without_its_entities_or_steering(
     unavailable, nothing is sent."""
     calls = Calls(hass)
     engine, coordinator = _engine(hass)
+    calls.ev = engine.ev
 
     hass.states.async_set(SWITCH, "unavailable")
     await engine.ev.async_step(_state())
@@ -420,6 +447,7 @@ async def test_solar_charging_stops_when_the_grid_meter_is_unavailable(
     """Without a grid meter reading solar charging stops."""
     calls = Calls(hass)
     engine, _ = _engine(hass)
+    calls.ev = engine.ev
     hass.states.async_set(SWITCH, "on")
     hass.states.async_set(P1, "unavailable")
 
@@ -427,7 +455,7 @@ async def test_solar_charging_stops_when_the_grid_meter_is_unavailable(
 
     assert engine.ev.status == EVStatus.FAIL_SAFE
     assert engine.ev.trace()["reason"] == (
-        "The grid meter is unavailable: solar charging stops"
+        "The grid meter is unavailable: charging stops"
     )
     assert calls.take() == [("switch.turn_off", SWITCH, {})]
 
@@ -438,27 +466,92 @@ async def test_dry_run_sends_nothing(hass: HomeAssistant, caplog):
     the charger had followed."""
     calls = Calls(hass)
     engine, _ = _engine(hass, options={CONF_EM_DRY_RUN: True})
+    calls.ev = engine.ev
 
     with caplog.at_level(logging.INFO):
         await _steps(engine, _state(), 2)
     assert not calls.take()
     assert "would call switch.turn_on on switch.wallbox" in caplog.text
     assert engine.ev.trace()["dry_run"] is True
-    assert engine.ev.commanded_w == pytest.approx(5520)
 
-    # Still the state it gave the charger, not the charger's own.
+    # Still the state it gave the charger, not the charger's own; the car
+    # draws nothing, so the current is set again.
     await engine.ev.async_step(_state())
     assert engine.ev.status == LoadState.RUNNING
-    assert engine.ev.trace()["commands"] == []
+    assert engine.ev.trace()["charger_on"] is True
+    assert engine.ev.trace()["commands"] == ["current 8 A"]
+
+
+@pytest.mark.asyncio
+async def test_the_charge_level_adds_grid_power_linearly(hass: HomeAssistant):
+    """The charge level adds level/10 of the charger's top power from the
+    grid on top of the surplus, whatever the house draws; the battery's
+    first share comes from the surplus only."""
+    calls = Calls(hass)
+    engine, coordinator = _engine(hass)
+    calls.ev = engine.ev
+    entry = coordinator.entry
+
+    def level(value: int) -> None:
+        _set(hass, entry, "number", "em_ev_charge_level", str(value))
+
+    # Level 2: 2208 W from the grid is short of the 4140 W for 6 A.
+    level(2)
+    hass.states.async_set(P1, "500", {"unit_of_measurement": "W"})
+    await _steps(engine, _state(p1=500), 2)
+    assert engine.ev.status == LoadState.WAITING_SURPLUS
+    assert engine.ev.trace()["grid_allowance_w"] == 2208
+    assert "charge level 2 adds 2208 W from the grid" in engine.ev.trace()["reason"]
+
+    # Level 5 with the house importing: half of 11040 W, 7 A.
+    level(5)
+    await _steps(engine, _state(p1=500), 2)
+    assert calls.take() == [
+        ("number.set_value", CURRENT, {"value": 7}),
+        ("switch.turn_on", SWITCH, {}),
+    ]
+    assert engine.ev.trace()["reason"] == (
+        "Charging at 7 A (4830 W): the surplus is -650 W, the battery keeps 0 W "
+        "of it, and charge level 5 adds up to 5520 W from the grid"
+    )
+
+    # With 3000 W of solar export on top (1830 W import while the car draws
+    # 4830 W): 8370 W, 12 A.
+    await engine.ev.async_step(_state(p1=1830))
+    assert calls.take() == [("number.set_value", CURRENT, {"value": 12})]
+
+    # Below the battery-first SOC the battery takes the surplus, not the
+    # grid allowance; at the minimum SOC the charger goes on above level 0.
+    # The car draws 8280 W at 12 A, the meter reads 0: 8130 W surplus, the
+    # battery keeps 5000 W, the car 3130 W plus 5520 W.
+    await engine.ev.async_step(_state(soc=20, p1=0))
+    assert engine.ev.status == LoadState.RUNNING
+    assert engine.ev.trace()["battery_keeps_w"] == 5000
+    assert engine.ev.trace()["target_current_a"] == 12
+
+    # Level 10 charges at the top current at once.
+    level(10)
+    await engine.ev.async_step(_state(p1=2000))
+    assert engine.ev.status == LoadState.FORCED
+    assert engine.ev.trace()["reason"] == (
+        "Charge level 10: charging at 16 A whatever the cost"
+    )
+    assert calls.take() == [("number.set_value", CURRENT, {"value": 16})]
+
+    # Out of range readings are held to 0..10.
+    level(14)
+    assert engine.ev.charge_level == 10
+    level(-3)
+    assert engine.ev.charge_level == 0
 
 
 @pytest.mark.asyncio
 async def test_the_engine_steers_after_each_decision(hass: HomeAssistant):
     """The engine steers the charger after a decision and shows it in the
-    decision trace; a charger without a power sensor counts as a large load
-    with the power it was given, one with a sensor through the sensor."""
+    decision trace; the charger's power sensor counts as a large load."""
     calls = Calls(hass)
     engine, _ = _engine(hass)
+    calls.ev = engine.ev
     engine._make_decision = AsyncMock(
         side_effect=lambda: setattr(engine, "_last_state", _state())
     )
@@ -474,14 +567,9 @@ async def test_the_engine_steers_after_each_decision(hass: HomeAssistant):
     assert trace["ev_charger"]["state"] == LoadState.RUNNING
     assert trace["switches"]["ev_steering"] is True
     assert trace["switches"]["ev_fast_charge"] is False
+    assert trace["switches"]["ev_charge_level"] == 0
+    assert engine._big_load_entities == (POWER,)
     assert engine._get_big_load() == pytest.approx(5520)
-
-    engine_with_sensor, _ = _engine(
-        hass, options={CONF_EM_EV_POWER_ENTITY: POWER}, key="other"
-    )
-    hass.states.async_set(POWER, "-3000", {"unit_of_measurement": "W"})
-    assert engine_with_sensor._big_load_entities == (POWER,)
-    assert engine_with_sensor._get_big_load() == 3000
 
 
 @pytest.mark.asyncio
@@ -491,6 +579,7 @@ async def test_the_engine_fails_safe(hass: HomeAssistant, caplog):
     leaves the battery's decision standing."""
     calls = Calls(hass)
     engine, coordinator = _engine(hass)
+    calls.ev = engine.ev
     hass.states.async_set(SWITCH, "on")
     engine._set_mode = AsyncMock(return_value=True)
 
@@ -498,19 +587,19 @@ async def test_the_engine_fails_safe(hass: HomeAssistant, caplog):
         await engine._async_step()
     assert engine.ev.status == EVStatus.FAIL_SAFE
     assert engine.ev.trace()["reason"] == (
-        "No fresh data from the inverter: solar charging stops"
+        "No fresh data from the inverter: charging stops"
     )
     assert calls.take() == [("switch.turn_off", SWITCH, {})]
 
     engine._make_decision = AsyncMock(side_effect=RuntimeError("boom"))
     await engine._async_decide_or_fall_back()
-    assert engine.ev.trace()["reason"] == "The decision failed: solar charging stops"
+    assert engine.ev.trace()["reason"] == "The decision failed: charging stops"
     assert not calls.take()
 
     # In fast charge, it goes on.
     _set(hass, coordinator.entry, "switch", "em_ev_fast_charge", "on")
     await engine._async_decide_or_fall_back()
-    assert engine.ev.trace()["reason"] == "The decision failed: fast charge goes on"
+    assert engine.ev.trace()["reason"] == "The decision failed: charging goes on"
 
     # Without steering, nothing.
     _set(hass, coordinator.entry, "switch", "em_ev_steering", "off")
@@ -556,6 +645,12 @@ async def test_without_a_charger_nothing_changes(hass: HomeAssistant):
     await engine._async_ev_step()
     assert em_debug.decision_trace(engine)["ev_charger"] is None
     assert EVChargerConfig.from_options({CONF_EM_EV_ENABLED: True}) is None
+    # The power sensor is required.
+    without_power = {
+        k: v for k, v in EV_OPTIONS.items() if k != CONF_EM_EV_POWER_ENTITY
+    }
+    assert EVChargerConfig.from_options(without_power) is None
+    assert not large_load_entities(without_power)
 
 
 # ── Options and entities ────────────────────────────────────────────────
@@ -624,6 +719,18 @@ async def test_the_charger_is_set_up_in_the_options(hass: HomeAssistant, client)
         form["flow_id"],
         {
             CONF_EM_EV_SWITCH_ENTITY: SWITCH,
+            CONF_EM_EV_MIN_CURRENT: 6,
+            CONF_EM_EV_MAX_CURRENT: 16,
+            CONF_EM_EV_PHASES: "3",
+        },
+    )
+    assert form["errors"] == {CONF_EM_EV_POWER_ENTITY: "ev_power_required"}
+
+    form = await hass.config_entries.options.async_configure(
+        form["flow_id"],
+        {
+            CONF_EM_EV_SWITCH_ENTITY: SWITCH,
+            CONF_EM_EV_POWER_ENTITY: POWER,
             CONF_EM_EV_MIN_CURRENT: 10,
             CONF_EM_EV_MAX_CURRENT: 8,
             CONF_EM_EV_PHASES: "3",
@@ -673,6 +780,7 @@ async def test_the_charger_is_set_up_in_the_options(hass: HomeAssistant, client)
         ("switch", "em_ev_steering"),
         ("switch", "em_ev_fast_charge"),
         ("number", "em_ev_battery_first_soc"),
+        ("number", "em_ev_charge_level"),
         ("sensor", "em_ev_charger"),
     ):
         assert lookup_entity_id(hass, entry, platform, "SN_HYB", key), key
@@ -682,6 +790,10 @@ async def test_the_charger_is_set_up_in_the_options(hass: HomeAssistant, client)
         hass, entry, "number", "SN_HYB", "em_ev_battery_first_soc"
     )
     assert hass.states.get(number).state == "80.0"
+    level = lookup_entity_id(hass, entry, "number", "SN_HYB", "em_ev_charge_level")
+    assert hass.states.get(level).state == "0.0"
+    assert hass.states.get(level).attributes["mode"] == "slider"
+    assert er.async_get(hass).async_get(level).entity_category is None
     sensor = lookup_entity_id(hass, entry, "sensor", "SN_HYB", "em_ev_charger")
     state = hass.states.get(sensor)
     assert state.state == EVStatus.STEERING_OFF

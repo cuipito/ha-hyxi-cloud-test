@@ -623,16 +623,12 @@ class EnergyManagerEngine:
         """Get the large loads' combined power in W.
 
         Each reading's size is used, since a meter may count consumption
-        as negative; a sensor without a reading adds nothing. A steered EV
-        charger without a power sensor counts with the power it was given.
+        as negative; a sensor without a reading adds nothing.
         """
-        big_load = sum(
+        return sum(
             abs(self._get_ha_power_w(entity_id))
             for entity_id in self._big_load_entities
         )
-        if self.ev is not None and self.ev.config.power_entity is None:
-            big_load += self.ev.commanded_w
-        return big_load
 
     def _get_base_load(self) -> float:
         """Get the home load without the large loads, in W."""

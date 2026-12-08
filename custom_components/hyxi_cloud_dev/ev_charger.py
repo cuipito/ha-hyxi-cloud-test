@@ -1,29 +1,34 @@
 """EV charger steering: the Energy Manager's managed EV charger.
 
 Steers any EV charger Home Assistant can switch, through standard entities
-only: a switch or input_boolean that turns charging on and off, and
-optionally a number or input_number that sets the most current, in amps,
-the charger may draw. No charger brand is assumed.
+only: a switch or input_boolean that turns charging on and off, a power
+sensor, and optionally a number or input_number that sets the most
+current, in amps, the charger may draw. No charger brand is assumed.
 
 Once per Energy Manager decision the controller reads the charger and the
 site, lets the load allocator (loads.py) decide, and turns its decision
-into service calls:
+into service calls. The EV charge level, 0 to 10, sets how much the
+charger may take from the grid, linearly:
 
-  - Solar (EV steering on): charge from solar surplus only. The battery gets
-    the surplus first, up to its maximum charge power, while its SOC is
-    below the battery-first SOC; the charger starts once the surplus covers
-    its minimum current for long enough, follows the surplus in whole amps,
-    and stops after a sustained shortfall once its minimum on-time is up.
-  - Fast charge (EV steering and Fast charge on): charge at the maximum
-    current, from wherever the power comes.
+  - 0: solar surplus only. The battery gets the surplus first, up to its
+    maximum charge power, while its SOC is below the battery-first SOC; the
+    charger starts once the surplus covers its minimum current for long
+    enough, follows the surplus in whole amps, and stops after a sustained
+    shortfall once its minimum on-time is up.
+  - 1 to 9: the surplus plus level/10 of the charger's top power from the
+    grid, whatever it costs; 5 is half its top power.
+  - 10, or the fast charge switch on: charge at the top current, whatever
+    the surplus.
 
-Both respect the main fuse when phase current sensors are set. The battery
-doesn't discharge into the charger: its power counts as a large load.
+All levels respect the main fuse when phase current sensors are set. The
+battery doesn't discharge into the charger: its power counts as a large
+load.
 
 The controller leaves the charger alone while EV steering is off, while
 the Energy Manager is switched off, and when the charger's entities are
 unavailable. When the Energy Manager can't decide (stale data or a failed
-decision) or the grid meter is unavailable, it stops solar charging.
+decision) or the grid meter is unavailable, it stops charging below
+level 10.
 """
 
 from __future__ import annotations
@@ -85,6 +90,9 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
+# The charge level that charges whatever the cost.
+MAX_CHARGE_LEVEL = 10
+
 # The charger's key in the load allocator.
 EV_LOAD_KEY = "ev_charger"
 
@@ -102,7 +110,9 @@ CURRENT_TOLERANCE_A = 0.5
 EV_TRACE_KEYS = (
     "state",
     "reason",
-    "mode",
+    "charge_level",
+    "fast_charge",
+    "grid_allowance_w",
     "charger_on",
     "measured_power_w",
     "target_on",
@@ -142,21 +152,23 @@ _REASONS: dict[str, str] = {
     EVStatus.ERROR: "Steering the charger failed; the log has the details",
     LoadState.RUNNING: (
         "Charging at {target_a} A ({power_w} W): the surplus is {budget_w} W, "
-        "the battery keeps {battery_w} W of it"
+        "the battery keeps {battery_w} W of it, and charge level {level} adds "
+        "up to {allowance_w} W from the grid"
     ),
-    LoadState.FORCED: "Fast charge is on: charging at {target_a} A",
+    LoadState.FORCED: "{forced_by}: charging at {target_a} A whatever the cost",
     LoadState.MIN_ON: (
-        "The surplus for the charger, {available_w} W, is short of the {min_w} W "
+        "The power for the charger, {available_w} W, is short of the {min_w} W "
         "it needs at {min_a} A, but it keeps its minimum on-time: charging at "
         "{target_a} A"
     ),
     LoadState.WAITING_SURPLUS: (
-        "The surplus for the charger, {available_w} W, is short of the {min_w} W "
+        "The power for the charger, {available_w} W, is short of the {min_w} W "
         "it needs at {min_a} A (surplus {budget_w} W, the battery keeps "
-        "{battery_w} W): not charging"
+        "{battery_w} W, charge level {level} adds {allowance_w} W from the "
+        "grid): not charging"
     ),
     LoadState.WAITING_START: (
-        "Enough surplus ({available_w} W): starting once it has lasted "
+        "Enough power ({available_w} W): starting once it has lasted "
         "{ticks_needed} checks (now {surplus_ticks})"
     ),
     LoadState.MIN_OFF: (
@@ -171,7 +183,6 @@ _REASONS: dict[str, str] = {
         "A phase is at the main fuse limit ({phase_limit_a} A): the charger is "
         "held back"
     ),
-    LoadState.EXTERNAL_OFF: "Fast charge has nothing to charge with: not charging",
 }
 
 
@@ -180,8 +191,8 @@ class EVChargerConfig:
     """The charger's entities and electrical settings."""
 
     switch_entity: str
+    power_entity: str
     current_entity: str | None = None
-    power_entity: str | None = None
     min_current_a: float = EM_EV_DEFAULT_MIN_CURRENT
     max_current_a: float = EM_EV_DEFAULT_MAX_CURRENT
     phases: int = EM_EV_DEFAULT_PHASES
@@ -200,7 +211,7 @@ class EVChargerConfig:
         return cls(
             switch_entity=options[CONF_EM_EV_SWITCH_ENTITY],
             current_entity=options.get(CONF_EM_EV_CURRENT_ENTITY) or None,
-            power_entity=options.get(CONF_EM_EV_POWER_ENTITY) or None,
+            power_entity=options[CONF_EM_EV_POWER_ENTITY],
             min_current_a=min_a,
             max_current_a=max(max_a, min_a),
             phases=3 if int(options.get(CONF_EM_EV_PHASES, 3)) == 3 else 1,
@@ -249,13 +260,14 @@ class EVChargerConfig:
 
 
 class _Step(NamedTuple):
-    """One step's load, its runtime before the step, the allocator's input
-    and its decision."""
+    """One step's load, its runtime before the step, the allocator's input,
+    its decision and the charge level."""
 
     load: ManagedLoad
     runtime: LoadRuntime
     tick: TickInput
     allocation: Allocation
+    level: int
 
 
 def _usable(state: State | None) -> TypeIs[State]:
@@ -304,9 +316,19 @@ class EVChargerController:
         return bool(self._engine._get_param("ev_fast_charge"))
 
     @property
-    def commanded_w(self) -> float:
-        """The power the controller last gave the charger."""
-        return self._runtime.power_w if self._runtime.on else 0.0
+    def charge_level(self) -> int:
+        """The EV charge level: 0 solar surplus only, 10 whatever the cost.
+        Fast charge counts as 10, whatever the slider says."""
+        if self.fast_charge:
+            return MAX_CHARGE_LEVEL
+        level = round(self._engine._get_param("ev_charge_level"))
+        return int(min(max(level, 0), MAX_CHARGE_LEVEL))
+
+    def grid_allowance_w(self, level: int) -> float:
+        """The grid power the charger may take on top of the surplus at
+        level: linear from nothing at 0 to its top power at 10."""
+        top_w = self.config.watts(self.config.top_current_a)
+        return top_w * level / MAX_CHARGE_LEVEL
 
     def trace(self) -> dict[str, Any]:
         """The last step's state, reason and figures."""
@@ -329,13 +351,13 @@ class EVChargerController:
         self._set(EVStatus.PAUSED if self.steering else EVStatus.STEERING_OFF)
 
     async def async_fail_safe(self, why: str) -> None:
-        """The Energy Manager can't decide: stop solar charging, leave fast
-        charging and an unsteered charger alone."""
+        """The Energy Manager can't decide: stop charging below level 10,
+        leave charging at level 10 and an unsteered charger alone."""
         if not self.steering:
             await self.async_pause()
             return
-        if self.fast_charge:
-            self._set(EVStatus.FAIL_SAFE, why=why, outcome="fast charge goes on")
+        if self.charge_level >= MAX_CHARGE_LEVEL:
+            self._set(EVStatus.FAIL_SAFE, why=why, outcome="charging goes on")
             return
         switch = self._hass.states.get(self.config.switch_entity)
         if switch is not None and switch.state == STATE_ON:
@@ -343,7 +365,7 @@ class EVChargerController:
         self._runtime = replace(
             self._runtime, on=False, power_w=0.0, last_off=time.monotonic()
         )
-        self._set(EVStatus.FAIL_SAFE, why=why, outcome="solar charging stops")
+        self._set(EVStatus.FAIL_SAFE, why=why, outcome="charging stops")
 
     async def async_step(self, s: DecisionState) -> None:
         """Decide the charger's state and current for this decision, and
@@ -364,35 +386,34 @@ class EVChargerController:
         if config.current_entity and not _usable(current_state):
             self._set(EVStatus.UNAVAILABLE, entity=config.current_entity)
             return
-        if not self.fast_charge and not _usable(
-            self._hass.states.get(self._engine._p1_entity)
-        ):
+        level = self.charge_level
+        full = level >= MAX_CHARGE_LEVEL
+        if not full and not _usable(self._hass.states.get(self._engine._p1_entity)):
             await self.async_fail_safe("The grid meter is unavailable")
             return
 
         now = time.monotonic()
         runtime = self._sync_runtime(switch, current_state)
-        load = config.load(LoadMode.EXTERNAL if self.fast_charge else LoadMode.SOLAR)
-        if self.fast_charge:
+        # Level 10 asks for the top power straight away, within the fuse
+        # and the charger's timers.
+        load = config.load(LoadMode.EXTERNAL if full else LoadMode.SOLAR)
+        if full:
             runtime = replace(runtime, external_target_w=load.top_power_w)
-        tick = self._tick(s, now)
+        tick = self._tick(s, now, level)
         allocation = allocate([load], {EV_LOAD_KEY: runtime}, tick)
         commands = await self._apply(
             allocation.actions[EV_LOAD_KEY], runtime, current_state
         )
         self._runtime = commit({EV_LOAD_KEY: runtime}, allocation, now)[EV_LOAD_KEY]
-        self._record(s, _Step(load, runtime, tick, allocation), commands)
+        self._record(s, _Step(load, runtime, tick, allocation, level), commands)
 
     def _sync_runtime(self, switch: State, current_state: State | None) -> LoadRuntime:
         """The runtime with the charger's actual state; in dry run the
         state the controller gave it."""
         config = self.config
         runtime = replace(self._runtime, external_target_w=None)
-        measured = (
-            _float(self._hass.states.get(config.power_entity))
-            if config.power_entity
-            else None
-        )
+        # Without a reading the power it was given counts instead.
+        measured = _float(self._hass.states.get(config.power_entity))
         runtime = replace(
             runtime, measured_w=abs(measured) if measured is not None else None
         )
@@ -420,9 +441,11 @@ class EVChargerController:
         values += [0.0] * (3 - len(values))
         return (values[0], values[1], values[2])
 
-    def _tick(self, s: DecisionState, now: float) -> TickInput:
+    def _tick(self, s: DecisionState, now: float, level: int) -> TickInput:
         """The allocator's input: the grid power with any battery discharge
-        counted as import, so the battery never feeds the charger."""
+        counted as import, so the battery never feeds the charger, and the
+        charge level's grid allowance. Only at level 0 does a battery at its
+        minimum SOC stop the charger: above it the grid pays."""
         engine = self._engine
         param = engine._get_param
         battery_w = engine._get_coordinator_metric("bat_charging", 0)
@@ -444,9 +467,10 @@ class EVChargerController:
             policy=LoadPolicy.BATTERY_FIRST,
             battery_first_soc=param("ev_battery_first_soc"),
             night_soc_target=s.night_soc_target,
-            safety_stop=s.soc <= s.soc_min,
+            safety_stop=level == 0 and s.soc <= s.soc_min,
             stop_margin_w=max(-param("surplus_off_threshold"), 100.0),
             ticks_needed=max(2, math.ceil(delay / max(interval, 1.0))),
+            grid_allowance_w=self.grid_allowance_w(level),
             limits=SiteLimits(
                 voltage=self.config.voltage,
                 phase_limit_a=(
@@ -515,21 +539,29 @@ class EVChargerController:
     def _record(self, s: DecisionState, step: _Step, commands: list[str]) -> None:
         """Keep the step's state, reason and figures for the trace."""
         config = self.config
-        load, runtime, tick, allocation = step
+        load, runtime, tick, allocation, level = step
         action = allocation.actions[EV_LOAD_KEY]
         battery = min(
             battery_share_w(tick, allocation.budget_w), max(allocation.budget_w, 0.0)
         )
         state: str = action.state
-        if self.fast_charge and action.state is LoadState.RUNNING:
+        if load.mode is LoadMode.EXTERNAL and action.state is LoadState.RUNNING:
             state = LoadState.FORCED
         target_a = config.amps(action.power_w) if action.on else None
+        left = allocation.budget_w - battery
         values = {
+            "forced_by": "Fast charge is on" if self.fast_charge else "Charge level 10",
+            "level": level,
+            "allowance_w": round(tick.grid_allowance_w),
             "target_a": target_a,
             "power_w": round(action.power_w),
             "budget_w": round(allocation.budget_w),
             "battery_w": round(battery),
-            "available_w": round(allocation.budget_w - battery),
+            "available_w": round(
+                max(left, 0.0) + tick.grid_allowance_w
+                if tick.grid_allowance_w
+                else left
+            ),
             "min_w": round(load.min_power_w),
             "min_a": round(config.min_current_a),
             "min_off_s": round(EV_MIN_OFF_S),
@@ -542,7 +574,9 @@ class EVChargerController:
         self._set(state, **values)
         self._trace.update(
             {
-                "mode": "fast" if self.fast_charge else "solar",
+                "charge_level": level,
+                "fast_charge": self.fast_charge,
+                "grid_allowance_w": values["allowance_w"],
                 "charger_on": runtime.on,
                 "measured_power_w": (
                     round(runtime.measured_w)

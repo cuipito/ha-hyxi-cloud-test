@@ -176,11 +176,11 @@
       },
       "em_ev_charger": {
         "title": "Sähköauton laturi",
-        "description": "Valitse laturisi integraation tarjoamat entiteetit; mikä tahansa merkki käy. Energy Manager ohjaa laturia vain, kun Sähköauton ohjaus -kytkin on päällä.",
+        "description": "Valitse laturisi integraation tarjoamat entiteetit; mikä tahansa merkki käy. Energy Manager ohjaa laturia vain, kun Sähköauton ohjaus -kytkin on päällä. Energy Managerin Sähköauton lataustaso -liukusäädin määrää, paljonko laturi saa ottaa verkosta: 0 vain aurinkoylijäämä, 10 lataa hinnasta riippumatta, 5 puolet sen suurimmasta tehosta verkosta ylijäämän lisäksi.",
         "data": {
           "em_ev_switch_entity": "Laturin päälle/pois-kytkin",
+          "em_ev_power_entity": "Laturin tehoanturi",
           "em_ev_current_entity": "Latausvirran raja (valinnainen)",
-          "em_ev_power_entity": "Laturin tehoanturi (valinnainen)",
           "em_ev_min_current_a": "Pienin virta vaihetta kohden",
           "em_ev_max_current_a": "Suurin virta vaihetta kohden",
           "em_ev_phases": "Vaiheet",
@@ -191,8 +191,8 @@
         },
         "data_description": {
           "em_ev_switch_entity": "Switch tai input_boolean, joka käynnistää ja pysäyttää latauksen.",
+          "em_ev_power_entity": "Lasketaan suureksi kuormaksi, jotta akku ei purkaudu autoon, ja kertoo, mitä laturi todella ottaa.",
           "em_ev_current_entity": "Number tai input_number, joka asettaa, montako ampeeria laturi saa ottaa. Ilman sitä laturi toimii vain pienimmällä virralla.",
-          "em_ev_power_entity": "Lasketaan suureksi kuormaksi, jotta akku ei purkaudu autoon. Ilman sitä Energy Manager laskee laturille antamansa tehon.",
           "em_ev_min_current_a": "Useimmat autot tarvitsevat vähintään 6 A.",
           "em_ev_phases": "Jos et ole varma, valitse kolme vaihetta: laturi odottaa silloin enemmän ylijäämää, ei koskaan vähemmän.",
           "em_ev_main_fuse_a": "Alla olevien verkkovirta-anturien kanssa laturia rajoitetaan, ettei mikään vaihe ylitä 90 % sulakkeesta. Ilman niitä suurin virta pysyy sen alla.",
@@ -331,7 +331,8 @@
       "invalid_url": "Anna URL, joka alkaa http:// tai https://.",
       "model_required": "Anna mallin nimi.",
       "ev_switch_required": "Valitse kytkin, joka kytkee laturin päälle ja pois.",
-      "ev_max_below_min": "Suurin virta ei voi olla pienintä pienempi."
+      "ev_max_below_min": "Suurin virta ei voi olla pienintä pienempi.",
+      "ev_power_required": "Valitse laturin tehoanturi."
     }
   },
   "entity": {
@@ -1125,6 +1126,9 @@
       },
       "em_ev_battery_first_soc": {
         "name": "Sähköauto: akku ensin alle SOC"
+      },
+      "em_ev_charge_level": {
+        "name": "Sähköauton lataustaso"
       }
     },
     "switch": {

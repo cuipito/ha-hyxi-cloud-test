@@ -324,6 +324,8 @@ EM_AI_TARGET_TEMPERATURE = EMNumberDef(
 EM_EV_BATTERY_FIRST_SOC = EMNumberDef(
     "ev_battery_first_soc", "%", 0, 100, 5, "mdi:battery-arrow-up"
 )
+# 0 charges from solar surplus only, 10 whatever the cost (ev_charger.py).
+EM_EV_CHARGE_LEVEL = EMNumberDef("ev_charge_level", None, 0, 10, 1, "mdi:ev-station")
 
 
 async def async_setup_entry(
@@ -447,6 +449,7 @@ def _build_em_numbers(
             )
     if ev_charger_configured(entry.options):
         entities.append(EMParameterNumber(coordinator, em_sn, EM_EV_BATTERY_FIRST_SOC))
+        entities.append(EMSliderNumber(coordinator, em_sn, EM_EV_CHARGE_LEVEL))
     return entities
 
 
@@ -780,7 +783,7 @@ class EMParameterNumber(NumberEntity, RestoreEntity):
 
     _attr_has_entity_name = True
     _attr_mode = NumberMode.BOX
-    _attr_entity_category = EntityCategory.CONFIG
+    _attr_entity_category: EntityCategory | None = EntityCategory.CONFIG
     _attr_should_poll = False
 
     def __init__(
@@ -840,3 +843,11 @@ class EMParameterNumber(NumberEntity, RestoreEntity):
         """
         self._attr_native_value = value
         self.async_write_ha_state()
+
+
+class EMSliderNumber(EMParameterNumber):
+    """An Energy Manager setting changed day to day, shown as a slider among
+    the device's controls rather than its configuration."""
+
+    _attr_mode = NumberMode.SLIDER
+    _attr_entity_category = None

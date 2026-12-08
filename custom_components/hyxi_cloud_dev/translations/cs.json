@@ -176,11 +176,11 @@
       },
       "em_ev_charger": {
         "title": "Nabíječka EV",
-        "description": "Vyberte entity, které poskytuje integrace vaší nabíječky; funguje jakákoli značka. Energy Manager řídí nabíječku jen tehdy, když je zapnutý přepínač Řízení EV.",
+        "description": "Vyberte entity, které poskytuje integrace vaší nabíječky; funguje jakákoli značka. Energy Manager řídí nabíječku jen tehdy, když je zapnutý přepínač Řízení EV. Posuvník Úroveň nabíjení EV v Energy Manageru určuje, kolik smí nabíječka brát ze sítě: 0 jen solární přebytek, 10 nabíjet bez ohledu na cenu, 5 polovina jejího maximálního výkonu ze sítě navíc k přebytku.",
         "data": {
           "em_ev_switch_entity": "Vypínač nabíječky",
+          "em_ev_power_entity": "Senzor výkonu nabíječky",
           "em_ev_current_entity": "Limit nabíjecího proudu (volitelné)",
-          "em_ev_power_entity": "Senzor výkonu nabíječky (volitelné)",
           "em_ev_min_current_a": "Minimální proud na fázi",
           "em_ev_max_current_a": "Maximální proud na fázi",
           "em_ev_phases": "Fáze",
@@ -191,8 +191,8 @@
         },
         "data_description": {
           "em_ev_switch_entity": "switch nebo input_boolean, který spouští a zastavuje nabíjení.",
+          "em_ev_power_entity": "Počítá se jako velká zátěž, aby se baterie nevybíjela do auta, a ukazuje, kolik nabíječka skutečně odebírá.",
           "em_ev_current_entity": "number nebo input_number, který určuje, kolik ampér smí nabíječka odebírat. Bez něj nabíječka běží jen na minimální proud.",
-          "em_ev_power_entity": "Počítá se jako velká zátěž, aby se baterie nevybíjela do auta. Bez něj Energy Manager počítá výkon, který nabíječce přidělil.",
           "em_ev_min_current_a": "Většina aut potřebuje alespoň 6 A.",
           "em_ev_phases": "Pokud si nejste jisti, zvolte tři fáze: nabíječka pak čeká na větší přebytek, nikdy menší.",
           "em_ev_main_fuse_a": "Se senzory proudu ze sítě níže se nabíječka omezí, aby žádná fáze nepřekročila 90 % jističe. Bez nich zůstává maximální proud pod ním.",
@@ -331,7 +331,8 @@
       "invalid_url": "Zadejte URL začínající http:// nebo https://.",
       "model_required": "Zadejte název modelu.",
       "ev_switch_required": "Vyberte přepínač, který nabíječku zapíná a vypíná.",
-      "ev_max_below_min": "Maximální proud nemůže být nižší než minimální."
+      "ev_max_below_min": "Maximální proud nemůže být nižší než minimální.",
+      "ev_power_required": "Vyberte senzor výkonu nabíječky."
     }
   },
   "entity": {
@@ -1125,6 +1126,9 @@
       },
       "em_ev_battery_first_soc": {
         "name": "EV: nejdřív baterie pod SOC"
+      },
+      "em_ev_charge_level": {
+        "name": "Úroveň nabíjení EV"
       }
     },
     "switch": {

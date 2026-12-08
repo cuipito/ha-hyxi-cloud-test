@@ -176,11 +176,11 @@
       },
       "em_ev_charger": {
         "title": "Wallbox",
-        "description": "Wähle die Entitäten, die die Integration deiner Wallbox bereitstellt; jede Marke funktioniert. Der Energy Manager steuert die Wallbox nur, solange der Schalter EV-Steuerung an ist.",
+        "description": "Wähle die Entitäten, die die Integration deiner Wallbox bereitstellt; jede Marke funktioniert. Der Energy Manager steuert die Wallbox nur, solange der Schalter EV-Steuerung an ist. Der Schieberegler EV-Ladestufe am Energy Manager legt fest, wie viel die Wallbox aus dem Netz nehmen darf: 0 nur Solarüberschuss, 10 laden egal was es kostet, 5 die Hälfte ihrer Höchstleistung aus dem Netz zusätzlich zum Überschuss.",
         "data": {
           "em_ev_switch_entity": "Ein/Aus-Schalter der Wallbox",
+          "em_ev_power_entity": "Leistungssensor der Wallbox",
           "em_ev_current_entity": "Ladestromgrenze (optional)",
-          "em_ev_power_entity": "Leistungssensor der Wallbox (optional)",
           "em_ev_min_current_a": "Minimaler Strom pro Phase",
           "em_ev_max_current_a": "Maximaler Strom pro Phase",
           "em_ev_phases": "Phasen",
@@ -191,8 +191,8 @@
         },
         "data_description": {
           "em_ev_switch_entity": "Ein switch oder input_boolean, der das Laden startet und stoppt.",
+          "em_ev_power_entity": "Zählt als großer Verbraucher, damit die Batterie nicht ins Auto entlädt, und zeigt, was die Wallbox wirklich zieht.",
           "em_ev_current_entity": "Ein number oder input_number, das festlegt, wie viele Ampere die Wallbox ziehen darf. Ohne lädt sie nur mit dem minimalen Strom.",
-          "em_ev_power_entity": "Zählt als großer Verbraucher, damit die Batterie nicht ins Auto entlädt. Ohne zählt der Energy Manager die Leistung, die er der Wallbox gegeben hat.",
           "em_ev_min_current_a": "Die meisten Autos brauchen mindestens 6 A.",
           "em_ev_phases": "Im Zweifel drei Phasen wählen: Die Wallbox wartet dann auf mehr Überschuss, nie auf weniger.",
           "em_ev_main_fuse_a": "Mit den Netzstromsensoren unten wird die Wallbox gedrosselt, damit keine Phase über 90 % der Sicherung kommt. Ohne sie bleibt der maximale Strom darunter.",
@@ -331,7 +331,8 @@
       "invalid_url": "Geben Sie eine URL ein, die mit http:// oder https:// beginnt.",
       "model_required": "Gib den Namen des Modells ein.",
       "ev_switch_required": "Wähle den Schalter, der die Wallbox ein- und ausschaltet.",
-      "ev_max_below_min": "Der maximale Strom darf nicht unter dem minimalen liegen."
+      "ev_max_below_min": "Der maximale Strom darf nicht unter dem minimalen liegen.",
+      "ev_power_required": "Wähle den Leistungssensor der Wallbox."
     }
   },
   "entity": {
@@ -1125,6 +1126,9 @@
       },
       "em_ev_battery_first_soc": {
         "name": "EV: Batterie zuerst unter SOC"
+      },
+      "em_ev_charge_level": {
+        "name": "EV-Ladestufe"
       }
     },
     "switch": {

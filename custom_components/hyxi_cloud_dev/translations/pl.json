@@ -176,11 +176,11 @@
       },
       "em_ev_charger": {
         "title": "Ładowarka EV",
-        "description": "Wybierz encje, które udostępnia integracja Twojej ładowarki; działa każda marka. Energy Manager steruje ładowarką tylko wtedy, gdy przełącznik Sterowanie EV jest włączony.",
+        "description": "Wybierz encje, które udostępnia integracja Twojej ładowarki; działa każda marka. Energy Manager steruje ładowarką tylko wtedy, gdy przełącznik Sterowanie EV jest włączony. Suwak Poziom ładowania EV w Energy Managerze ustala, ile ładowarka może brać z sieci: 0 tylko nadwyżka słoneczna, 10 ładuj bez względu na koszt, 5 połowa jej maksymalnej mocy z sieci ponad nadwyżkę.",
         "data": {
           "em_ev_switch_entity": "Włącznik ładowarki",
+          "em_ev_power_entity": "Czujnik mocy ładowarki",
           "em_ev_current_entity": "Limit prądu ładowania (opcjonalnie)",
-          "em_ev_power_entity": "Czujnik mocy ładowarki (opcjonalnie)",
           "em_ev_min_current_a": "Minimalny prąd na fazę",
           "em_ev_max_current_a": "Maksymalny prąd na fazę",
           "em_ev_phases": "Fazy",
@@ -191,8 +191,8 @@
         },
         "data_description": {
           "em_ev_switch_entity": "switch lub input_boolean, który uruchamia i zatrzymuje ładowanie.",
+          "em_ev_power_entity": "Liczy się jako duże obciążenie, aby bateria nie rozładowywała się do samochodu, i pokazuje, ile ładowarka naprawdę pobiera.",
           "em_ev_current_entity": "number lub input_number, który ustawia, ile amperów może pobierać ładowarka. Bez niego ładowarka działa tylko na prądzie minimalnym.",
-          "em_ev_power_entity": "Liczy się jako duże obciążenie, aby bateria nie rozładowywała się do samochodu. Bez niego Energy Manager liczy moc, którą przydzielił ładowarce.",
           "em_ev_min_current_a": "Większość samochodów potrzebuje co najmniej 6 A.",
           "em_ev_phases": "W razie wątpliwości wybierz trzy fazy: ładowarka czeka wtedy na większą nadwyżkę, nigdy mniejszą.",
           "em_ev_main_fuse_a": "Z czujnikami prądu sieci poniżej ładowarka jest ograniczana, by żadna faza nie przekroczyła 90% bezpiecznika. Bez nich maksymalny prąd pozostaje poniżej niego.",
@@ -331,7 +331,8 @@
       "invalid_url": "Wpisz URL zaczynający się od http:// lub https://.",
       "model_required": "Wpisz nazwę modelu.",
       "ev_switch_required": "Wybierz przełącznik, który włącza i wyłącza ładowarkę.",
-      "ev_max_below_min": "Prąd maksymalny nie może być niższy niż minimalny."
+      "ev_max_below_min": "Prąd maksymalny nie może być niższy niż minimalny.",
+      "ev_power_required": "Wybierz czujnik mocy ładowarki."
     }
   },
   "entity": {
@@ -1125,6 +1126,9 @@
       },
       "em_ev_battery_first_soc": {
         "name": "EV: najpierw bateria poniżej SOC"
+      },
+      "em_ev_charge_level": {
+        "name": "Poziom ładowania EV"
       }
     },
     "switch": {

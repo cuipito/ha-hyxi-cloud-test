@@ -176,11 +176,11 @@
       },
       "em_ev_charger": {
         "title": "EV-laaier",
-        "description": "Kies die entiteite wat jou laaier se integrasie verskaf; enige handelsmerk werk. Die Energy Manager stuur die laaier net terwyl die EV-sturing-skakelaar aan is.",
+        "description": "Kies die entiteite wat jou laaier se integrasie verskaf; enige handelsmerk werk. Die Energy Manager stuur die laaier net terwyl die EV-sturing-skakelaar aan is. Die EV-laaivlak-skuifbalk op die Energy Manager stel hoeveel die laaier van die net mag neem: 0 net sonsurplus, 10 laai ongeag die koste, 5 die helfte van sy topdrywing van die net bo-op die surplus.",
         "data": {
           "em_ev_switch_entity": "Laaier se aan/af-skakelaar",
+          "em_ev_power_entity": "Laaier se drywingsensor",
           "em_ev_current_entity": "Laaistroomlimiet (opsioneel)",
-          "em_ev_power_entity": "Laaier se drywingsensor (opsioneel)",
           "em_ev_min_current_a": "Minimum stroom per fase",
           "em_ev_max_current_a": "Maksimum stroom per fase",
           "em_ev_phases": "Fases",
@@ -191,8 +191,8 @@
         },
         "data_description": {
           "em_ev_switch_entity": "'n switch of input_boolean wat laai begin en stop.",
+          "em_ev_power_entity": "Tel as 'n groot las, sodat die battery nie in die motor ontlaai nie, en wys wat die laaier werklik trek.",
           "em_ev_current_entity": "'n number of input_number wat stel hoeveel ampère die laaier mag trek. Daarsonder laai dit net teen die minimum stroom.",
-          "em_ev_power_entity": "Tel as 'n groot las, sodat die battery nie in die motor ontlaai nie. Daarsonder tel die Energy Manager die drywing wat dit die laaier gegee het.",
           "em_ev_min_current_a": "Die meeste motors het ten minste 6 A nodig.",
           "em_ev_phases": "As jy onseker is, kies drie fases: die laaier wag dan vir meer surplus, nooit minder nie.",
           "em_ev_main_fuse_a": "Met die netstroomsensors hieronder word die laaier teruggehou sodat geen fase oor 90% van die sekering gaan nie. Daarsonder bly die maksimum stroom daaronder.",
@@ -331,7 +331,8 @@
       "invalid_url": "Voer 'n URL in wat met http:// of https:// begin.",
       "model_required": "Voer die model se naam in.",
       "ev_switch_required": "Kies die skakelaar wat die laaier aan- en afskakel.",
-      "ev_max_below_min": "Die maksimum stroom kan nie laer as die minimum wees nie."
+      "ev_max_below_min": "Die maksimum stroom kan nie laer as die minimum wees nie.",
+      "ev_power_required": "Kies die laaier se drywingsensor."
     }
   },
   "entity": {
@@ -1125,6 +1126,9 @@
       },
       "em_ev_battery_first_soc": {
         "name": "EV: battery eerste onder SOC"
+      },
+      "em_ev_charge_level": {
+        "name": "EV-laaivlak"
       }
     },
     "switch": {

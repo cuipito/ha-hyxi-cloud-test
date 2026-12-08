@@ -13,8 +13,8 @@ Zaptec, go-eCharger or OCPP integrations, or your own template entities):
 | Setting | Entity | Needed |
 |---|---|---|
 | Charger on/off switch | `switch` or `input_boolean` that starts and stops charging | Yes |
+| Charger power sensor | `sensor` with the charger's power | Yes: counted as a large load, so the battery doesn't discharge into the car, and used for what the charger really draws |
 | Charge current limit | `number` or `input_number` with the maximum charge current in amps | Recommended: without it the charger runs at its minimum current only |
-| Charger power sensor | `sensor` with the charger's power | Recommended: counted as a large load, so the battery doesn't discharge into the car |
 
 And the charger's electrical settings: minimum and maximum current per phase
 (most cars need at least 6 A), one or three phases (three when unsure: the
@@ -35,13 +35,33 @@ This adds to the Energy Manager device:
 
 - **EV steering** switch, off by default. The Energy Manager only touches
   the charger while it is on.
+- **EV charge level** slider, 0 to 10, 0 by default: how much the charger
+  may take from the grid. See below.
 - **EV fast charge** switch, off by default: charge at the maximum current,
-  whatever the surplus, still within the main fuse.
+  whatever the surplus, still within the main fuse. The same as charge level
+  10, whatever the slider says.
 - **EV: battery first below SOC** number, 80% by default: below this SOC the
   battery gets the surplus first, up to its maximum charge power, and the
   car gets what's left. Set it to 0 to give the car the surplus first.
 - **EV charger** sensor: what the Energy Manager does with the charger, with
   the reason and the figures behind it as attributes.
+
+## The charge level
+
+The slider trades cost for charging speed, linearly:
+
+| Level | The charger may use |
+|---|---|
+| 0 | Solar surplus only |
+| 1 to 9 | The surplus plus level/10 of its top power from the grid: at 5 half its top power, at 2 a fifth |
+| 10 | Its top power straight away, whatever the surplus or the cost |
+
+For a 3-phase charger at 16 A (11 kW) on level 5, that is the surplus plus
+5.5 kW from the grid; with no surplus it charges at 7 A. The grid part
+comes on top of the surplus whatever the house draws, and the battery's
+first share (below its battery-first SOC) comes from the surplus only. The
+main fuse limit, the minimum on and off times and the starts per hour hold
+at every level.
 
 ## How it decides
 
@@ -61,7 +81,8 @@ After every Energy Manager decision (every loop interval, 15 s by default):
    **surplus off threshold** as slack, 200 W by default) for as long, but
    never within 10 minutes of starting. After stopping it
    waits at least 5 minutes, and it starts at most 4 times an hour.
-5. At or below the battery's minimum SOC the charger stops at once.
+5. At level 0, at or below the battery's minimum SOC the charger stops at
+   once. Above level 0 the grid pays, so it goes on.
 
 The charger's power counts as a large load: while it charges and solar
 doesn't cover the house, the battery covers only the rest of the house and
@@ -72,15 +93,16 @@ the grid covers the car.
 - **EV steering off** or the Energy Manager switched off: the charger is
   left alone.
 - **Charger switch or current entity unavailable**: nothing is sent.
-- **Grid meter unavailable, stale inverter data or a failed decision**: solar
-  charging stops (the charger is switched off). Fast charge goes on.
+- **Grid meter unavailable, stale inverter data or a failed decision**:
+  charging stops (the charger is switched off), except at level 10 or with
+  fast charge on.
 - **Dry run**: nothing is sent; the log shows what would have been.
 
 ## Seeing why
 
 The **EV charger** sensor's `reason` attribute says why, for example
 *Charging at 8 A (5520 W): the surplus is 5850 W, the battery keeps 0 W of
-it*. Its other attributes show the surplus, what the battery keeps, the
+it, and charge level 0 adds up to 0 W from the grid*. Its other attributes show the surplus, what the battery keeps, the
 target current, the phase currents and the commands sent. The EM Decision
 sensor's trace and the `em_debug` log (see
 [energy-manager-debug.md](energy-manager-debug.md)) include the same.

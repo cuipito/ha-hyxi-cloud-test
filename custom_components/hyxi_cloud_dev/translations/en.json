@@ -176,11 +176,11 @@
       },
       "em_ev_charger": {
         "title": "EV charger",
-        "description": "Pick the entities your charger's integration provides; any brand works. The Energy Manager only steers the charger while its EV steering switch is on.",
+        "description": "Pick the entities your charger's integration provides; any brand works. The Energy Manager only steers the charger while its EV steering switch is on. The EV charge level slider on the Energy Manager sets how much the charger may take from the grid: 0 solar surplus only, 10 charge whatever the cost, 5 half of its top power from the grid on top of the surplus.",
         "data": {
           "em_ev_switch_entity": "Charger on/off switch",
+          "em_ev_power_entity": "Charger power sensor",
           "em_ev_current_entity": "Charge current limit (optional)",
-          "em_ev_power_entity": "Charger power sensor (optional)",
           "em_ev_min_current_a": "Minimum current per phase",
           "em_ev_max_current_a": "Maximum current per phase",
           "em_ev_phases": "Phases",
@@ -191,8 +191,8 @@
         },
         "data_description": {
           "em_ev_switch_entity": "A switch or input_boolean that starts and stops charging.",
+          "em_ev_power_entity": "Counted as a large load, so the battery doesn't discharge into the car, and used for what the charger really draws.",
           "em_ev_current_entity": "A number or input_number that sets how many amps the charger may draw. Without it the charger runs at its minimum current only.",
-          "em_ev_power_entity": "Counted as a large load, so the battery doesn't discharge into the car. Without it the Energy Manager counts the power it gave the charger.",
           "em_ev_min_current_a": "Most cars need at least 6 A.",
           "em_ev_phases": "When unsure, pick three phases: the charger then waits for more surplus, never less.",
           "em_ev_main_fuse_a": "With the grid current sensors below, the charger is held back so no phase goes over 90% of the fuse. Without them, the maximum current stays under it.",
@@ -331,7 +331,8 @@
       "invalid_url": "Enter a URL that starts with http:// or https://.",
       "model_required": "Enter the model name.",
       "ev_switch_required": "Pick the switch that turns the charger on and off.",
-      "ev_max_below_min": "The maximum current can't be below the minimum."
+      "ev_max_below_min": "The maximum current can't be below the minimum.",
+      "ev_power_required": "Pick the charger's power sensor."
     }
   },
   "entity": {
@@ -1125,6 +1126,9 @@
       },
       "em_ev_battery_first_soc": {
         "name": "EV: battery first below SOC"
+      },
+      "em_ev_charge_level": {
+        "name": "EV charge level"
       }
     },
     "switch": {
