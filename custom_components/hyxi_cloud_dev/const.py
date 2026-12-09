@@ -917,6 +917,11 @@ CONF_EM_AI_HOUSE_HOURS = "em_ai_house_time_constant_h"
 CONF_EM_AI_LOAD_ENTITIES = "em_ai_load_entities"
 CONF_EM_AI_IMPORT_LIMIT = "em_ai_import_limit_w"
 CONF_EM_AI_NOTES = "em_ai_notes"
+# Learned forecasts (learned_forecast.py)
+CONF_EM_AI_HOUSE_POWER_ENTITY = "em_ai_house_power_entity"
+CONF_EM_AI_PV_POWER_ENTITIES = "em_ai_pv_power_entities"
+CONF_EM_AI_LEARN_DAYS = "em_ai_learn_days"
+CONF_EM_AI_SOLAR_CORRECTION = "em_ai_solar_correction"
 # Minutes between scheduled plans, and automatic plans in any 24 hours;
 # Replan now comes on top.
 EM_AI_DEFAULT_INTERVAL = 360
@@ -927,6 +932,8 @@ EM_AI_DEFAULT_MIN_TEMP = 16.0
 # Hours the house takes to lose about two thirds of its warmth above the
 # outdoor temperature with the heating off: a typical insulated house.
 EM_AI_DEFAULT_HOUSE_HOURS = 40.0
+# Days of history the house's use and the solar correction are learned from.
+EM_AI_DEFAULT_LEARN_DAYS = 14
 EM_AI_OPTION_KEYS = (
     CONF_EM_AI_ENABLED,
     CONF_EM_AI_BACKEND,
@@ -951,6 +958,10 @@ EM_AI_OPTION_KEYS = (
     CONF_EM_AI_LOAD_ENTITIES,
     CONF_EM_AI_IMPORT_LIMIT,
     CONF_EM_AI_NOTES,
+    CONF_EM_AI_HOUSE_POWER_ENTITY,
+    CONF_EM_AI_PV_POWER_ENTITIES,
+    CONF_EM_AI_LEARN_DAYS,
+    CONF_EM_AI_SOLAR_CORRECTION,
 )
 # EV charger steering (ev_charger.py)
 CONF_EM_EV_ENABLED = "em_ev_enabled"

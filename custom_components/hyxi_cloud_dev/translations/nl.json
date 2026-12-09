@@ -307,6 +307,10 @@
           "em_ai_load_entities": "Overige verbruikers (optioneel)",
           "em_ai_import_limit_w": "Maximale netafname tijdens laden (optioneel)",
           "em_ai_notes": "Notities voor de AI (optioneel)",
+          "em_ai_house_power_entity": "Sensor huisverbruik (optioneel)",
+          "em_ai_pv_power_entities": "Sensoren gemeten zonnevermogen (optioneel)",
+          "em_ai_learn_days": "Leer van de afgelopen",
+          "em_ai_solar_correction": "Zonnevoorspelling corrigeren",
           "go_back": "Terug naar de vorige pagina"
         },
         "data_description": {
@@ -315,7 +319,11 @@
           "em_ai_solar_forecast_entity": "Laat leeg om de zonnevoorspelling van het Energie-dashboard te gebruiken. Een sensor met een verwachting per uur in zijn attributen, zoals de verwachting voor vandaag van Solcast.",
           "em_ai_load_entities": "De grote verbruikers van Energiebeheer zijn al meegenomen. Voeg schakelaars of andere verbruikers toe waarvoor het plan looptijden mag voorstellen.",
           "em_ai_import_limit_w": "Laden van het net blijft onder deze afname, bijvoorbeeld je hoofdzekering. Leeg: alleen het laadvermogen begrenst.",
-          "em_ai_notes": "Alles wat het model moet weten, zoals: de auto moet om 07:00 geladen zijn."
+          "em_ai_notes": "Alles wat het model moet weten, zoals: de auto moet om 07:00 geladen zijn.",
+          "em_ai_house_power_entity": "Leeg laten om het huisverbruik van de omvormer te gebruiken. Het plan leert het verbruik van het huis per uur van de dag, doordeweeks en in het weekend apart, uit de geschiedenis van deze sensor, zonder de warmtepomp en de laadpaal die het zelf plant.",
+          "em_ai_pv_power_entities": "Leeg laten om het PV-vermogen van de omvormer en de andere PV-omvormers van Energiebeheer te gebruiken. Wordt vergeleken met de zonnevoorspelling om te leren hoeveel die per uur van de dag afwijkt.",
+          "em_ai_learn_days": "Dagen geschiedenis waaruit het huisverbruik en de zonnecorrectie worden geleerd. Recente dagen tellen zwaarder.",
+          "em_ai_solar_correction": "Schaal de zonnevoorspelling per uur van de dag naar hoeveel ervan uitkwam. Uren met een volle batterij tellen niet mee, omdat de panelen dan teruggeregeld kunnen zijn."
         }
       },
       "em_ai_heating": {

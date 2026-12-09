@@ -308,6 +308,10 @@
           "em_ai_load_entities": "Other loads (optional)",
           "em_ai_import_limit_w": "Grid import limit while charging (optional)",
           "em_ai_notes": "Notes for the AI (optional)",
+          "em_ai_house_power_entity": "House consumption sensor (optional)",
+          "em_ai_pv_power_entities": "Measured solar power sensors (optional)",
+          "em_ai_learn_days": "Learn from the last",
+          "em_ai_solar_correction": "Correct the solar forecast",
           "go_back": "Go back to the previous page"
         },
         "data_description": {
@@ -316,7 +320,11 @@
           "em_ai_solar_forecast_entity": "Leave empty to use the Energy dashboard's solar forecast. A sensor with an hourly forecast in its attributes, such as Solcast's forecast for today.",
           "em_ai_load_entities": "The Energy Manager's large loads are included already. Add switches or other loads the plan may suggest run times for.",
           "em_ai_import_limit_w": "Grid charging stays below this import, for example your main fuse. Empty: only the charge power limits it.",
-          "em_ai_notes": "Anything the model should know, such as: the car must be charged by 07:00."
+          "em_ai_notes": "Anything the model should know, such as: the car must be charged by 07:00.",
+          "em_ai_house_power_entity": "Leave empty to use the inverter's house load. The plan learns the house's use per hour of the day, weekdays and weekends apart, from this sensor's history, without the heat pump and EV charger it plans itself.",
+          "em_ai_pv_power_entities": "Leave empty to use the inverter's PV power and the Energy Manager's other PV inverters. Compared with the solar forecast to learn how far off it is at each hour of the day.",
+          "em_ai_learn_days": "Days of history the house's use and the solar correction are learned from. Recent days count more.",
+          "em_ai_solar_correction": "Scale the solar forecast per hour of the day by how much of it came true. Hours with a full battery are left out, since the panels may have been held back."
         }
       },
       "em_ai_heating": {

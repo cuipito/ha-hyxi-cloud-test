@@ -26,15 +26,19 @@ from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_AI_ENABLED,
     CONF_EM_AI_HORIZON,
     CONF_EM_AI_HOUSE_HOURS,
+    CONF_EM_AI_HOUSE_POWER_ENTITY,
     CONF_EM_AI_HP_POWER_ENTITY,
     CONF_EM_AI_HP_RATED_W,
     CONF_EM_AI_IMPORT_LIMIT,
     CONF_EM_AI_INTERVAL,
+    CONF_EM_AI_LEARN_DAYS,
     CONF_EM_AI_MIN_TEMP,
     CONF_EM_AI_NOTES,
     CONF_EM_AI_OUTDOOR_ENTITY,
     CONF_EM_AI_PREHEAT_OFFSET,
+    CONF_EM_AI_PV_POWER_ENTITIES,
     CONF_EM_AI_RUNS_PER_DAY,
+    CONF_EM_AI_SOLAR_CORRECTION,
     CONF_EM_AI_TASK_ENTITY,
     CONF_EM_BIG_LOAD_ENTITIES,
     CONF_EM_DRY_RUN,
@@ -243,8 +247,22 @@ async def test_built_in_planner_page_asks_no_model_settings(
     fields = {str(key) for key in form["data_schema"].schema}
     assert CONF_EM_AI_HORIZON in fields
     assert not {CONF_EM_AI_INTERVAL, CONF_EM_AI_RUNS_PER_DAY, CONF_EM_AI_NOTES} & fields
+    assert {
+        CONF_EM_AI_HOUSE_POWER_ENTITY,
+        CONF_EM_AI_PV_POWER_ENTITIES,
+        CONF_EM_AI_LEARN_DAYS,
+        CONF_EM_AI_SOLAR_CORRECTION,
+    } <= fields
     form = await hass.config_entries.options.async_configure(
-        form["flow_id"], {CONF_EM_AI_HORIZON: 36, CONF_EM_AI_IMPORT_LIMIT: 11000}
+        form["flow_id"],
+        {
+            CONF_EM_AI_HORIZON: 36,
+            CONF_EM_AI_IMPORT_LIMIT: 11000,
+            CONF_EM_AI_HOUSE_POWER_ENTITY: "sensor.house",
+            CONF_EM_AI_PV_POWER_ENTITIES: ["sensor.pv_east", "sensor.pv_west"],
+            CONF_EM_AI_LEARN_DAYS: 21,
+            CONF_EM_AI_SOLAR_CORRECTION: False,
+        },
     )
     assert form["step_id"] == "em_ai_heating"
     result = await hass.config_entries.options.async_configure(
@@ -256,6 +274,10 @@ async def test_built_in_planner_page_asks_no_model_settings(
     assert options[CONF_EM_AI_BACKEND] == Backend.OPTIMIZER
     assert options[CONF_EM_AI_HORIZON] == 36
     assert options[CONF_EM_AI_IMPORT_LIMIT] == 11000
+    assert options[CONF_EM_AI_HOUSE_POWER_ENTITY] == "sensor.house"
+    assert options[CONF_EM_AI_PV_POWER_ENTITIES] == ["sensor.pv_east", "sensor.pv_west"]
+    assert options[CONF_EM_AI_LEARN_DAYS] == 21
+    assert options[CONF_EM_AI_SOLAR_CORRECTION] is False
     for key in (
         CONF_EM_AI_TASK_ENTITY,
         CONF_EM_AI_INTERVAL,
@@ -263,7 +285,11 @@ async def test_built_in_planner_page_asks_no_model_settings(
         CONF_EM_AI_NOTES,
     ):
         assert key not in options
-    assert entry.runtime_data.ai_planner.built_in
+    planner = entry.runtime_data.ai_planner
+    assert planner.built_in
+    assert planner.house_power_entity() == "sensor.house"
+    assert planner.pv_power_entities() == ["sensor.pv_east", "sensor.pv_west"]
+    assert planner.learned.period == timedelta(days=21)
 
 
 # ── Planning ─────────────────────────────────────────────────────────────

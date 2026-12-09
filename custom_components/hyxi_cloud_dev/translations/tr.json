@@ -307,6 +307,10 @@
           "em_ai_load_entities": "Diğer yükler (isteğe bağlı)",
           "em_ai_import_limit_w": "Şarj sırasında şebeke çekiş sınırı (isteğe bağlı)",
           "em_ai_notes": "Yapay zekâ için notlar (isteğe bağlı)",
+          "em_ai_house_power_entity": "Ev tüketimi sensörü (isteğe bağlı)",
+          "em_ai_pv_power_entities": "Ölçülen güneş gücü sensörleri (isteğe bağlı)",
+          "em_ai_learn_days": "Son günlerden öğren",
+          "em_ai_solar_correction": "Güneş tahminini düzelt",
           "go_back": "Önceki sayfaya dön"
         },
         "data_description": {
@@ -315,7 +319,11 @@
           "em_ai_solar_forecast_entity": "Enerji panosunun güneş tahminini kullanmak için boş bırakın. Öznitelikleri arasında saatlik tahmin bulunan bir sensör, örneğin Solcast'in bugünkü tahmini.",
           "em_ai_load_entities": "Enerji Yöneticisi'nin büyük yükleri zaten dahil. Planın çalışma zamanları önerebileceği anahtarları veya diğer yükleri ekleyin.",
           "em_ai_import_limit_w": "Şebekeden şarj bu çekişin altında kalır, örneğin ana sigortanız. Boş: yalnızca şarj gücü sınırlar.",
-          "em_ai_notes": "Modelin bilmesi gereken her şey, örneğin: araç 07:00'ye kadar şarj olmalı."
+          "em_ai_notes": "Modelin bilmesi gereken her şey, örneğin: araç 07:00'ye kadar şarj olmalı.",
+          "em_ai_house_power_entity": "İnverterin ev yükünü kullanmak için boş bırakın. Plan, bu sensörün geçmişinden evin tüketimini günün her saati için, hafta içi ve hafta sonu ayrı olarak öğrenir; kendisinin planladığı ısı pompası ve EV şarj cihazı hariç.",
+          "em_ai_pv_power_entities": "İnverterin PV gücünü ve enerji yöneticisinin diğer PV inverterlerini kullanmak için boş bırakın. Günün her saatinde ne kadar saptığını öğrenmek için güneş tahminiyle karşılaştırılır.",
+          "em_ai_learn_days": "Ev tüketiminin ve güneş düzeltmesinin öğrenildiği geçmiş gün sayısı. Yakın günler daha çok sayılır.",
+          "em_ai_solar_correction": "Güneş tahminini günün her saati için ne kadarının gerçekleştiğine göre ölçekleyin. Pil doluyken paneller kısılmış olabileceğinden bu saatler dışarıda bırakılır."
         }
       },
       "em_ai_heating": {

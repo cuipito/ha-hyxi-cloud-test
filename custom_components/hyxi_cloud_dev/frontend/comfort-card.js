@@ -130,6 +130,8 @@ const TEXT = {
     plan_price: "Price",
     plan_battery: "Battery",
     plan_heat: "Heat pump",
+    plan_solar: "Solar",
+    plan_house: "House",
     plan_cost_col: "Cost",
     plan_follow: "The Energy Manager follows this plan.",
     plan_not_followed: "Only a preview: turn on Follow AI plan to let the Energy Manager carry it out.",
@@ -243,6 +245,8 @@ const TEXT = {
     plan_price: "Prijs",
     plan_battery: "Batterij",
     plan_heat: "Warmtepomp",
+    plan_solar: "Zon",
+    plan_house: "Huis",
     plan_cost_col: "Kosten",
     plan_follow: "Het energiebeheer volgt dit plan.",
     plan_not_followed: "Alleen een voorbeeld: zet AI-plan volgen aan om het energiebeheer het te laten uitvoeren.",
@@ -702,9 +706,13 @@ class HyxiComfortCard extends HTMLElement {
       timeZone: locale.time_zone === "local" ? undefined : config.time_zone,
     });
     const heat = hours.some((hour) => hour.heating);
+    const solar = hours.some((hour) => hour.solar_kwh > 0);
+    const kwh = (value) => (value > 0 ? `${this._number(value, 1)}\u00a0kWh` : "");
     const head = [
       this._t("plan_time"),
       this._t("plan_price"),
+      solar ? this._t("plan_solar") : null,
+      this._t("plan_house"),
       this._t("plan_battery"),
       car ? this._t("plan_car") : null,
       heat ? this._t("plan_heat") : null,
@@ -712,12 +720,10 @@ class HyxiComfortCard extends HTMLElement {
     ].filter((cell) => cell !== null);
     const rows = hours.map((hour) => {
       const battery = `${this._t(`b_${hour.battery}`)} · ${this._number(hour.soc, 0)}%`;
-      const cells = [
-        clock.format(new Date(hour.start)),
-        this._euro(hour.marginal_price, 2),
-        escape(battery),
-      ];
-      if (car) cells.push(hour.car_kwh > 0 ? `${this._number(hour.car_kwh, 1)}\u00a0kWh` : "");
+      const cells = [clock.format(new Date(hour.start)), this._euro(hour.marginal_price, 2)];
+      if (solar) cells.push(kwh(hour.solar_kwh));
+      cells.push(kwh(hour.house_kwh), escape(battery));
+      if (car) cells.push(kwh(hour.car_kwh));
       if (heat) {
         // The indoor temperature the house reaches, the setpoint on hover.
         const known = (value) => value !== null && value !== undefined;

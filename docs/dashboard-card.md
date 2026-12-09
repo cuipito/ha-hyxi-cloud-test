@@ -35,7 +35,7 @@ After an update of the integration, reload the browser page once to get the new 
 
 - Tiles: what the plan costs over its hours and, when it places the car's charge, how many kWh it plans for the car (or how many don't fit).
 - Saving: the cost **without steering** (the battery self-consuming, the car charging straight away, the thermostat at the target) next to the plan's.
-- Table: per hour the marginal price, what the battery does with its charge level, the car's kWh, the heat pump's action with the indoor temperature the house is planned to reach (hover it for the setpoint), and the hour's cost.
+- Table: per hour the marginal price, the solar forecast and the house's use the hour was planned with (see [learned forecasts](ai-planner.md#learned-forecasts)), what the battery does with its charge level, the car's kWh, the heat pump's action with the indoor temperature the house is planned to reach (hover it for the setpoint), and the hour's cost.
 - The note says whether the Energy Manager follows the plan (**Follow AI plan**).
 
 **Heat pump.** The slider is the **Comfort vs cost** setting: 0 puts comfort first, 10 puts cost first.

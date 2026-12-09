@@ -1256,6 +1256,15 @@ class EnergyManagerEngine:
             solar_remaining_wh=self._get_forecast_remaining_wh(),
         )
 
+    def own_sensor(self, key: str) -> str | None:
+        """The entity id of this inverter's own `key` sensor, when it has one."""
+        return self._find_entity_id("sensor", key)
+
+    @property
+    def extra_pv_entities(self) -> tuple[str, ...]:
+        """The other PV inverters' power sensors."""
+        return self._extra_pv_entities
+
     def em_param(self, key: str) -> float:
         """One of the Energy Manager's number or switch parameters."""
         return self._get_param(key)
