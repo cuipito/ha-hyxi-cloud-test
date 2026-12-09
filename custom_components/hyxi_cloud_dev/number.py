@@ -330,6 +330,9 @@ EM_EV_BATTERY_FIRST_SOC = EMNumberDef(
 EM_EV_TARGET_SOC = EMNumberDef(
     "ev_target_soc", "%", 10, 100, 5, "mdi:battery-charging-80"
 )
+# The hour of the day the car has to be charged by: the built-in planner
+# (joint_plan.py) places its charge before it.
+EM_EV_READY_BY = EMNumberDef("ev_ready_by", "h", 0, 23, 1, "mdi:clock-end")
 # 0 charges from solar surplus only, 10 whatever the cost (ev_charger.py).
 EM_EV_CHARGE_LEVEL = EMNumberDef("ev_charge_level", None, 0, 10, 1, "mdi:ev-station")
 
@@ -458,6 +461,7 @@ def _build_em_numbers(
         entities.append(EMSliderNumber(coordinator, em_sn, EM_EV_CHARGE_LEVEL))
         if entry.options.get(CONF_EM_EV_CAR_SOC_ENTITY):
             entities.append(EMParameterNumber(coordinator, em_sn, EM_EV_TARGET_SOC))
+            entities.append(EMParameterNumber(coordinator, em_sn, EM_EV_READY_BY))
     return entities
 
 

@@ -913,6 +913,7 @@ CONF_EM_AI_HP_COP_ENTITY = "em_ai_heat_pump_cop_entity"
 CONF_EM_AI_HP_RATED_W = "em_ai_heat_pump_rated_w"
 CONF_EM_AI_PREHEAT_OFFSET = "em_ai_preheat_offset"
 CONF_EM_AI_MIN_TEMP = "em_ai_min_temp"
+CONF_EM_AI_HOUSE_HOURS = "em_ai_house_time_constant_h"
 CONF_EM_AI_LOAD_ENTITIES = "em_ai_load_entities"
 CONF_EM_AI_IMPORT_LIMIT = "em_ai_import_limit_w"
 CONF_EM_AI_NOTES = "em_ai_notes"
@@ -923,6 +924,9 @@ EM_AI_DEFAULT_RUNS_PER_DAY = 4
 EM_AI_DEFAULT_HORIZON = 24
 EM_AI_DEFAULT_PREHEAT_OFFSET = 1.5
 EM_AI_DEFAULT_MIN_TEMP = 16.0
+# Hours the house takes to lose about two thirds of its warmth above the
+# outdoor temperature with the heating off: a typical insulated house.
+EM_AI_DEFAULT_HOUSE_HOURS = 40.0
 EM_AI_OPTION_KEYS = (
     CONF_EM_AI_ENABLED,
     CONF_EM_AI_BACKEND,
@@ -943,6 +947,7 @@ EM_AI_OPTION_KEYS = (
     CONF_EM_AI_HP_RATED_W,
     CONF_EM_AI_PREHEAT_OFFSET,
     CONF_EM_AI_MIN_TEMP,
+    CONF_EM_AI_HOUSE_HOURS,
     CONF_EM_AI_LOAD_ENTITIES,
     CONF_EM_AI_IMPORT_LIMIT,
     CONF_EM_AI_NOTES,
@@ -1052,6 +1057,7 @@ EM_DEFAULTS: dict[str, int | float] = {
     "ev_battery_first_soc": 80,
     "ev_charge_level": 0,
     "ev_target_soc": 80,
+    "ev_ready_by": 7,
     "ai_target_temperature": 20.5,
 }
 EM_LOOP_INTERVAL = 15  # seconds

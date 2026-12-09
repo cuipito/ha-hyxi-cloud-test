@@ -20,6 +20,11 @@ charger may take from the grid, linearly:
   - 10, or the fast charge switch on: charge at the top current, whatever
     the surplus.
 
+While the Energy Manager follows a plan that places the car's charge (the
+built-in planner, joint_plan.py), levels 1 to 9 follow the plan instead:
+the top current, as at level 10, in the plan's charging hours, and solar
+surplus only, as at level 0, in the others.
+
 All levels respect the main fuse when phase current sensors are set. The
 battery doesn't discharge into the charger: its power counts as a large
 load.
@@ -50,8 +55,9 @@ from homeassistant.const import (
     STATE_UNKNOWN,
 )
 from homeassistant.core import HomeAssistant, State
+from homeassistant.util import dt as dt_util
 
-from . import grid_limits
+from . import comfort_preview, grid_limits
 from .const import (
     CONF_EM_EV_CAR_CAPACITY,
     CONF_EM_EV_CAR_SOC_ENTITY,
@@ -126,6 +132,7 @@ EV_TRACE_KEYS = (
     "phase_limit_a",
     "commands",
     "dry_run",
+    "plan",
 )
 
 
@@ -331,6 +338,47 @@ class EVChargerController:
         level = round(self._engine._get_param("ev_charge_level"))
         return int(min(max(level, 0), MAX_CHARGE_LEVEL))
 
+    def car(self) -> comfort_preview.CarBattery | None:
+        """The car's battery, from its charge level sensor, its capacity and
+        the target charge level; None without them."""
+        config = self.config
+        capacity = config.car_capacity_kwh
+        state = (
+            self._hass.states.get(config.car_soc_entity)
+            if config.car_soc_entity and capacity
+            else None
+        )
+        if state is None or capacity is None:
+            return None
+        level = comfort_preview.car_level_kwh(
+            state.state, state.attributes.get("unit_of_measurement"), capacity
+        )
+        if level is None:
+            return None
+        target = float(self._engine._get_param("ev_target_soc"))
+        return comfort_preview.CarBattery(capacity, level, target)
+
+    def plan_level(self, level: int) -> tuple[int, str | None]:
+        """The charge level a followed plan gives for now: at levels 1 to 9,
+        10 in one of its charging hours for the car and 0 outside them, when
+        the plan places the car's charge. Also what the plan says, for the
+        trace; None when no plan steers the charger."""
+        if not 0 < level < MAX_CHARGE_LEVEL:
+            return level, None
+        engine = self._engine
+        planner = getattr(engine._coordinator, "ai_planner", None)
+        plan = planner.plan if planner is not None else None
+        if planner is None or plan is None or not engine._get_param("ai_follow_plan"):
+            return level, None
+        switch = self.config.switch_entity
+        windows = [w for w in plan.loads if w.entity_id == switch]
+        if not windows and not planner.plans_car:
+            return level, None
+        now = dt_util.utcnow()
+        if any(w.start <= now < w.end for w in windows):
+            return MAX_CHARGE_LEVEL, "charging hour"
+        return 0, "solar only until the next charging hour"
+
     def grid_allowance_w(self, level: int) -> float:
         """The grid power the charger may take on top of the surplus at
         level: linear from nothing at 0 to its top power at 10."""
@@ -393,7 +441,7 @@ class EVChargerController:
         if config.current_entity and not _usable(current_state):
             self._set(EVStatus.UNAVAILABLE, entity=config.current_entity)
             return
-        level = self.charge_level
+        level, plan = self.plan_level(self.charge_level)
         full = level >= MAX_CHARGE_LEVEL
         if not full and not _usable(self._hass.states.get(self._engine._p1_entity)):
             await self.async_fail_safe("The grid meter is unavailable")
@@ -412,7 +460,7 @@ class EVChargerController:
             allocation.actions[EV_LOAD_KEY], runtime, current_state
         )
         self._runtime = commit({EV_LOAD_KEY: runtime}, allocation, now)[EV_LOAD_KEY]
-        self._record(s, _Step(load, runtime, tick, allocation, level), commands)
+        self._record(s, _Step(load, runtime, tick, allocation, level), commands, plan)
 
     def _sync_runtime(self, switch: State, current_state: State | None) -> LoadRuntime:
         """The runtime with the charger's actual state; in dry run the
@@ -543,7 +591,13 @@ class EVChargerController:
             blocking=True,
         )
 
-    def _record(self, s: DecisionState, step: _Step, commands: list[str]) -> None:
+    def _record(
+        self,
+        s: DecisionState,
+        step: _Step,
+        commands: list[str],
+        plan: str | None = None,
+    ) -> None:
         """Keep the step's state, reason and figures for the trace."""
         config = self.config
         load, runtime, tick, allocation, level = step
@@ -557,7 +611,11 @@ class EVChargerController:
         target_a = config.amps(action.power_w) if action.on else None
         left = allocation.budget_w - battery
         values = {
-            "forced_by": "Fast charge is on" if self.fast_charge else "Charge level 10",
+            "forced_by": "Fast charge is on"
+            if self.fast_charge
+            else "The plan's charging hour"
+            if plan
+            else "Charge level 10",
             "level": level,
             "allowance_w": round(tick.grid_allowance_w),
             "target_a": target_a,
@@ -599,6 +657,7 @@ class EVChargerController:
                 "phase_limit_a": tick.limits.phase_limit_a,
                 "commands": commands,
                 "dry_run": self._engine.dry_run,
+                "plan": plan,
             }
         )
         _LOGGER.debug("EM EV charger: %s %s", state, self._trace)

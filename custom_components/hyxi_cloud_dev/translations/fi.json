@@ -163,7 +163,7 @@
           "em_dry_run": "Testitila (ei API-kutsuja)",
           "em_tariff_supplier": "Sähkönmyyjä (dynaamiset hinnat)",
           "em_ev_enabled": "Sähköauton laturi (valinnainen)",
-          "em_ai_enabled": "Tekoälyenergiasuunnittelija (valinnainen)",
+          "em_ai_enabled": "Energiasuunnittelija (valinnainen)",
           "go_back": "Palaa edelliselle sivulle"
         },
         "data_description": {
@@ -171,7 +171,7 @@
           "em_big_load_entities": "Suurten kuormien, kuten sähköauton laturin tai lämpöpumpun, tehoanturit. Energianhallinta ei pura akkua niihin: kun jokin niistä on käynnissä eikä aurinko kata sitä, akku kattaa vain muun talon kulutuksen, ja suuren kuorman akkutuki jättää ne huomiotta. Käytä antureita, jotka päivittyvät muutaman sekunnin välein. Ehdotettu Energia-kojelaudalta: laitteet, jotka käyttivät viimeisten 30 päivän aikana tunnin sisällä 1 kWh tai enemmän. Lyhyet piikit, kuten vedenkeitin, ja pienet tasaiset kuormat, kuten jääkaappi, jätetään pois.",
           "em_tariff_supplier": "Valitse sähkönmyyjäsi, jotta Energy Manager voi lukea dynaamiset sähkönhintasi. Pidä \"No dynamic prices\" kiinteähintaisessa sopimuksessa.",
           "em_ev_enabled": "Anna Energy Managerin kytkeä sähköauton laturi ja säätää latausvirtaa aurinkoylijäämän mukaan. Asetukset tulevat seuraavalla sivulla.",
-          "em_ai_enabled": "Tekoälymalli suunnittelee akun, lämpöpumpun ja suuret kuormat hintojen, aurinkoennusteen ja lämpötilojen perusteella. Tiedot lähetetään seuraavaksi valitsemallesi mallille."
+          "em_ai_enabled": "Suunnittele akku, lämpöpumppu, sähköauton laturi ja suuret kuormat hintojen, aurinkoennusteen ja lämpötilojen mukaan: sisäänrakennetulla suunnittelijalla tai seuraavaksi valitsemallasi tekoälymallilla (tiedot menevät silloin sille mallille)."
         }
       },
       "em_ev_charger": {
@@ -267,10 +267,11 @@
         }
       },
       "em_ai_backend": {
-        "title": "Tekoälymalli",
-        "description": "Miten Energy Manager tavoittaa mallin? Tekoälytehtävät käyttävät Home Assistantiin määritettyjä tekoälyintegraatioita (OpenAI, Google Gemini, Anthropic Claude, Ollama ym.). Käytä OpenAI-yhteensopivaa päätepistettä paikalliselle llama.cpp-, LM Studio- tai vLLM-palvelimelle.",
+        "title": "Suunnittelija",
+        "description": "Mikä suunnittelija tekee energiasuunnitelman? Sisäänrakennettu suunnittelija suunnittelee akun, sähköauton laturin ja lämpöpumpun yhdessä 15 minuutin välein tällä koneella ilman tekoälyä. Tai anna tekoälymallin suunnitella: tekoälytehtävät käyttävät Home Assistantiin määritettyjä tekoälyintegraatioita (OpenAI, Google Gemini, Anthropic Claude, Ollama ja muut); käytä OpenAI-yhteensopivaa päätepistettä paikalliselle llama.cpp-, LM Studio- tai vLLM-palvelimelle.",
         "menu_options": {
-          "em_ai_ai_task": "Home Assistantin tekoälyintegraation tekoälytehtävä (suositeltu)",
+          "em_ai_optimizer": "Sisäänrakennettu suunnittelija, ei tekoälyä (suositeltu)",
+          "em_ai_ai_task": "Home Assistantin tekoälyintegraation tekoälytehtävä",
           "em_ai_openai": "OpenAI-yhteensopiva päätepiste (llama.cpp, LM Studio, vLLM, ...)",
           "go_back": "Palaa edelliselle sivulle"
         }
@@ -328,13 +329,15 @@
           "em_ai_heat_pump_rated_w": "Lämpöpumpun nimellisteho (valinnainen)",
           "em_ai_preheat_offset": "Esilämmitysmarginaali",
           "em_ai_min_temp": "Sisälämpötilan minimi",
+          "em_ai_house_time_constant_h": "Talon jäähtymisaika",
           "go_back": "Palaa edelliselle sivulle"
         },
         "data_description": {
           "em_ai_preheat_offset": "Kuinka paljon tavoitteen yli suunnitelma saa esilämmittää ja alittaa sen eco-tunteina.",
           "em_ai_min_temp": "Talo ei koskaan jäähdy tämän alle. Mukavuudella 10 se pysyy tavoitteessa.",
           "em_ai_indoor_temp_entity": "Jätä tyhjäksi, niin käytetään termostaatin omaa lämpötilaa.",
-          "em_ai_heat_pump_power_entity": "Lasketaan myös suureksi kuormaksi, joten sitä ei tarvitse lisätä sinne."
+          "em_ai_heat_pump_power_entity": "Lasketaan myös suureksi kuormaksi, joten sitä ei tarvitse lisätä sinne.",
+          "em_ai_house_time_constant_h": "Kuinka hitaasti talo jäähtyy lämmityksen ollessa pois: tunnit, joissa se menettää noin kaksi kolmasosaa ulkolämpötilan ylittävästä lämmöstään. 40 h sopii tavalliseen eristettyyn taloon; enemmän hyvin eristetylle tai massiiviselle talolle. Sisäänrakennettu suunnittelija käyttää tätä varastoidakseen lämpöä taloon halpoina tunteina."
         }
       }
     },
@@ -1150,6 +1153,9 @@
       },
       "em_ev_target_soc": {
         "name": "Sähköauton tavoitevaraustaso"
+      },
+      "em_ev_ready_by": {
+        "name": "Sähköauto valmiina klo"
       }
     },
     "switch": {

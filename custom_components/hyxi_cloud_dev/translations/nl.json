@@ -163,7 +163,7 @@
           "em_dry_run": "Testmodus (geen API-aanroepen)",
           "em_tariff_supplier": "Energieleverancier (dynamische prijzen)",
           "em_ev_enabled": "Laadpaal (optioneel)",
-          "em_ai_enabled": "AI-energieplanner (optioneel)",
+          "em_ai_enabled": "Energieplanner (optioneel)",
           "go_back": "Terug naar de vorige pagina"
         },
         "data_description": {
@@ -171,7 +171,7 @@
           "em_big_load_entities": "Vermogenssensoren van grote verbruikers zoals een laadpaal of een warmtepomp. Energiebeheer ontlaadt de batterij niet in deze verbruikers: zolang er een draait en de zon die niet dekt, dekt de batterij alleen de rest van het huis, en batterijondersteuning bij hoge belasting laat ze buiten beschouwing. Gebruik sensoren die om de paar seconden bijwerken. Voorgesteld vanuit het Energie-dashboard: apparaten die in de afgelopen 30 dagen binnen één uur 1 kWh of meer verbruikten. Korte pieken zoals een waterkoker en kleine constante verbruikers zoals een koelkast vallen erbuiten.",
           "em_tariff_supplier": "Kies je leverancier zodat de Energy Manager je dynamische stroomprijzen kan lezen. Laat \"No dynamic prices\" staan bij een vast contract.",
           "em_ev_enabled": "Laat de Energy Manager een laadpaal schakelen en de laadstroom instellen op basis van zonne-overschot. De instellingen volgen op de volgende pagina.",
-          "em_ai_enabled": "Laat een AI-model de batterij, warmtepomp en grote verbruikers plannen op basis van prijzen, zonneverwachting en temperaturen. De gegevens gaan naar het model dat je hierna kiest."
+          "em_ai_enabled": "Plan de batterij, warmtepomp, laadpaal en grote verbruikers op basis van prijzen, zonneverwachting en temperaturen: met de ingebouwde planner, of met een AI-model dat je hierna kiest (de gegevens gaan dan naar dat model)."
         }
       },
       "em_ev_charger": {
@@ -267,10 +267,11 @@
         }
       },
       "em_ai_backend": {
-        "title": "AI-model",
-        "description": "Hoe bereikt de Energy Manager het model? AI-taken gebruiken de AI-integraties die in Home Assistant zijn ingesteld (OpenAI, Google Gemini, Anthropic Claude, Ollama en andere). Gebruik een OpenAI-compatibel endpoint voor een lokale llama.cpp-, LM Studio- of vLLM-server.",
+        "title": "Planner",
+        "description": "Welke planner maakt het energieplan? De ingebouwde planner plant de batterij, laadpaal en warmtepomp samen, elke 15 minuten op deze machine, zonder AI. Of laat een AI-model plannen: AI-taken gebruiken de AI-integraties in Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama en andere); gebruik een OpenAI-compatibel endpoint voor een lokale llama.cpp-, LM Studio- of vLLM-server.",
         "menu_options": {
-          "em_ai_ai_task": "AI-taak van een Home Assistant AI-integratie (aanbevolen)",
+          "em_ai_optimizer": "Ingebouwde planner, zonder AI (aanbevolen)",
+          "em_ai_ai_task": "AI-taak van een Home Assistant AI-integratie",
           "em_ai_openai": "OpenAI-compatibel endpoint (llama.cpp, LM Studio, vLLM, ...)",
           "go_back": "Terug naar de vorige pagina"
         }
@@ -328,13 +329,15 @@
           "em_ai_heat_pump_rated_w": "Nominaal vermogen warmtepomp (optioneel)",
           "em_ai_preheat_offset": "Voorverwarmmarge",
           "em_ai_min_temp": "Minimale binnentemperatuur",
+          "em_ai_house_time_constant_h": "Afkoeltijd van het huis",
           "go_back": "Terug naar de vorige pagina"
         },
         "data_description": {
           "em_ai_preheat_offset": "Hoeveel boven het doel het plan mag voorverwarmen, en eronder in eco-uren.",
           "em_ai_min_temp": "Het huis koelt nooit verder af dan dit. Bij comfort 10 blijft het op het doel.",
           "em_ai_indoor_temp_entity": "Laat leeg om de eigen temperatuur van de thermostaat te gebruiken.",
-          "em_ai_heat_pump_power_entity": "Telt ook als grote verbruiker, dus je hoeft hem daar niet toe te voegen."
+          "em_ai_heat_pump_power_entity": "Telt ook als grote verbruiker, dus je hoeft hem daar niet toe te voegen.",
+          "em_ai_house_time_constant_h": "Hoe langzaam het huis afkoelt met de verwarming uit: de uren waarin het ongeveer twee derde van zijn warmte boven de buitentemperatuur verliest. 40 uur past bij een gemiddeld geïsoleerd huis; hoger bij een goed geïsoleerd of zwaar gebouwd huis. De ingebouwde planner gebruikt dit om in goedkope uren warmte in het huis op te slaan."
         }
       }
     },
@@ -1150,6 +1153,9 @@
       },
       "em_ev_target_soc": {
         "name": "EV-doellaadniveau"
+      },
+      "em_ev_ready_by": {
+        "name": "Auto klaar om"
       }
     },
     "switch": {

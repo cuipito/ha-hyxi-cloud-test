@@ -24,6 +24,7 @@ from .const import (
     CONF_EM_AI_CLIMATE_ENTITY,
     CONF_EM_AI_ENABLED,
     CONF_EM_AI_HORIZON,
+    CONF_EM_AI_HOUSE_HOURS,
     CONF_EM_AI_HP_COP_ENTITY,
     CONF_EM_AI_HP_POWER_ENTITY,
     CONF_EM_AI_HP_RATED_W,
@@ -117,6 +118,7 @@ from .const import (
     DETECTION_TIMEOUT,
     DOMAIN,
     EM_AI_DEFAULT_HORIZON,
+    EM_AI_DEFAULT_HOUSE_HOURS,
     EM_AI_DEFAULT_INTERVAL,
     EM_AI_DEFAULT_MIN_TEMP,
     EM_AI_DEFAULT_PREHEAT_OFFSET,
@@ -596,13 +598,17 @@ HEAT_PUMP_STEERING_KEYS = (
     CONF_EM_AI_HP_RATED_W,
     CONF_EM_AI_PREHEAT_OFFSET,
     CONF_EM_AI_MIN_TEMP,
+    CONF_EM_AI_HOUSE_HOURS,
 )
 
 
 def _build_ai_inputs_schema(options: Mapping[str, Any]) -> vol.Schema:
-    """How often and how far ahead to plan, and the planner's data."""
-    return vol.Schema(
-        {
+    """How often and how far ahead to plan, and the planner's data. The
+    built-in planner plans every 15 minutes and takes no notes, so it isn't
+    asked how often or for notes."""
+    model_only: dict[Any, Any] = {}
+    if options.get(CONF_EM_AI_BACKEND) != Backend.OPTIMIZER:
+        model_only = {
             vol.Required(
                 CONF_EM_AI_INTERVAL,
                 default=options.get(CONF_EM_AI_INTERVAL, EM_AI_DEFAULT_INTERVAL),
@@ -617,24 +623,28 @@ def _build_ai_inputs_schema(options: Mapping[str, Any]) -> vol.Schema:
                     min=1, max=24, step=1, mode=selector.NumberSelectorMode.BOX
                 )
             ),
-            vol.Required(
-                CONF_EM_AI_HORIZON,
-                default=options.get(CONF_EM_AI_HORIZON, EM_AI_DEFAULT_HORIZON),
-            ): _price_number(6, 48, 1, "h"),
-            **_optional_entity(CONF_EM_AI_SOLAR_ENTITY, "sensor"),
-            **_optional_entity(CONF_EM_AI_WEATHER_ENTITY, "weather"),
-            **_optional_entity(CONF_EM_AI_OUTDOOR_ENTITY, "sensor"),
-            **_optional_entity(
-                CONF_EM_AI_LOAD_ENTITIES,
-                ["sensor", "switch", "number", "select"],
-                multiple=True,
-            ),
-            vol.Optional(CONF_EM_AI_IMPORT_LIMIT): _price_number(0, 50000, 100, "W"),
-            vol.Optional(CONF_EM_AI_NOTES): selector.TextSelector(
-                selector.TextSelectorConfig(multiline=True)
-            ),
         }
-    )
+    schema: dict[Any, Any] = {
+        **model_only,
+        vol.Required(
+            CONF_EM_AI_HORIZON,
+            default=options.get(CONF_EM_AI_HORIZON, EM_AI_DEFAULT_HORIZON),
+        ): _price_number(6, 48, 1, "h"),
+        **_optional_entity(CONF_EM_AI_SOLAR_ENTITY, "sensor"),
+        **_optional_entity(CONF_EM_AI_WEATHER_ENTITY, "weather"),
+        **_optional_entity(CONF_EM_AI_OUTDOOR_ENTITY, "sensor"),
+        **_optional_entity(
+            CONF_EM_AI_LOAD_ENTITIES,
+            ["sensor", "switch", "number", "select"],
+            multiple=True,
+        ),
+        vol.Optional(CONF_EM_AI_IMPORT_LIMIT): _price_number(0, 50000, 100, "W"),
+    }
+    if model_only:
+        schema[vol.Optional(CONF_EM_AI_NOTES)] = selector.TextSelector(
+            selector.TextSelectorConfig(multiline=True)
+        )
+    return vol.Schema(schema)
 
 
 def _build_ai_heating_schema(options: Mapping[str, Any]) -> vol.Schema:
@@ -656,6 +666,10 @@ def _build_ai_heating_schema(options: Mapping[str, Any]) -> vol.Schema:
                 CONF_EM_AI_MIN_TEMP,
                 default=options.get(CONF_EM_AI_MIN_TEMP, EM_AI_DEFAULT_MIN_TEMP),
             ): _price_number(5, 25, 0.5, "°C"),
+            vol.Required(
+                CONF_EM_AI_HOUSE_HOURS,
+                default=options.get(CONF_EM_AI_HOUSE_HOURS, EM_AI_DEFAULT_HOUSE_HOURS),
+            ): _price_number(5, 200, 1, "h"),
         }
     )
 
@@ -2127,6 +2141,21 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
             menu_options=[f"em_ai_{backend.value}" for backend in Backend],
         )
 
+    async def async_step_em_ai_optimizer(self, user_input=None):
+        """Use the built-in planner: nothing to ask about a model."""
+        self._options[CONF_EM_AI_BACKEND] = Backend.OPTIMIZER.value
+        for key in (
+            CONF_EM_AI_TASK_ENTITY,
+            CONF_EM_AI_URL,
+            CONF_EM_AI_MODEL,
+            CONF_EM_AI_API_KEY,
+            CONF_EM_AI_INTERVAL,
+            CONF_EM_AI_RUNS_PER_DAY,
+            CONF_EM_AI_NOTES,
+        ):
+            self._options.pop(key, None)
+        return await self.async_step_em_ai_inputs()
+
     async def async_step_em_ai_ai_task(self, user_input=None):
         """Use one of Home Assistant's AI Task entities."""
         if user_input is not None and user_input.get(GO_BACK):
@@ -2201,10 +2230,9 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         if user_input is not None and user_input.get(GO_BACK):
             return await self.async_step_go_back()
         if user_input is not None:
-            self._options[CONF_EM_AI_RUNS_PER_DAY] = int(
-                user_input[CONF_EM_AI_RUNS_PER_DAY]
-            )
-            self._options[CONF_EM_AI_INTERVAL] = int(user_input[CONF_EM_AI_INTERVAL])
+            for key in (CONF_EM_AI_RUNS_PER_DAY, CONF_EM_AI_INTERVAL):
+                if key in user_input:
+                    self._options[key] = int(user_input[key])
             self._options[CONF_EM_AI_HORIZON] = int(user_input[CONF_EM_AI_HORIZON])
             large_loads = set(self._options.get(CONF_EM_BIG_LOAD_ENTITIES, ()))
             user_input[CONF_EM_AI_LOAD_ENTITIES] = [
@@ -2237,6 +2265,7 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 CONF_EM_AI_PREHEAT_OFFSET
             ]
             self._options[CONF_EM_AI_MIN_TEMP] = user_input[CONF_EM_AI_MIN_TEMP]
+            self._options[CONF_EM_AI_HOUSE_HOURS] = user_input[CONF_EM_AI_HOUSE_HOURS]
             if not self._options.get(CONF_EM_AI_CLIMATE_ENTITY):
                 # Without a thermostat nothing is steered: the heating
                 # settings are left out. The power sensor stays, as a

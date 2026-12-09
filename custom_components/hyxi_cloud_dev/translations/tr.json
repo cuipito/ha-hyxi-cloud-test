@@ -163,7 +163,7 @@
           "em_dry_run": "Deneme Modu (API çağrısı yok)",
           "em_tariff_supplier": "Enerji tedarikçisi (dinamik fiyatlar)",
           "em_ev_enabled": "EV şarj cihazı (isteğe bağlı)",
-          "em_ai_enabled": "Yapay zekâ enerji planlayıcı (isteğe bağlı)",
+          "em_ai_enabled": "Enerji planlayıcı (isteğe bağlı)",
           "go_back": "Önceki sayfaya dön"
         },
         "data_description": {
@@ -171,7 +171,7 @@
           "em_big_load_entities": "EV şarj cihazı veya ısı pompası gibi büyük yüklerin güç sensörleri. Enerji Yöneticisi aküyü bunlara boşaltmaz: biri çalışırken ve güneş onu karşılamadığında akü yalnızca evin geri kalanını karşılar ve yüksek yük akü desteği bunları hesaba katmaz. Birkaç saniyede bir güncellenen sensörler kullanın. Enerji panosundan önerilir: son 30 günde bir saat içinde 1 kWh veya daha fazla tüketen cihazlar. Su ısıtıcısı gibi kısa tepeler ve buzdolabı gibi küçük sürekli yükler dahil edilmez.",
           "em_tariff_supplier": "Energy Manager'ın dinamik elektrik fiyatlarınızı okuyabilmesi için tedarikçinizi seçin. Sabit fiyatlı sözleşmede \"No dynamic prices\" seçeneğini koruyun.",
           "em_ev_enabled": "Energy Manager bir EV şarj cihazını açıp kapatsın ve şarj akımını güneş fazlasına göre ayarlasın. Ayarları sonraki sayfada.",
-          "em_ai_enabled": "Bir yapay zekâ modeli bataryayı, ısı pompasını ve büyük yükleri fiyatlara, güneş tahminine ve sıcaklıklara göre planlar. Veriler bir sonraki adımda seçtiğiniz modele gönderilir."
+          "em_ai_enabled": "Bataryayı, ısı pompasını, EV şarj cihazını ve büyük yükleri fiyatlar, güneş tahmini ve sıcaklıklara göre planlayın: yerleşik planlayıcıyla veya sonra seçeceğiniz bir yapay zekâ modeliyle (veriler o zaman o modele gider)."
         }
       },
       "em_ev_charger": {
@@ -267,10 +267,11 @@
         }
       },
       "em_ai_backend": {
-        "title": "Yapay zekâ modeli",
-        "description": "Energy Manager modele nasıl ulaşsın? Yapay zekâ görevleri Home Assistant'ta kurulu yapay zekâ entegrasyonlarını (OpenAI, Google Gemini, Anthropic Claude, Ollama ve diğerleri) kullanır. Yerel bir llama.cpp, LM Studio veya vLLM sunucusu için OpenAI uyumlu bir uç nokta kullanın.",
+        "title": "Planlayıcı",
+        "description": "Enerji planını hangi planlayıcı yapsın? Yerleşik planlayıcı bataryayı, EV şarj cihazını ve ısı pompasını yapay zekâ olmadan bu makinede 15 dakikada bir birlikte planlar. Ya da bir yapay zekâ modeli planlasın: yapay zekâ görevleri Home Assistant'ta kurulu yapay zekâ entegrasyonlarını kullanır (OpenAI, Google Gemini, Anthropic Claude, Ollama ve diğerleri); yerel llama.cpp, LM Studio veya vLLM sunucusu için OpenAI uyumlu bir uç nokta kullanın.",
         "menu_options": {
-          "em_ai_ai_task": "Home Assistant yapay zekâ entegrasyonunun yapay zekâ görevi (önerilen)",
+          "em_ai_optimizer": "Yerleşik planlayıcı, yapay zekâ yok (önerilen)",
+          "em_ai_ai_task": "Home Assistant yapay zekâ entegrasyonunun yapay zekâ görevi",
           "em_ai_openai": "OpenAI uyumlu uç nokta (llama.cpp, LM Studio, vLLM, ...)",
           "go_back": "Önceki sayfaya dön"
         }
@@ -328,13 +329,15 @@
           "em_ai_heat_pump_rated_w": "Isı pompası nominal gücü (isteğe bağlı)",
           "em_ai_preheat_offset": "Ön ısıtma payı",
           "em_ai_min_temp": "En düşük iç sıcaklık",
+          "em_ai_house_time_constant_h": "Evin soğuma süresi",
           "go_back": "Önceki sayfaya dön"
         },
         "data_description": {
           "em_ai_preheat_offset": "Planın hedefin ne kadar üstüne ön ısıtma yapabileceği ve eko saatlerde ne kadar altına inebileceği.",
           "em_ai_min_temp": "Ev asla bunun altına soğumaz. Konfor 10'da hedefte kalır.",
           "em_ai_indoor_temp_entity": "Termostatın kendi sıcaklığını kullanmak için boş bırakın.",
-          "em_ai_heat_pump_power_entity": "Büyük yük olarak da sayılır, bu yüzden oraya eklemenize gerek yok."
+          "em_ai_heat_pump_power_entity": "Büyük yük olarak da sayılır, bu yüzden oraya eklemenize gerek yok.",
+          "em_ai_house_time_constant_h": "Isıtma kapalıyken evin ne kadar yavaş soğuduğu: dış sıcaklığın üzerindeki ısısının yaklaşık üçte ikisini kaybetmesi için geçen saat. 40 saat tipik yalıtımlı bir eve uyar; iyi yalıtımlı veya ağır yapılı bir ev için daha yüksektir. Yerleşik planlayıcı bunu ucuz saatlerde evde ısı depolamak için kullanır."
         }
       }
     },
@@ -1150,6 +1153,9 @@
       },
       "em_ev_target_soc": {
         "name": "EV hedef şarj seviyesi"
+      },
+      "em_ev_ready_by": {
+        "name": "EV hazır saati"
       }
     },
     "switch": {

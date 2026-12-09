@@ -163,7 +163,7 @@
           "em_dry_run": "Testmodus (keine API-Aufrufe)",
           "em_tariff_supplier": "Energieversorger (dynamische Preise)",
           "em_ev_enabled": "Wallbox (optional)",
-          "em_ai_enabled": "KI-Energieplaner (optional)",
+          "em_ai_enabled": "Energieplaner (optional)",
           "go_back": "Zurück zur vorherigen Seite"
         },
         "data_description": {
@@ -171,7 +171,7 @@
           "em_big_load_entities": "Leistungssensoren großer Verbraucher wie einer Wallbox oder einer Wärmepumpe. Der Energie-Manager entlädt die Batterie nicht in diese Verbraucher: Solange einer läuft und Solarstrom ihn nicht deckt, deckt die Batterie nur den Rest des Hauses, und die Batterieunterstützung bei hoher Last lässt sie außen vor. Verwenden Sie Sensoren, die sich alle paar Sekunden aktualisieren. Vorschläge aus dem Energie-Dashboard: Geräte, die in den letzten 30 Tagen innerhalb einer Stunde 1 kWh oder mehr verbraucht haben. Kurze Spitzen wie ein Wasserkocher und kleine Dauerlasten wie ein Kühlschrank bleiben außen vor.",
           "em_tariff_supplier": "Wähle deinen Versorger, damit der Energy Manager deine dynamischen Strompreise lesen kann. Behalte \"No dynamic prices\" bei einem Festpreisvertrag.",
           "em_ev_enabled": "Lass den Energy Manager eine Wallbox schalten und ihren Ladestrom nach dem Solarüberschuss einstellen. Die Einstellungen folgen auf der nächsten Seite.",
-          "em_ai_enabled": "Ein KI-Modell plant Batterie, Wärmepumpe und große Verbraucher anhand von Preisen, Solarprognose und Temperaturen. Die Daten gehen an das Modell, das Sie als Nächstes wählen."
+          "em_ai_enabled": "Plane Batterie, Wärmepumpe, Wallbox und große Verbraucher anhand von Preisen, Solarprognose und Temperaturen: mit dem integrierten Planer oder mit einem KI-Modell, das du als Nächstes wählst (die Daten gehen dann an dieses Modell)."
         }
       },
       "em_ev_charger": {
@@ -267,10 +267,11 @@
         }
       },
       "em_ai_backend": {
-        "title": "KI-Modell",
-        "description": "Wie erreicht der Energy Manager das Modell? KI-Aufgaben nutzen die in Home Assistant eingerichteten KI-Integrationen (OpenAI, Google Gemini, Anthropic Claude, Ollama und andere). Für einen lokalen llama.cpp-, LM-Studio- oder vLLM-Server einen OpenAI-kompatiblen Endpunkt verwenden.",
+        "title": "Planer",
+        "description": "Welcher Planer erstellt den Energieplan? Der integrierte Planer plant Batterie, Wallbox und Wärmepumpe gemeinsam, alle 15 Minuten auf diesem Gerät, ohne KI. Oder lass ein KI-Modell planen: KI-Aufgaben nutzen die in Home Assistant eingerichteten KI-Integrationen (OpenAI, Google Gemini, Anthropic Claude, Ollama und andere); nutze einen OpenAI-kompatiblen Endpunkt für einen lokalen llama.cpp-, LM-Studio- oder vLLM-Server.",
         "menu_options": {
-          "em_ai_ai_task": "KI-Aufgabe einer Home-Assistant-KI-Integration (empfohlen)",
+          "em_ai_optimizer": "Integrierter Planer, ohne KI (empfohlen)",
+          "em_ai_ai_task": "KI-Aufgabe einer Home-Assistant-KI-Integration",
           "em_ai_openai": "OpenAI-kompatibler Endpunkt (llama.cpp, LM Studio, vLLM, ...)",
           "go_back": "Zurück zur vorherigen Seite"
         }
@@ -328,13 +329,15 @@
           "em_ai_heat_pump_rated_w": "Nennleistung der Wärmepumpe (optional)",
           "em_ai_preheat_offset": "Vorheiz-Spanne",
           "em_ai_min_temp": "Minimale Innentemperatur",
+          "em_ai_house_time_constant_h": "Auskühlzeit des Hauses",
           "go_back": "Zurück zur vorherigen Seite"
         },
         "data_description": {
           "em_ai_preheat_offset": "Wie weit der Plan über das Ziel vorheizen darf und in Eco-Stunden darunter bleiben darf.",
           "em_ai_min_temp": "Das Haus kühlt nie unter diesen Wert ab. Bei Komfort 10 bleibt es beim Ziel.",
           "em_ai_indoor_temp_entity": "Leer lassen, um die eigene Temperatur des Thermostats zu verwenden.",
-          "em_ai_heat_pump_power_entity": "Zählt auch als großer Verbraucher, muss dort also nicht hinzugefügt werden."
+          "em_ai_heat_pump_power_entity": "Zählt auch als großer Verbraucher, muss dort also nicht hinzugefügt werden.",
+          "em_ai_house_time_constant_h": "Wie langsam das Haus bei ausgeschalteter Heizung auskühlt: die Stunden, in denen es etwa zwei Drittel seiner Wärme über der Außentemperatur verliert. 40 h passen zu einem üblich gedämmten Haus; höher bei gut gedämmten oder massiven Häusern. Der integrierte Planer nutzt dies, um in günstigen Stunden Wärme im Haus zu speichern."
         }
       }
     },
@@ -1150,6 +1153,9 @@
       },
       "em_ev_target_soc": {
         "name": "EV-Ziel-Ladestand"
+      },
+      "em_ev_ready_by": {
+        "name": "E-Auto fertig um"
       }
     },
     "switch": {

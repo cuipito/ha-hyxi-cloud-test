@@ -163,7 +163,7 @@
           "em_dry_run": "Modo de Prueba (sin llamadas API)",
           "em_tariff_supplier": "Proveedor de energía (precios dinámicos)",
           "em_ev_enabled": "Cargador de VE (opcional)",
-          "em_ai_enabled": "Planificador de energía con IA (opcional)",
+          "em_ai_enabled": "Planificador energético (opcional)",
           "go_back": "Volver a la página anterior"
         },
         "data_description": {
@@ -171,7 +171,7 @@
           "em_big_load_entities": "Sensores de potencia de grandes cargas como un cargador de vehículo eléctrico o una bomba de calor. El Gestor de Energía no descarga la batería en ellas: mientras una funciona y la energía solar no la cubre, la batería solo cubre el resto de la casa, y la asistencia de batería por carga alta las excluye. Use sensores que se actualicen cada pocos segundos. Sugeridos desde el panel de Energía: dispositivos que consumieron 1 kWh o más en una hora en los últimos 30 días. Se excluyen picos cortos como un hervidor y cargas pequeñas constantes como una nevera.",
           "em_tariff_supplier": "Elige tu proveedor para que el Energy Manager pueda leer tus precios dinámicos de electricidad. Deja \"No dynamic prices\" si tienes un contrato de precio fijo.",
           "em_ev_enabled": "Deja que el Energy Manager encienda un cargador de VE y ajuste su corriente según el excedente solar. Sus ajustes vienen en la página siguiente.",
-          "em_ai_enabled": "Un modelo de IA planifica la batería, la bomba de calor y las cargas grandes según precios, previsión solar y temperaturas. Los datos van al modelo que elija a continuación."
+          "em_ai_enabled": "Planifica la batería, la bomba de calor, el cargador del VE y las cargas grandes según precios, previsión solar y temperaturas: con el planificador integrado o con un modelo de IA que eliges a continuación (los datos van entonces a ese modelo)."
         }
       },
       "em_ev_charger": {
@@ -267,10 +267,11 @@
         }
       },
       "em_ai_backend": {
-        "title": "Modelo de IA",
-        "description": "¿Cómo llega el Energy Manager al modelo? Las tareas de IA usan las integraciones de IA configuradas en Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama y otras). Use un endpoint compatible con OpenAI para un servidor local llama.cpp, LM Studio o vLLM.",
+        "title": "Planificador",
+        "description": "¿Qué planificador hace el plan energético? El planificador integrado planifica juntos la batería, el cargador del VE y la bomba de calor cada 15 minutos en esta máquina, sin IA. O deja que planifique un modelo de IA: las tareas de IA usan las integraciones de IA configuradas en Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama y otras); usa un endpoint compatible con OpenAI para un servidor local llama.cpp, LM Studio o vLLM.",
         "menu_options": {
-          "em_ai_ai_task": "Tarea de IA de una integración de IA de Home Assistant (recomendado)",
+          "em_ai_optimizer": "Planificador integrado, sin IA (recomendado)",
+          "em_ai_ai_task": "Tarea de IA de una integración de IA de Home Assistant",
           "em_ai_openai": "Endpoint compatible con OpenAI (llama.cpp, LM Studio, vLLM, ...)",
           "go_back": "Volver a la página anterior"
         }
@@ -328,13 +329,15 @@
           "em_ai_heat_pump_rated_w": "Potencia nominal de la bomba de calor (opcional)",
           "em_ai_preheat_offset": "Margen de precalentamiento",
           "em_ai_min_temp": "Temperatura interior mínima",
+          "em_ai_house_time_constant_h": "Tiempo de enfriamiento de la casa",
           "go_back": "Volver a la página anterior"
         },
         "data_description": {
           "em_ai_preheat_offset": "Cuánto puede el plan precalentar por encima del objetivo, y bajar de él en horas eco.",
           "em_ai_min_temp": "La casa nunca se enfría por debajo de esto. Con confort 10 se mantiene en el objetivo.",
           "em_ai_indoor_temp_entity": "Déjalo vacío para usar la temperatura del propio termostato.",
-          "em_ai_heat_pump_power_entity": "También cuenta como carga grande, así que no hace falta añadirla allí."
+          "em_ai_heat_pump_power_entity": "También cuenta como carga grande, así que no hace falta añadirla allí.",
+          "em_ai_house_time_constant_h": "Lo lento que se enfría la casa con la calefacción apagada: las horas que tarda en perder unos dos tercios de su calor por encima de la temperatura exterior. 40 h corresponde a una casa con aislamiento típico; más para una casa bien aislada o de construcción pesada. El planificador integrado lo usa para almacenar calor en la casa en las horas baratas."
         }
       }
     },
@@ -1150,6 +1153,9 @@
       },
       "em_ev_target_soc": {
         "name": "VE: nivel de carga objetivo"
+      },
+      "em_ev_ready_by": {
+        "name": "VE listo a las"
       }
     },
     "switch": {

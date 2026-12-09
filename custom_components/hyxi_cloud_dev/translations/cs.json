@@ -163,7 +163,7 @@
           "em_dry_run": "Zkušební režim (bez volání API)",
           "em_tariff_supplier": "Dodavatel energie (dynamické ceny)",
           "em_ev_enabled": "Nabíječka EV (volitelné)",
-          "em_ai_enabled": "AI plánovač energie (volitelné)",
+          "em_ai_enabled": "Energetický plánovač (volitelné)",
           "go_back": "Zpět na předchozí stránku"
         },
         "data_description": {
@@ -171,7 +171,7 @@
           "em_big_load_entities": "Senzory výkonu velkých spotřebičů, jako je nabíječka elektromobilu nebo tepelné čerpadlo. Správce energie do nich nevybíjí baterii: dokud některý běží a slunce ho nepokryje, baterie kryje jen zbytek domu a podpora baterie při vysoké zátěži je nezapočítává. Použijte senzory, které se aktualizují každých pár sekund. Navrženo z energetického panelu: zařízení, která za posledních 30 dní spotřebovala během jedné hodiny 1 kWh nebo více. Krátké špičky jako rychlovarná konvice a malé stálé spotřebiče jako lednice se vynechávají.",
           "em_tariff_supplier": "Vyberte svého dodavatele, aby Energy Manager mohl číst vaše dynamické ceny elektřiny. U smlouvy s pevnou cenou ponechte \"No dynamic prices\".",
           "em_ev_enabled": "Nechte Energy Manager zapínat nabíječku EV a nastavovat její proud podle solárního přebytku. Nastavení následuje na další stránce.",
-          "em_ai_enabled": "AI model naplánuje baterii, tepelné čerpadlo a velké spotřebiče podle cen, solární předpovědi a teplot. Data jdou do modelu, který zvolíte dále."
+          "em_ai_enabled": "Plánujte baterii, tepelné čerpadlo, nabíječku EV a velké spotřebiče podle cen, solární předpovědi a teplot: vestavěným plánovačem, nebo modelem AI, který vyberete dále (data pak jdou tomuto modelu)."
         }
       },
       "em_ev_charger": {
@@ -267,10 +267,11 @@
         }
       },
       "em_ai_backend": {
-        "title": "AI model",
-        "description": "Jak se Energy Manager k modelu připojí? AI úlohy používají AI integrace nastavené v Home Assistantu (OpenAI, Google Gemini, Anthropic Claude, Ollama a další). Pro místní server llama.cpp, LM Studio nebo vLLM použijte endpoint kompatibilní s OpenAI.",
+        "title": "Plánovač",
+        "description": "Který plánovač vytváří energetický plán? Vestavěný plánovač plánuje baterii, nabíječku EV a tepelné čerpadlo společně každých 15 minut na tomto stroji, bez AI. Nebo nechte plánovat model AI: úlohy AI používají integrace AI nastavené v Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama a další); pro místní server llama.cpp, LM Studio nebo vLLM použijte endpoint kompatibilní s OpenAI.",
         "menu_options": {
-          "em_ai_ai_task": "AI úloha integrace AI v Home Assistantu (doporučeno)",
+          "em_ai_optimizer": "Vestavěný plánovač, bez AI (doporučeno)",
+          "em_ai_ai_task": "Úloha AI integrace AI v Home Assistant",
           "em_ai_openai": "Endpoint kompatibilní s OpenAI (llama.cpp, LM Studio, vLLM, ...)",
           "go_back": "Zpět na předchozí stránku"
         }
@@ -328,13 +329,15 @@
           "em_ai_heat_pump_rated_w": "Jmenovitý výkon tepelného čerpadla (volitelné)",
           "em_ai_preheat_offset": "Rozpětí předehřevu",
           "em_ai_min_temp": "Minimální vnitřní teplota",
+          "em_ai_house_time_constant_h": "Doba chladnutí domu",
           "go_back": "Zpět na předchozí stránku"
         },
         "data_description": {
           "em_ai_preheat_offset": "O kolik nad cíl smí plán předehřát a o kolik pod něj jít v úsporných hodinách.",
           "em_ai_min_temp": "Dům nikdy nevychladne pod tuto hodnotu. Při komfortu 10 zůstane na cíli.",
           "em_ai_indoor_temp_entity": "Ponechte prázdné, chcete-li použít teplotu samotného termostatu.",
-          "em_ai_heat_pump_power_entity": "Počítá se také jako velký spotřebič, není tedy třeba ho tam přidávat."
+          "em_ai_heat_pump_power_entity": "Počítá se také jako velký spotřebič, není tedy třeba ho tam přidávat.",
+          "em_ai_house_time_constant_h": "Jak pomalu dům chladne při vypnutém topení: hodiny, za které ztratí asi dvě třetiny svého tepla nad venkovní teplotou. 40 h odpovídá běžně zateplenému domu; více u dobře zatepleného nebo masivního domu. Vestavěný plánovač to využívá k ukládání tepla v domě v levných hodinách."
         }
       }
     },
@@ -1150,6 +1153,9 @@
       },
       "em_ev_target_soc": {
         "name": "EV: cílový stav nabití"
+      },
+      "em_ev_ready_by": {
+        "name": "EV připraveno v"
       }
     },
     "switch": {

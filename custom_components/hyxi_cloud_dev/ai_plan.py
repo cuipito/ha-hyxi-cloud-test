@@ -44,8 +44,11 @@ _START_GRACE = SLOT
 
 
 class Backend(StrEnum):
-    """Where the planner sends its request."""
+    """Where the planner gets its plan."""
 
+    # The built-in planner (joint_plan.py): no model, plans the battery, the
+    # EV charger and the heat pump together.
+    OPTIMIZER = "optimizer"
     # A Home Assistant AI Task entity (OpenAI, Google Gemini, Anthropic
     # Claude, Ollama, OpenRouter, ... configured in Home Assistant).
     AI_TASK = "ai_task"
@@ -94,6 +97,11 @@ class PlanSlot:
     power_w: float | None = None
     heating: HeatingAction | None = None
     note: str = ""
+    # Self-consume, but discharging at most this many watts, and the
+    # thermostat setpoint for the hour (the built-in planner's; a model's
+    # plan never sets them).
+    discharge_cap_w: float | None = None
+    setpoint_c: float | None = None
 
     def contains(self, moment: datetime) -> bool:
         """Whether moment falls in this slot."""
@@ -101,14 +109,22 @@ class PlanSlot:
 
     def as_dict(self) -> dict[str, Any]:
         """The slot for an entity attribute."""
-        return {
-            "start": self.start.isoformat(),
-            "end": self.end.isoformat(),
-            "battery": self.battery.value,
-            "power_w": None if self.power_w is None else round(self.power_w),
-            "heating": self.heating.value if self.heating else None,
-            "note": self.note,
-        }
+        return (
+            {
+                "start": self.start.isoformat(),
+                "end": self.end.isoformat(),
+                "battery": self.battery.value,
+                "power_w": None if self.power_w is None else round(self.power_w),
+                "heating": self.heating.value if self.heating else None,
+                "note": self.note,
+            }
+            | (
+                {"discharge_cap_w": round(self.discharge_cap_w)}
+                if self.discharge_cap_w is not None
+                else {}
+            )
+            | ({"setpoint": self.setpoint_c} if self.setpoint_c is not None else {})
+        )
 
 
 @dataclass(frozen=True)
@@ -559,6 +575,17 @@ def battery_command(slot: PlanSlot, site: SiteNow) -> BatteryCommand:
         if power < MIN_COMMAND_W:
             return BatteryCommand("self_consume", None, "ai_plan_self_consume")
         return BatteryCommand("discharge", int(power), "ai_plan_discharge")
+    cap = slot.discharge_cap_w
+    if cap is not None and site.soc > site.soc_min:
+        # A capped discharge: the battery covers only part of the house's
+        # use, so a big load doesn't drain it. Never more than the use, so
+        # it never exports.
+        use = site.home_load_w - site.solar_w
+        if use > cap + MIN_COMMAND_W:
+            power = min(cap, site.max_discharge_w)
+            if power < MIN_COMMAND_W:
+                return BatteryCommand("idle", None, "ai_plan_hold")
+            return BatteryCommand("discharge", int(power), "ai_plan_partial_discharge")
     return BatteryCommand("self_consume", None, "ai_plan_self_consume")
 
 

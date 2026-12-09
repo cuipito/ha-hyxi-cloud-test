@@ -75,6 +75,8 @@ first share (below its battery-first SOC) comes from the surplus only. The
 main fuse limit, the minimum on and off times and the starts per hour hold
 at every level.
 
+With the built-in planner ([ai-planner.md](ai-planner.md#built-in-planner)), levels 1 to 9 and the car's charge level known, the plan places the car's charge in the cheapest hours before **EV ready by** (an hour from 0 to 23, 7 by default). While **Follow AI plan** is on the charger then charges at level 10 in the plan's charging hours and at level 0 (solar surplus only) in the others; the trace's `plan` says which.
+
 ## How it decides
 
 After every Energy Manager decision (every loop interval, 15 s by default):

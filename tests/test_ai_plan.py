@@ -427,3 +427,34 @@ def test_heating_affordable(price, max_price, free, expected):
 def test_heating_setpoint_minimum_above_target():
     settings = ai_plan.HeatingSettings(15, 18, 0, 1)
     assert ai_plan.heating_setpoint(HeatingAction.OFF, settings) == 15
+
+
+def test_a_discharge_cap_covers_only_part_of_a_big_load():
+    """The built-in planner's capped self-consume discharges at the cap
+    while the house uses more, holds for a cap too small to send, and is a
+    plain self-consume once the use is within the cap or at soc_min."""
+    slot = PlanSlot(
+        HOUR,
+        HOUR + timedelta(hours=1),
+        BatteryAction.SELF_CONSUME,
+        None,
+        discharge_cap_w=800,
+    )
+    big = _site(home_load_w=8000)
+    assert ai_plan.battery_command(slot, big) == ai_plan.BatteryCommand(
+        "discharge", 800, "ai_plan_partial_discharge"
+    )
+    tiny = PlanSlot(
+        HOUR,
+        HOUR + timedelta(hours=1),
+        BatteryAction.SELF_CONSUME,
+        None,
+        discharge_cap_w=60,
+    )
+    assert ai_plan.battery_command(tiny, big).mode == "idle"
+    assert ai_plan.battery_command(slot, _site(home_load_w=850)).mode == "self_consume"
+    assert ai_plan.battery_command(slot, _site(home_load_w=8000, soc=10)).mode == (
+        "self_consume"
+    )
+    assert slot.as_dict()["discharge_cap_w"] == 800
+    assert "discharge_cap_w" not in _slot(BatteryAction.HOLD).as_dict()

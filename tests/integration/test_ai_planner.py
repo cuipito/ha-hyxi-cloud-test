@@ -259,7 +259,12 @@ async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, clie
         hass, entry, ai=True, large_loads=["sensor.ev_power"]
     )
     assert menu["type"] == data_entry_flow.FlowResultType.MENU
-    assert menu["menu_options"] == ["em_ai_ai_task", "em_ai_openai", "go_back"]
+    assert menu["menu_options"] == [
+        "em_ai_optimizer",
+        "em_ai_ai_task",
+        "em_ai_openai",
+        "go_back",
+    ]
     form = await hass.config_entries.options.async_configure(
         menu["flow_id"], {"next_step_id": "em_ai_ai_task"}
     )

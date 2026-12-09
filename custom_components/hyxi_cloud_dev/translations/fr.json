@@ -163,7 +163,7 @@
           "em_dry_run": "Mode simulation (aucun appel API)",
           "em_tariff_supplier": "Fournisseur d'énergie (prix dynamiques)",
           "em_ev_enabled": "Borne de recharge (facultatif)",
-          "em_ai_enabled": "Planificateur d'énergie IA (facultatif)",
+          "em_ai_enabled": "Planificateur énergétique (facultatif)",
           "go_back": "Revenir à la page précédente"
         },
         "data_description": {
@@ -171,7 +171,7 @@
           "em_big_load_entities": "Capteurs de puissance des grosses charges comme une borne de recharge ou une pompe à chaleur. Le gestionnaire d'énergie ne décharge pas la batterie dans ces charges : tant que l'une fonctionne et que le solaire ne la couvre pas, la batterie ne couvre que le reste de la maison, et l'assistance batterie en charge élevée les exclut. Utilisez des capteurs mis à jour toutes les quelques secondes. Proposés depuis le tableau de bord Énergie : les appareils ayant consommé 1 kWh ou plus en une heure au cours des 30 derniers jours. Les pics courts comme une bouilloire et les petites charges continues comme un réfrigérateur sont exclus.",
           "em_tariff_supplier": "Choisissez votre fournisseur pour que l'Energy Manager lise vos prix d'électricité dynamiques. Gardez \"No dynamic prices\" pour un contrat à prix fixe.",
           "em_ev_enabled": "Laissez l'Energy Manager commuter une borne de recharge et régler son courant selon le surplus solaire. Ses réglages suivent à la page suivante.",
-          "em_ai_enabled": "Un modèle d'IA planifie la batterie, la pompe à chaleur et les gros consommateurs selon les prix, la prévision solaire et les températures. Les données vont au modèle choisi ensuite."
+          "em_ai_enabled": "Planifiez la batterie, la pompe à chaleur, la borne de recharge et les gros consommateurs selon les prix, la prévision solaire et les températures : avec le planificateur intégré, ou avec un modèle d'IA choisi ensuite (les données vont alors à ce modèle)."
         }
       },
       "em_ev_charger": {
@@ -267,10 +267,11 @@
         }
       },
       "em_ai_backend": {
-        "title": "Modèle d'IA",
-        "description": "Comment l'Energy Manager joint-il le modèle ? Les tâches IA utilisent les intégrations IA configurées dans Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama et autres). Utilisez un point d'accès compatible OpenAI pour un serveur local llama.cpp, LM Studio ou vLLM.",
+        "title": "Planificateur",
+        "description": "Quel planificateur établit le plan énergétique ? Le planificateur intégré planifie ensemble la batterie, la borne de recharge et la pompe à chaleur toutes les 15 minutes sur cette machine, sans IA. Ou laissez un modèle d'IA planifier : les tâches IA utilisent les intégrations IA configurées dans Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama et autres) ; utilisez un point d'accès compatible OpenAI pour un serveur local llama.cpp, LM Studio ou vLLM.",
         "menu_options": {
-          "em_ai_ai_task": "Tâche IA d'une intégration IA de Home Assistant (recommandé)",
+          "em_ai_optimizer": "Planificateur intégré, sans IA (recommandé)",
+          "em_ai_ai_task": "Tâche IA d'une intégration IA de Home Assistant",
           "em_ai_openai": "Point d'accès compatible OpenAI (llama.cpp, LM Studio, vLLM, ...)",
           "go_back": "Revenir à la page précédente"
         }
@@ -328,13 +329,15 @@
           "em_ai_heat_pump_rated_w": "Puissance nominale de la pompe à chaleur (facultatif)",
           "em_ai_preheat_offset": "Marge de préchauffage",
           "em_ai_min_temp": "Température intérieure minimale",
+          "em_ai_house_time_constant_h": "Temps de refroidissement de la maison",
           "go_back": "Revenir à la page précédente"
         },
         "data_description": {
           "em_ai_preheat_offset": "De combien le plan peut préchauffer au-dessus de la consigne, et rester en dessous en heures éco.",
           "em_ai_min_temp": "La maison ne descend jamais sous cette valeur. Avec un confort de 10 elle reste à la consigne.",
           "em_ai_indoor_temp_entity": "Laissez vide pour utiliser la température du thermostat.",
-          "em_ai_heat_pump_power_entity": "Comptée aussi comme grosse charge, inutile de l'y ajouter."
+          "em_ai_heat_pump_power_entity": "Comptée aussi comme grosse charge, inutile de l'y ajouter.",
+          "em_ai_house_time_constant_h": "À quelle lenteur la maison refroidit chauffage coupé : les heures pour perdre environ deux tiers de sa chaleur au-dessus de la température extérieure. 40 h convient à une maison isolée typique ; plus pour une maison bien isolée ou massive. Le planificateur intégré s'en sert pour stocker de la chaleur dans la maison aux heures bon marché."
         }
       }
     },
@@ -1150,6 +1153,9 @@
       },
       "em_ev_target_soc": {
         "name": "VE : niveau de charge cible"
+      },
+      "em_ev_ready_by": {
+        "name": "VE prêt à"
       }
     },
     "switch": {
