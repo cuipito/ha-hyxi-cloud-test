@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "Prezzi e scambi della batteria",
-        "description": "Il tuo prezzo è (prezzo della fonte + maggiorazione + accisa sull'energia) × (1 + IVA). Lasciali a 0 se la fonte fornisce già prezzi finali, come fanno le integrazioni dei fornitori ed Enever. Il prezzo di immissione è il prezzo della fonte più la correzione di immissione, a meno che tu non scelga un sensore del prezzo di immissione.",
+        "description": "Il tuo prezzo è (prezzo della fonte + ricarico + accisa) × (1 + IVA). Lasciali a 0 se la fonte fornisce già prezzi finali, come le integrazioni dei fornitori ed Enever. Fino alla fine dello scambio sul posto un kWh immesso vale il prezzo di acquisto; dopo, il prezzo di immissione è il prezzo di mercato netto × la quota di immissione + la correzione di immissione, a meno che tu non scelga un sensore del prezzo di immissione.",
         "data": {
           "em_tariff_markup": "Maggiorazione del fornitore",
           "em_tariff_energy_tax": "Accisa sull'energia",
           "em_tariff_vat_pct": "IVA",
+          "em_tariff_net_metering_until": "Scambio sul posto fino al",
+          "em_tariff_feed_in_factor_pct": "Quota del prezzo di mercato all'immissione",
           "em_tariff_feed_in_adjust": "Correzione di immissione",
           "em_tariff_feed_in_entity": "Sensore del prezzo di immissione (facoltativo)",
           "em_tariff_efficiency_pct": "Rendimento di andata e ritorno della batteria",
@@ -255,6 +257,11 @@
           "go_back": "Torna alla pagina precedente"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "Con lo scambio sul posto un kWh immesso compensa un kWh acquistato. Lascia vuoto se non ti riguarda. Nei Paesi Bassi termina il 1° gennaio 2027.",
+          "em_tariff_feed_in_factor_pct": "Quota del prezzo di mercato netto (senza tasse) che ricevi per kWh immesso; 100% per la maggior parte dei contratti dinamici.",
+          "em_tariff_feed_in_adjust": "Aggiunto al prezzo di immissione per kWh; negativo per un costo di immissione.",
+          "em_tariff_efficiency_pct": "Quota dell'energia caricata nella batteria che torna fuori; il resto si perde in carica e scarica.",
+          "em_tariff_wear_cost": "Quanto costa in usura ogni kWh che passa dalla batteria: prezzo della batteria ÷ (cicli × kWh utili). 0,03 è tipico.",
           "em_tariff_grid_charge": "Disattivato per impostazione predefinita. Se attivo, il consiglio di prezzo può caricare la batteria dalla rete nelle ore più economiche se seguono ore più care che ripagano perdite e usura.",
           "em_tariff_export": "Disattivato per impostazione predefinita. Se attivo, il consiglio di prezzo può vendere l'energia della batteria quando il prezzo di immissione supera il costo per ricaricarla."
         }

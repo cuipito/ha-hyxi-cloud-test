@@ -25,8 +25,10 @@ from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_TARIFF_EXPORT,
     CONF_EM_TARIFF_FEED_IN_ADJUST,
     CONF_EM_TARIFF_FEED_IN_ENTITY,
+    CONF_EM_TARIFF_FEED_IN_FACTOR,
     CONF_EM_TARIFF_GRID_CHARGE,
     CONF_EM_TARIFF_MARKUP,
+    CONF_EM_TARIFF_NET_METERING_UNTIL,
     CONF_EM_TARIFF_PRICE_ENTITY,
     CONF_EM_TARIFF_SOURCE,
     CONF_EM_TARIFF_SUPPLIER,
@@ -941,3 +943,208 @@ async def test_every_page_after_the_first_can_go_back(hass: HomeAssistant, clien
     await _submit_costs(hass, form)
     assert entry.options[CONF_EM_TARIFF_SOURCE] == PriceSource.DAY_AHEAD
     assert "go_back" not in entry.options
+
+
+# ── Feed-in prices ───────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_enever_feed_in_follows_the_bare_market_price(
+    hass: HomeAssistant, client, aioclient_mock: AiohttpClientMocker
+):
+    """With Enever's feed the import price is the supplier's all-in price and
+    the feed-in price the feed's bare market price, times the feed-in share,
+    plus the adjustment; the defaults count battery wear."""
+    for name, offset in (("vandaag", 0), ("morgen", 1)):
+        aioclient_mock.get(
+            tariff_manager.ENEVER_URL.format(day=name),
+            json=_enever_payload(offset, "BE", 0.30, 60),
+        )
+    entry = await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_TARIFF_SUPPLIER: "budget",
+            CONF_EM_TARIFF_SOURCE: PriceSource.ENEVER.value,
+            CONF_EM_TARIFF_API_KEY: "token",
+            CONF_EM_TARIFF_FEED_IN_FACTOR: 200,
+            CONF_EM_TARIFF_FEED_IN_ADJUST: -0.005,
+        },
+    )
+    assert float(_state(hass, entry, "electricity_price").state) == 0.30
+    feed_in = _state(hass, entry, "feed_in_price")
+    assert float(feed_in.state) == pytest.approx(0.015)
+    assert feed_in.attributes["basis"] == "market"
+    assert feed_in.attributes["factor_pct"] == 200
+    assert feed_in.attributes["net_metering_until"] is None
+    assert entry.runtime_data.tariff.economics.wear_cost == 0.03
+    assert entry.runtime_data.tariff.economics.efficiency == 0.85
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_feed_in_is_the_import_price_while_net_metering_lasts(
+    hass: HomeAssistant, client, aioclient_mock: AiohttpClientMocker
+):
+    """Until the net-metering end date a kWh fed in is worth the import
+    price; the market formula takes over from that local midnight."""
+    for name, offset in (("vandaag", 0), ("morgen", 1)):
+        aioclient_mock.get(
+            tariff_manager.ENEVER_URL.format(day=name),
+            json=_enever_payload(offset, "BE", 0.30, 60),
+        )
+    tomorrow = _local_day(1)
+    entry = await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_TARIFF_SUPPLIER: "budget",
+            CONF_EM_TARIFF_SOURCE: PriceSource.ENEVER.value,
+            CONF_EM_TARIFF_API_KEY: "token",
+            CONF_EM_TARIFF_NET_METERING_UNTIL: tomorrow.date().isoformat(),
+        },
+    )
+    feed_in = _state(hass, entry, "feed_in_price")
+    assert float(feed_in.state) == 0.30
+    assert feed_in.attributes["basis"] == "net_metering"
+    assert feed_in.attributes["market_basis"] == "market"
+    assert feed_in.attributes["net_metering_until"] == (
+        dt_util.as_utc(tomorrow).isoformat()
+    )
+    by_start = {
+        datetime.fromisoformat(p["start"]): p["price"]
+        for p in feed_in.attributes["prices"]
+    }
+    assert by_start[tomorrow - timedelta(hours=1)] == 0.3
+    assert by_start[tomorrow] == 0.01
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_enever_integration_market_sensor_gives_the_feed_in_price(
+    hass: HomeAssistant, client
+):
+    """With the Enever integration's supplier sensor as the price source, its
+    market price sensor ("Beursprijs") next to it gives the feed-in price;
+    without one the feed-in price follows the supplier's price."""
+    entity_id = _enever_sensor(hass)
+    supplier = er.async_get(hass).async_get(entity_id)
+    market = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "enever",
+        f"{supplier.config_entry_id}_electricity_",
+        config_entry=hass.config_entries.async_get_entry(supplier.config_entry_id),
+    )
+    hass.states.async_set(
+        market.entity_id,
+        "0.12",
+        {
+            "unit_of_measurement": "EUR/kWh",
+            "prices_today": [
+                {"time": _local_day() + timedelta(hours=hour), "price": 0.1}
+                for hour in range(24)
+            ],
+        },
+    )
+    entry = await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_TARIFF_SUPPLIER: "budget",
+            CONF_EM_TARIFF_SOURCE: PriceSource.INTEGRATION.value,
+            CONF_EM_TARIFF_PRICE_ENTITY: entity_id,
+        },
+    )
+    assert float(_state(hass, entry, "electricity_price").state) == 0.34
+    feed_in = _state(hass, entry, "feed_in_price")
+    # The hourly list wins over the state's quarter hour.
+    assert float(feed_in.state) == 0.1
+    assert feed_in.attributes["basis"] == "market"
+    assert tariff_manager.enever_market_entity(hass, None) is None
+    assert tariff_manager.enever_market_entity(hass, "sensor.not_there") is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_market_price_integration_and_other_sources_basis(
+    hass: HomeAssistant, client
+):
+    """A market price integration's sensor is the market price; a supplier
+    sensor without a market price next to it is the source price."""
+    other = MockConfigEntry(domain="nordpool")
+    other.add_to_hass(hass)
+    sensor = er.async_get(hass).async_get_or_create(
+        "sensor", "nordpool", "nl_price", config_entry=other
+    )
+    hass.states.async_set(sensor.entity_id, "0.08")
+    entry = await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_TARIFF_SUPPLIER: "greenchoice",
+            CONF_EM_TARIFF_SOURCE: PriceSource.INTEGRATION.value,
+            CONF_EM_TARIFF_PRICE_ENTITY: sensor.entity_id,
+            CONF_EM_TARIFF_FEED_IN_FACTOR: 50,
+        },
+    )
+    feed_in = _state(hass, entry, "feed_in_price")
+    assert float(feed_in.state) == pytest.approx(0.04)
+    assert feed_in.attributes["basis"] == "market"
+
+    hass.states.async_set("sensor.supplier", "0.3")
+    manager = TariffManager(
+        hass,
+        {
+            CONF_EM_TARIFF_SOURCE: PriceSource.INTEGRATION.value,
+            CONF_EM_TARIFF_PRICE_ENTITY: "sensor.supplier",
+        },
+        lambda: None,
+    )
+    manager._tick(NOW)
+    assert manager.current_feed_in_price(NOW) == 0.3
+    assert manager.feed_in_attributes(NOW)["basis"] == "source"
+    assert manager.feed_in.factor_pct == 100
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "offline_sources")
+async def test_prices_page_suggests_the_dutch_net_metering_end(
+    hass: HomeAssistant, client
+):
+    """A Dutch supplier's prices page, never saved with the feed-in share,
+    suggests the Dutch net-metering end date; the date and share are saved,
+    and clearing the date removes it and stops the suggestion."""
+    entry = await _setup(hass, client, {})
+
+    async def costs_form(supplier: str) -> dict:
+        menu = await _choose_supplier(
+            hass, await _open_energy_manager(hass, entry), supplier
+        )
+        return await hass.config_entries.options.async_configure(
+            menu["flow_id"], {"next_step_id": "em_tariff_day_ahead"}
+        )
+
+    form = await costs_form("other")
+    assert _suggested(form, CONF_EM_TARIFF_NET_METERING_UNTIL) is None
+    hass.config_entries.options.async_abort(form["flow_id"])
+
+    form = await costs_form("budget")
+    assert _suggested(form, CONF_EM_TARIFF_NET_METERING_UNTIL) == "2027-01-01"
+    await _submit_costs(
+        hass,
+        form,
+        **{
+            CONF_EM_TARIFF_NET_METERING_UNTIL: "2027-01-01",
+            CONF_EM_TARIFF_FEED_IN_FACTOR: 100,
+        },
+    )
+    assert entry.options[CONF_EM_TARIFF_NET_METERING_UNTIL] == "2027-01-01"
+    assert entry.options[CONF_EM_TARIFF_FEED_IN_FACTOR] == 100
+
+    form = await costs_form("budget")
+    await _submit_costs(hass, form)
+    assert CONF_EM_TARIFF_NET_METERING_UNTIL not in entry.options
+    form = await costs_form("budget")
+    assert _suggested(form, CONF_EM_TARIFF_NET_METERING_UNTIL) is None
+    hass.config_entries.options.async_abort(form["flow_id"])

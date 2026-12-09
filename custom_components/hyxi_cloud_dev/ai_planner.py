@@ -596,6 +596,11 @@ class AIPlanner:
             "solar_remaining_today_wh": round(battery.solar_remaining_wh),
         }
         if self._tariff is not None:
+            econ = self._tariff.economics
+            snapshot["battery"] |= {
+                "round_trip_efficiency": econ.efficiency,
+                "wear_cost_eur_kwh": econ.wear_cost,
+            }
             snapshot["prices_eur_kwh"] = ai_plan.hourly_prices(
                 self._tariff.import_slots,
                 self._tariff.export_slots,

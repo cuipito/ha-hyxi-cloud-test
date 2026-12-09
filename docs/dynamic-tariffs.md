@@ -117,11 +117,39 @@ the recommended one first:
    outside the Netherlands too.
 
 The last page sets the price components and the battery trading choices:
-markup, energy tax and VAT (0 for sources that are already all-in), a feed-in
-adjustment or a feed-in price sensor, the battery's round-trip efficiency and
-wear cost per kWh, and two switches that are **off by default**: charging from
-the grid in cheap hours, and selling battery energy to the grid. Nothing about
-the supplier, country, VAT or feed-in is hardcoded.
+markup, energy tax and VAT (0 for sources that are already all-in), the
+feed-in formula or a feed-in price sensor, the battery's round-trip efficiency
+(default 85%) and wear cost per kWh (default 0.03 EUR), and two switches that
+are **off by default**: charging from the grid in cheap hours, and selling
+battery energy to the grid. Nothing about the supplier, country, VAT or
+feed-in is hardcoded.
+
+### Import and feed-in prices
+
+The import price is the source's price with your costs on top. The feed-in
+price is worked out separately:
+
+- **Net metering until** (optional date): before this local midnight a kWh
+  fed in is worth the import price, because net metering cancels it against
+  a kWh bought. For a Dutch supplier the page suggests 1 January 2027, when
+  the Netherlands ends net metering; leave it empty where it doesn't apply.
+- From then on: **bare market price × feed-in share + feed-in adjustment**.
+  The share defaults to 100%; the adjustment is negative for a feed-in fee.
+- A **feed-in price sensor** replaces all of this when you pick one.
+
+Where the bare market price comes from:
+
+| Source | Market price |
+|---|---|
+| Enever feed | The feed's own market price (`prijs`, "Beursprijs") next to the supplier's all-in price |
+| Enever integration sensor | The integration's Beursprijs sensor of the same Enever entry, when it is enabled |
+| Nord Pool, ENTSO-e or EPEX Spot integration sensor | The sensor's own price |
+| EnergyZero or ENTSO-E day-ahead | The source price, before your costs |
+| Any other integration sensor | The source price itself: pick a feed-in price sensor if that's not right |
+
+The Feed-in Price entity's `basis` attribute says which applies now
+(`net_metering`, `market`, `source` or `entity`), with `market_basis`,
+`factor_pct`, `adjust` and `net_metering_until`.
 
 ## What the Energy Manager does with the prices
 
@@ -147,7 +175,8 @@ to put it back.
 - If grid charging is allowed: the cheapest coming import price divided by
   the round-trip efficiency.
 - If today's remaining solar forecast fills the battery anyway: the feed-in
-  price that the solar would otherwise earn.
+  price that the solar would otherwise earn, divided by the round-trip
+  efficiency (a kWh out takes more than a kWh of solar in).
 - The cheaper of the two, plus wear. With neither, energy in the battery
   can't be replaced before the prices run out.
 

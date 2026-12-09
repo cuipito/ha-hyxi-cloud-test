@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "Precios y comercio con la batería",
-        "description": "Tu precio es (precio de la fuente + margen + impuesto sobre la energía) × (1 + IVA). Déjalos en 0 si la fuente ya da precios finales, como hacen las integraciones de proveedores y Enever. El precio de vertido es el precio de la fuente más el ajuste de vertido, salvo que elijas un sensor de precio de vertido.",
+        "description": "Tu precio es (precio de la fuente + margen + impuesto energético) × (1 + IVA). Déjalos en 0 si la fuente ya da precios finales, como las integraciones de proveedores y Enever. Hasta la fecha de fin de la compensación, un kWh inyectado vale el precio de compra; después, el precio de inyección es el precio de mercado sin impuestos × la parte de inyección + el ajuste de inyección, salvo que elijas un sensor de precio de inyección.",
         "data": {
           "em_tariff_markup": "Margen del proveedor",
           "em_tariff_energy_tax": "Impuesto sobre la energía",
           "em_tariff_vat_pct": "IVA",
+          "em_tariff_net_metering_until": "Compensación hasta",
+          "em_tariff_feed_in_factor_pct": "Parte del precio de mercado en la inyección",
           "em_tariff_feed_in_adjust": "Ajuste de vertido",
           "em_tariff_feed_in_entity": "Sensor del precio de vertido (opcional)",
           "em_tariff_efficiency_pct": "Eficiencia de ida y vuelta de la batería",
@@ -255,6 +257,11 @@
           "go_back": "Volver a la página anterior"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "Con compensación, un kWh inyectado anula un kWh comprado. Déjalo vacío si no te aplica. En los Países Bajos termina el 1 de enero de 2027.",
+          "em_tariff_feed_in_factor_pct": "Parte del precio de mercado sin impuestos que recibes por kWh inyectado; 100 % en la mayoría de contratos dinámicos.",
+          "em_tariff_feed_in_adjust": "Se suma al precio de inyección por kWh; negativo para una tarifa de inyección.",
+          "em_tariff_efficiency_pct": "Parte de la energía cargada en la batería que vuelve a salir; el resto se pierde al cargar y descargar.",
+          "em_tariff_wear_cost": "Lo que cuesta en desgaste cada kWh que pasa por la batería: precio de la batería ÷ (ciclos × kWh útiles). 0,03 es habitual.",
           "em_tariff_grid_charge": "Desactivado por defecto. Si está activado, el consejo de precio puede cargar la batería desde la red en las horas más baratas si siguen horas más caras que compensen las pérdidas y el desgaste.",
           "em_tariff_export": "Desactivado por defecto. Si está activado, el consejo de precio puede vender energía de la batería cuando el precio de vertido supera lo que cuesta volver a cargarla."
         }

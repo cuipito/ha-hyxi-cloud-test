@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "Fiyatlar ve batarya ticareti",
-        "description": "Fiyatınız (kaynak fiyatı + kâr payı + enerji vergisi) × (1 + KDV) olarak hesaplanır. Kaynak zaten nihai fiyat veriyorsa, tedarikçi entegrasyonları ve Enever gibi, bunları 0 bırakın. Şebekeye verme fiyatı, bir şebekeye verme fiyatı sensörü seçmediğiniz sürece kaynak fiyatı artı şebekeye verme düzeltmesidir.",
+        "description": "Fiyatınız (kaynak fiyatı + kâr payı + enerji vergisi) × (1 + KDV). Kaynak zaten her şey dahil fiyat veriyorsa (tedarikçi entegrasyonları ve Enever gibi) bunları 0 bırakın. Mahsuplaşma bitiş tarihine kadar verilen bir kWh alış fiyatı değerindedir; sonrasında, bir satış fiyatı sensörü seçmediğiniz sürece satış fiyatı çıplak piyasa fiyatı × satış payı + satış düzeltmesidir.",
         "data": {
           "em_tariff_markup": "Tedarikçi kâr payı",
           "em_tariff_energy_tax": "Enerji vergisi",
           "em_tariff_vat_pct": "KDV",
+          "em_tariff_net_metering_until": "Mahsuplaşma bitişi",
+          "em_tariff_feed_in_factor_pct": "Piyasa fiyatından satış payı",
           "em_tariff_feed_in_adjust": "Şebekeye verme düzeltmesi",
           "em_tariff_feed_in_entity": "Şebekeye verme fiyatı sensörü (isteğe bağlı)",
           "em_tariff_efficiency_pct": "Batarya gidiş-dönüş verimi",
@@ -255,6 +257,11 @@
           "go_back": "Önceki sayfaya dön"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "Mahsuplaşmada verilen bir kWh satın alınan bir kWh'yi götürür. Sizin için geçerli değilse boş bırakın. Hollanda'da 1 Ocak 2027'de sona erer.",
+          "em_tariff_feed_in_factor_pct": "Verilen kWh başına aldığınız çıplak piyasa fiyatının (vergisiz) payı; çoğu dinamik sözleşmede %100.",
+          "em_tariff_feed_in_adjust": "kWh başına satış fiyatına eklenir; şebekeye verme ücreti için negatif.",
+          "em_tariff_efficiency_pct": "Bataryaya konan enerjinin geri alınan payı; geri kalanı şarj ve deşarjda kaybolur.",
+          "em_tariff_wear_cost": "Bataryadan geçen her kWh'nin aşınma maliyeti: batarya fiyatı ÷ (döngü × kullanılabilir kWh). Genellikle 0,03.",
           "em_tariff_grid_charge": "Varsayılan olarak kapalı. Açıkken fiyat önerisi, kayıpları ve aşınmayı geri kazandıracak daha pahalı saatler takip ediyorsa bataryayı en ucuz saatlerde şebekeden şarj edebilir.",
           "em_tariff_export": "Varsayılan olarak kapalı. Açıkken fiyat önerisi, şebekeye verme fiyatı o enerjiyi geri yüklemenin maliyetini aştığında batarya enerjisini satabilir."
         }

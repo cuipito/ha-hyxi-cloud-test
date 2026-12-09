@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "Prix et échanges de la batterie",
-        "description": "Votre prix est (prix de la source + marge + taxe sur l'énergie) × (1 + TVA). Laissez ces valeurs à 0 si la source donne déjà des prix tout compris, comme les intégrations de fournisseurs et Enever. Le prix d'injection est le prix de la source plus l'ajustement d'injection, sauf si vous choisissez un capteur de prix d'injection.",
+        "description": "Votre prix est (prix de la source + marge + taxe sur l'énergie) × (1 + TVA). Laissez ces valeurs à 0 si la source donne déjà des prix tout compris, comme les intégrations de fournisseurs et Enever. Jusqu'à la fin de la compensation, un kWh injecté vaut le prix d'achat ; ensuite, le prix d'injection est le prix de marché brut × la part d'injection + l'ajustement d'injection, sauf si vous choisissez un capteur de prix d'injection.",
         "data": {
           "em_tariff_markup": "Marge du fournisseur",
           "em_tariff_energy_tax": "Taxe sur l'énergie",
           "em_tariff_vat_pct": "TVA",
+          "em_tariff_net_metering_until": "Compensation jusqu'au",
+          "em_tariff_feed_in_factor_pct": "Part du prix de marché à l'injection",
           "em_tariff_feed_in_adjust": "Ajustement d'injection",
           "em_tariff_feed_in_entity": "Capteur du prix d'injection (facultatif)",
           "em_tariff_efficiency_pct": "Rendement aller-retour de la batterie",
@@ -255,6 +257,11 @@
           "go_back": "Revenir à la page précédente"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "Avec la compensation, un kWh injecté annule un kWh acheté. Laissez vide si elle ne s'applique pas à vous. Aux Pays-Bas, elle prend fin le 1er janvier 2027.",
+          "em_tariff_feed_in_factor_pct": "Part du prix de marché brut (hors taxes) que vous recevez par kWh injecté ; 100 % pour la plupart des contrats dynamiques.",
+          "em_tariff_feed_in_adjust": "Ajouté au prix d'injection par kWh ; négatif pour des frais d'injection.",
+          "em_tariff_efficiency_pct": "Part de l'énergie stockée dans la batterie qui en ressort ; le reste est perdu à la charge et à la décharge.",
+          "em_tariff_wear_cost": "Coût d'usure de chaque kWh passant par la batterie : prix de la batterie ÷ (cycles × kWh utiles). 0,03 est courant.",
           "em_tariff_grid_charge": "Désactivé par défaut. Activé, le conseil de prix peut charger la batterie depuis le réseau aux heures les moins chères si des heures plus chères suivent et compensent les pertes et l'usure.",
           "em_tariff_export": "Désactivé par défaut. Activé, le conseil de prix peut vendre l'énergie de la batterie quand le prix d'injection dépasse le coût de sa recharge."
         }

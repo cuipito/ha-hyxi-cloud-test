@@ -356,11 +356,28 @@ def test_parse_entsoe_period_without_points_before_the_first_price():
 # ── Costs ────────────────────────────────────────────────────────────────
 
 
-def test_costs_turn_market_prices_into_all_in_and_feed_in():
-    costs = Costs(markup=0.02, energy_tax=0.1, vat_pct=21, feed_in_adjust=-0.01)
-    imports, exports = tariff.apply_costs(_hourly([0.1]), costs)
+def test_costs_turn_market_prices_into_all_in():
+    costs = Costs(markup=0.02, energy_tax=0.1, vat_pct=21)
+    imports = tariff.apply_costs(_hourly([0.1]), costs)
     assert imports[0].price == pytest.approx(0.22 * 1.21)
-    assert exports[0].price == pytest.approx(0.09)
+
+
+def test_feed_in_follows_the_import_price_until_net_metering_ends():
+    imports = _hourly([0.30, 0.31, 0.32, 0.33])
+    market = _hourly([0.10, 0.11, -0.02])
+    feed_in = tariff.FeedIn(
+        factor_pct=90, adjust=-0.01, net_metering_until=T0 + timedelta(hours=1)
+    )
+    slots = tariff.feed_in_slots(imports, market, feed_in)
+    # Net metering in the first hour; the formula after it; no market price
+    # for the last hour, so no feed-in price either.
+    assert [s.price for s in slots] == pytest.approx([0.30, 0.089, -0.028])
+    assert feed_in.net_metering(T0)
+    assert not feed_in.net_metering(T0 + timedelta(hours=1))
+    assert not tariff.FeedIn().net_metering(T0)
+    assert [
+        s.price for s in tariff.feed_in_slots(imports, market, tariff.FeedIn())
+    ] == (pytest.approx([0.10, 0.11, -0.02]))
 
 
 # ── Battery view ─────────────────────────────────────────────────────────
@@ -400,7 +417,9 @@ def test_with_solar_refill_using_the_battery_beats_a_lower_feed_in_price():
     battery = _battery(solar_remaining_wh=20000)
     result = tariff.advise(slots, exports, T0, battery, Economics(wear_cost=0.02))
     assert result.advice is Advice.SELF_CONSUME
-    assert result.stored_value == pytest.approx(0.07)
+    # The feed-in price forgone for the solar it takes to refill a kWh,
+    # with the losses, plus wear.
+    assert result.stored_value == pytest.approx(0.05 / 0.85 + 0.02)
     # Without a feed-in price, a solar refill makes the stored kWh worth
     # only the wear.
     result = tariff.advise(slots, [], T0, battery, Economics())

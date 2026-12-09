@@ -70,8 +70,10 @@ from .const import (
     CONF_EM_TARIFF_EXPORT,
     CONF_EM_TARIFF_FEED_IN_ADJUST,
     CONF_EM_TARIFF_FEED_IN_ENTITY,
+    CONF_EM_TARIFF_FEED_IN_FACTOR,
     CONF_EM_TARIFF_GRID_CHARGE,
     CONF_EM_TARIFF_MARKUP,
+    CONF_EM_TARIFF_NET_METERING_UNTIL,
     CONF_EM_TARIFF_PRICE_ENTITY,
     CONF_EM_TARIFF_SOURCE,
     CONF_EM_TARIFF_SUPPLIER,
@@ -126,6 +128,10 @@ from .const import (
     EM_EV_DEFAULT_VOLTAGE,
     EM_EV_OPTION_KEYS,
     EM_OPTION_KEYS,
+    EM_TARIFF_DEFAULT_EFFICIENCY,
+    EM_TARIFF_DEFAULT_FEED_IN_FACTOR,
+    EM_TARIFF_DEFAULT_WEAR_COST,
+    EM_TARIFF_NL_NET_METERING_END,
     EM_TARIFF_OPTION_KEYS,
     ENTSOE_AREA_NL,
     HALO_SWITCH_SIGNATURE_MAX_RAW,
@@ -669,6 +675,13 @@ def _build_tariff_costs_schema(options: Mapping[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_EM_TARIFF_VAT, default=options.get(CONF_EM_TARIFF_VAT, 0.0)
             ): _price_number(0, 100, 0.1, "%"),
+            vol.Optional(CONF_EM_TARIFF_NET_METERING_UNTIL): selector.DateSelector(),
+            vol.Required(
+                CONF_EM_TARIFF_FEED_IN_FACTOR,
+                default=options.get(
+                    CONF_EM_TARIFF_FEED_IN_FACTOR, EM_TARIFF_DEFAULT_FEED_IN_FACTOR
+                ),
+            ): _price_number(0, 200, 1, "%"),
             vol.Required(
                 CONF_EM_TARIFF_FEED_IN_ADJUST,
                 default=options.get(CONF_EM_TARIFF_FEED_IN_ADJUST, 0.0),
@@ -678,11 +691,15 @@ def _build_tariff_costs_schema(options: Mapping[str, Any]) -> vol.Schema:
             ),
             vol.Required(
                 CONF_EM_TARIFF_EFFICIENCY,
-                default=options.get(CONF_EM_TARIFF_EFFICIENCY, 85),
+                default=options.get(
+                    CONF_EM_TARIFF_EFFICIENCY, EM_TARIFF_DEFAULT_EFFICIENCY
+                ),
             ): _price_number(50, 100, 1, "%"),
             vol.Required(
                 CONF_EM_TARIFF_WEAR_COST,
-                default=options.get(CONF_EM_TARIFF_WEAR_COST, 0.0),
+                default=options.get(
+                    CONF_EM_TARIFF_WEAR_COST, EM_TARIFF_DEFAULT_WEAR_COST
+                ),
             ): _price_number(0, 1, "any", eur_kwh),
             vol.Required(
                 CONF_EM_TARIFF_GRID_CHARGE,
@@ -2055,28 +2072,45 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 CONF_EM_TARIFF_ENERGY_TAX,
                 CONF_EM_TARIFF_VAT,
                 CONF_EM_TARIFF_FEED_IN_ADJUST,
+                CONF_EM_TARIFF_FEED_IN_FACTOR,
                 CONF_EM_TARIFF_EFFICIENCY,
                 CONF_EM_TARIFF_WEAR_COST,
                 CONF_EM_TARIFF_GRID_CHARGE,
                 CONF_EM_TARIFF_EXPORT,
             ):
                 self._options[key] = user_input[key]
-            if user_input.get(CONF_EM_TARIFF_FEED_IN_ENTITY):
-                self._options[CONF_EM_TARIFF_FEED_IN_ENTITY] = user_input[
-                    CONF_EM_TARIFF_FEED_IN_ENTITY
-                ]
-            else:
-                self._options.pop(CONF_EM_TARIFF_FEED_IN_ENTITY, None)
+            for key in (
+                CONF_EM_TARIFF_FEED_IN_ENTITY,
+                CONF_EM_TARIFF_NET_METERING_UNTIL,
+            ):
+                if user_input.get(key):
+                    self._options[key] = user_input[key]
+                else:
+                    self._options.pop(key, None)
             self._drop_other_source_keys()
             return await self._async_after_tariffs()
         return self.async_show_form(
             step_id="em_tariff_costs",
             data_schema=self.add_suggested_values_to_schema(
                 _build_tariff_costs_schema(self._options),
-                await self._async_with_dashboard(self._options),
+                {
+                    **self._net_metering_suggestion(),
+                    **await self._async_with_dashboard(self._options),
+                },
             ),
             description_placeholders=self._tariff_placeholders(),
         )
+
+    def _net_metering_suggestion(self) -> dict[str, str]:
+        """The Dutch net-metering end date for a Dutch supplier whose prices
+        page was never saved with this field; nothing otherwise."""
+        if (
+            CONF_EM_TARIFF_FEED_IN_FACTOR in self._options
+            or self._options.get(CONF_EM_TARIFF_SUPPLIER, SUPPLIER_OTHER)
+            == SUPPLIER_OTHER
+        ):
+            return {}
+        return {CONF_EM_TARIFF_NET_METERING_UNTIL: EM_TARIFF_NL_NET_METERING_END}
 
     async def _async_after_tariffs(self):
         """The AI planner's pages when it's on; otherwise save."""

@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "Preise und Batteriehandel",
-        "description": "Dein Preis ist (Quellpreis + Aufschlag + Energiesteuer) × (1 + MwSt.). Lass diese Werte auf 0, wenn die Quelle bereits Endpreise liefert, wie Versorger-Integrationen und Enever. Der Einspeisepreis ist der Quellpreis plus die Einspeiseanpassung, außer du wählst einen Einspeisepreissensor.",
+        "description": "Dein Preis ist (Quellpreis + Aufschlag + Energiesteuer) × (1 + MwSt.). Lass diese Werte auf 0, wenn die Quelle bereits Endpreise liefert, wie Versorger-Integrationen und Enever. Bis zum Ende der Netto-Verrechnung ist eine eingespeiste kWh den Bezugspreis wert; danach ist der Einspeisepreis der reine Marktpreis × Einspeiseanteil + Einspeiseanpassung, außer du wählst einen Einspeisepreissensor.",
         "data": {
           "em_tariff_markup": "Aufschlag des Versorgers",
           "em_tariff_energy_tax": "Energiesteuer",
           "em_tariff_vat_pct": "MwSt.",
+          "em_tariff_net_metering_until": "Netto-Verrechnung bis",
+          "em_tariff_feed_in_factor_pct": "Einspeiseanteil am Marktpreis",
           "em_tariff_feed_in_adjust": "Einspeiseanpassung",
           "em_tariff_feed_in_entity": "Einspeisepreissensor (optional)",
           "em_tariff_efficiency_pct": "Batterie-Wirkungsgrad (Lade-Entlade-Zyklus)",
@@ -255,6 +257,11 @@
           "go_back": "Zurück zur vorherigen Seite"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "Bei Netto-Verrechnung hebt eine eingespeiste kWh eine bezogene auf. Leer lassen, wenn das für dich nicht gilt. In den Niederlanden endet sie am 1. Januar 2027.",
+          "em_tariff_feed_in_factor_pct": "Anteil des reinen Marktpreises (ohne Steuern), den du für eine eingespeiste kWh bekommst; 100 % bei den meisten dynamischen Verträgen.",
+          "em_tariff_feed_in_adjust": "Wird pro kWh zum Einspeisepreis addiert; negativ für eine Einspeisegebühr.",
+          "em_tariff_efficiency_pct": "Anteil der in die Batterie geladenen Energie, der wieder herauskommt; der Rest geht beim Laden und Entladen verloren.",
+          "em_tariff_wear_cost": "Was jede kWh durch die Batterie an Verschleiß kostet: Batteriepreis ÷ (Zyklen × nutzbare kWh). 0,03 ist üblich.",
           "em_tariff_grid_charge": "Standardmäßig aus. Wenn an, kann die Preisempfehlung die Batterie in den günstigsten Stunden aus dem Netz laden, wenn teurere Stunden folgen, die Verluste und Verschleiß ausgleichen.",
           "em_tariff_export": "Standardmäßig aus. Wenn an, kann die Preisempfehlung Batterieenergie verkaufen, wenn der Einspeisepreis höher ist als das Wiederaufladen dieser Energie kostet."
         }

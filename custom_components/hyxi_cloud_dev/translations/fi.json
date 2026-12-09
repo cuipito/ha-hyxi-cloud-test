@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "Hinnat ja akkukauppa",
-        "description": "Hintasi on (lähteen hinta + marginaali + energiavero) × (1 + ALV). Jätä nämä nollaan, jos lähde antaa jo kokonaishinnat, kuten myyjien integraatiot ja Enever. Syöttöhinta on lähteen hinta plus syöttöhinnan korjaus, ellet valitse syöttöhinnan anturia.",
+        "description": "Hintasi on (lähteen hinta + marginaali + energiavero) × (1 + ALV). Jätä nämä nollaan, jos lähde antaa jo kokonaishinnat, kuten toimittajien integraatiot ja Enever. Nettolaskutuksen päättymiseen asti syötetty kWh on ostohinnan arvoinen; sen jälkeen myyntihinta on paljas markkinahinta × myyntiosuus + myynnin säätö, ellet valitse myyntihinnan anturia.",
         "data": {
           "em_tariff_markup": "Myyjän marginaali",
           "em_tariff_energy_tax": "Energiavero",
           "em_tariff_vat_pct": "ALV",
+          "em_tariff_net_metering_until": "Nettolaskutus asti",
+          "em_tariff_feed_in_factor_pct": "Myyntiosuus markkinahinnasta",
           "em_tariff_feed_in_adjust": "Syöttöhinnan korjaus",
           "em_tariff_feed_in_entity": "Syöttöhinnan anturi (valinnainen)",
           "em_tariff_efficiency_pct": "Akun kokonaishyötysuhde",
@@ -255,6 +257,11 @@
           "go_back": "Palaa edelliselle sivulle"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "Nettolaskutuksessa syötetty kWh kumoaa ostetun kWh:n. Jätä tyhjäksi, jos se ei koske sinua. Alankomaissa se päättyy 1.1.2027.",
+          "em_tariff_feed_in_factor_pct": "Osuus paljaasta markkinahinnasta (ilman veroja), jonka saat syötetystä kWh:sta; useimmissa dynaamisissa sopimuksissa 100 %.",
+          "em_tariff_feed_in_adjust": "Lisätään myyntihintaan kWh:ta kohden; negatiivinen syöttömaksulle.",
+          "em_tariff_efficiency_pct": "Osuus akkuun ladatusta energiasta, joka saadaan takaisin; loput häviää latauksessa ja purussa.",
+          "em_tariff_wear_cost": "Mitä jokainen akun kautta kulkeva kWh maksaa kulumana: akun hinta ÷ (syklit × käytettävät kWh). Tyypillisesti 0,03.",
           "em_tariff_grid_charge": "Oletuksena pois. Kun päällä, hintasuositus voi ladata akkua verkosta halvimpina tunteina, jos niitä seuraa kalliimpia tunteja, jotka maksavat häviöt ja kulumisen takaisin.",
           "em_tariff_export": "Oletuksena pois. Kun päällä, hintasuositus voi myydä akun energiaa, kun syöttöhinta ylittää energian takaisinlatauksen kustannuksen."
         }

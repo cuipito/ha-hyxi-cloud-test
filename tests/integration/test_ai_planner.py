@@ -514,6 +514,9 @@ async def test_without_heat_pump_or_entities_the_request_is_short(
     assert data["prices_eur_kwh"] == [
         {"start": dt_util.as_local(HOUR).isoformat(), "import": 0.3, "export": None}
     ]
+    # The battery's losses and wear go with the prices.
+    assert data["battery"]["round_trip_efficiency"] == 0.85
+    assert data["battery"]["wear_cost_eur_kwh"] == 0.03
     assert not {"solar_forecast", "heating", "loads", "outdoor_temp_c"} & set(data)
     assert planner.status == "ok"
     assert planner.plan_attributes()["price_hours"] == 1

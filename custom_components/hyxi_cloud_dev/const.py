@@ -860,6 +860,8 @@ CONF_EM_TARIFF_MARKUP = "em_tariff_markup"
 CONF_EM_TARIFF_ENERGY_TAX = "em_tariff_energy_tax"
 CONF_EM_TARIFF_VAT = "em_tariff_vat_pct"
 CONF_EM_TARIFF_FEED_IN_ADJUST = "em_tariff_feed_in_adjust"
+CONF_EM_TARIFF_FEED_IN_FACTOR = "em_tariff_feed_in_factor_pct"
+CONF_EM_TARIFF_NET_METERING_UNTIL = "em_tariff_net_metering_until"
 CONF_EM_TARIFF_EFFICIENCY = "em_tariff_efficiency_pct"
 CONF_EM_TARIFF_WEAR_COST = "em_tariff_wear_cost"
 CONF_EM_TARIFF_GRID_CHARGE = "em_tariff_grid_charge"
@@ -867,6 +869,12 @@ CONF_EM_TARIFF_EXPORT = "em_tariff_export"
 # ENTSO-E's EIC code for the Netherlands bidding zone: the area field's
 # suggestion, which any other zone's code replaces.
 ENTSOE_AREA_NL = "10YNL----------L"
+EM_TARIFF_DEFAULT_EFFICIENCY = 85
+EM_TARIFF_DEFAULT_WEAR_COST = 0.03
+EM_TARIFF_DEFAULT_FEED_IN_FACTOR = 100
+# The net-metering end date the prices page suggests for a Dutch supplier:
+# the Netherlands ends net metering (salderingsregeling) on this day.
+EM_TARIFF_NL_NET_METERING_END = "2027-01-01"
 EM_TARIFF_OPTION_KEYS = (
     CONF_EM_TARIFF_SUPPLIER,
     CONF_EM_TARIFF_SOURCE,
@@ -878,6 +886,8 @@ EM_TARIFF_OPTION_KEYS = (
     CONF_EM_TARIFF_ENERGY_TAX,
     CONF_EM_TARIFF_VAT,
     CONF_EM_TARIFF_FEED_IN_ADJUST,
+    CONF_EM_TARIFF_FEED_IN_FACTOR,
+    CONF_EM_TARIFF_NET_METERING_UNTIL,
     CONF_EM_TARIFF_EFFICIENCY,
     CONF_EM_TARIFF_WEAR_COST,
     CONF_EM_TARIFF_GRID_CHARGE,

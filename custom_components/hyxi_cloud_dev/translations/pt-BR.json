@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "Preços e comércio da bateria",
-        "description": "Seu preço é (preço da fonte + margem + imposto sobre a energia) × (1 + IVA). Deixe-os em 0 quando a fonte já fornece preços finais, como as integrações de fornecedores e a Enever. O preço de injeção é o preço da fonte mais o ajuste de injeção, a menos que você escolha um sensor de preço de injeção.",
+        "description": "Seu preço é (preço da fonte + margem + imposto sobre energia) × (1 + impostos). Deixe em 0 se a fonte já fornece preços finais, como as integrações de fornecedores e o Enever. Até o fim da compensação, um kWh injetado vale o preço de compra; depois, o preço de injeção é o preço de mercado sem impostos × a parcela de injeção + o ajuste de injeção, a menos que você escolha um sensor de preço de injeção.",
         "data": {
           "em_tariff_markup": "Margem do fornecedor",
           "em_tariff_energy_tax": "Imposto sobre a energia",
           "em_tariff_vat_pct": "IVA",
+          "em_tariff_net_metering_until": "Compensação até",
+          "em_tariff_feed_in_factor_pct": "Parcela do preço de mercado na injeção",
           "em_tariff_feed_in_adjust": "Ajuste de injeção",
           "em_tariff_feed_in_entity": "Sensor do preço de injeção (opcional)",
           "em_tariff_efficiency_pct": "Eficiência de ida e volta da bateria",
@@ -255,6 +257,11 @@
           "go_back": "Voltar para a página anterior"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "Com compensação, um kWh injetado anula um kWh comprado. Deixe vazio se não se aplicar a você. Na Holanda termina em 1º de janeiro de 2027.",
+          "em_tariff_feed_in_factor_pct": "Parcela do preço de mercado sem impostos que você recebe por kWh injetado; 100% na maioria dos contratos dinâmicos.",
+          "em_tariff_feed_in_adjust": "Somado ao preço de injeção por kWh; negativo para uma taxa de injeção.",
+          "em_tariff_efficiency_pct": "Parcela da energia carregada na bateria que volta a sair; o resto se perde ao carregar e descarregar.",
+          "em_tariff_wear_cost": "Quanto custa em desgaste cada kWh que passa pela bateria: preço da bateria ÷ (ciclos × kWh úteis). 0,03 é típico.",
           "em_tariff_grid_charge": "Desligado por padrão. Ligado, o conselho de preço pode carregar a bateria da rede nas horas mais baratas se vierem depois horas mais caras que compensem as perdas e o desgaste.",
           "em_tariff_export": "Desligado por padrão. Ligado, o conselho de preço pode vender energia da bateria quando o preço de injeção supera o custo de repô-la."
         }

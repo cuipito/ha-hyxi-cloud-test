@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "Árak és akkumulátor-kereskedés",
-        "description": "Az árad (forrásár + felár + energiaadó) × (1 + ÁFA). Hagyd 0-n, ha a forrás már végső árakat ad, mint a szolgáltatói integrációk és az Enever. A betáplálási ár a forrásár plusz a betáplálási korrekció, hacsak nem választasz betáplálási árszenzort.",
+        "description": "Az ár: (forrásár + árrés + energiaadó) × (1 + ÁFA). Hagyja 0-n, ha a forrás már végső árakat ad, mint a szolgáltatói integrációk és az Enever. A szaldó elszámolás végéig egy betáplált kWh a vételárat éri; utána a betáplálási ár a nettó piaci ár × a betáplálási arány + a betáplálási korrekció, hacsak nem választ betáplálási ár érzékelőt.",
         "data": {
           "em_tariff_markup": "Szolgáltatói felár",
           "em_tariff_energy_tax": "Energiaadó",
           "em_tariff_vat_pct": "ÁFA",
+          "em_tariff_net_metering_until": "Szaldó elszámolás eddig",
+          "em_tariff_feed_in_factor_pct": "Betáplálási arány a piaci árból",
           "em_tariff_feed_in_adjust": "Betáplálási korrekció",
           "em_tariff_feed_in_entity": "Betáplálási árszenzor (opcionális)",
           "em_tariff_efficiency_pct": "Akkumulátor oda-vissza hatásfoka",
@@ -255,6 +257,11 @@
           "go_back": "Vissza az előző oldalra"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "Szaldó elszámolásnál egy betáplált kWh egy vásárolt kWh-t semlegesít. Hagyja üresen, ha önre nem vonatkozik. Hollandiában 2027. január 1-jén megszűnik.",
+          "em_tariff_feed_in_factor_pct": "A nettó piaci ár (adók nélkül) azon része, amit egy betáplált kWh-ért kap; a legtöbb dinamikus szerződésnél 100%.",
+          "em_tariff_feed_in_adjust": "Kilowattóránként hozzáadódik a betáplálási árhoz; negatív a betáplálási díjhoz.",
+          "em_tariff_efficiency_pct": "Az akkumulátorba töltött energia visszanyerhető része; a többi töltéskor és kisütéskor elvész.",
+          "em_tariff_wear_cost": "Mennyi kopást okoz minden akkumulátoron áthaladó kWh: akkumulátor ára ÷ (ciklusok × hasznos kWh). Jellemzően 0,03.",
           "em_tariff_grid_charge": "Alapból ki. Bekapcsolva az árjavaslat a legolcsóbb órákban a hálózatról töltheti az akkumulátort, ha utána drágább órák jönnek, amelyek visszahozzák a veszteséget és a kopást.",
           "em_tariff_export": "Alapból ki. Bekapcsolva az árjavaslat eladhatja az akkumulátor energiáját, ha a betáplálási ár meghaladja a visszatöltés költségét."
         }
