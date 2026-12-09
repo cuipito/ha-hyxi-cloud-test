@@ -29,7 +29,6 @@ from .const import (
     EM_AI_DEFAULT_HORIZON,
     device_unique_id,
 )
-from .tariff import Advice
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -218,41 +217,32 @@ class ComfortPreviewSensor(SensorEntity):
                     "target_entity": self._setting_entity("ev_target_soc"),
                     **comfort_preview.car_charge(prices, top_w, car),
                 }
-        preview["battery"] = self._battery(planner, starts, rows, now)
+        preview["battery"] = self._battery(planner, starts, rows)
         if planner is not None and (joint := planner.joint_attributes()) is not None:
             preview["plan"] = {
                 **joint,
                 "follow": bool(self._coordinator.engine.em_param("ai_follow_plan")),
+                "wishes": planner.has_helper,
+                "wish": planner.last_wish,
+                "wish_entry": self._coordinator.entry.entry_id,
             }
         self._preview = preview
 
     def _battery(
-        self, planner, starts: list[datetime], rows: list[dict[str, Any]], now: datetime
+        self, planner, starts: list[datetime], rows: list[dict[str, Any]]
     ) -> dict[str, Any]:
-        """When the battery charges from the grid and sells to it over the
-        coming hours: by the AI plan while the Energy Manager follows it,
-        else by the price advice (which the Energy Manager doesn't act on by
-        itself)."""
+        """When the built-in plan charges the battery from the grid and sells
+        to it over the coming hours, and whether the Energy Manager follows
+        it; nothing without a plan."""
         engine = self._coordinator.engine
-        tariff = self._coordinator.tariff
-        econ = tariff.economics
+        econ = self._coordinator.tariff.economics
         plan = planner.plan if planner is not None else None
-        follow = plan is not None and bool(engine.em_param("ai_follow_plan"))
-        if follow:
-            entries = self._plan_entries(plan, engine, rows, econ)
-        else:
-            entries = [
-                (
-                    slot.start,
-                    "charge" if slot.advice is Advice.GRID_CHARGE else "export",
-                    slot.energy_wh / 1000,
-                    slot.price,
-                )
-                for slot in tariff.battery_schedule(now)
-            ]
+        entries = (
+            self._plan_entries(plan, engine, rows, econ) if plan is not None else []
+        )
         return {
-            "source": "ai_plan" if follow else "advice",
-            "acted_on": follow,
+            "source": "plan" if plan is not None else "none",
+            "acted_on": plan is not None and bool(engine.em_param("ai_follow_plan")),
             "grid_charge": econ.grid_charge,
             "export": econ.export,
             **comfort_preview.battery_hours(starts, entries),
@@ -262,7 +252,7 @@ class ComfortPreviewSensor(SensorEntity):
     def _plan_entries(
         plan, engine, rows, econ
     ) -> list[tuple[datetime, str, float, float]]:
-        """The AI plan's grid charging (charge slots, when charging from the
+        """The plan's grid charging (charge slots, when charging from the
         grid is allowed) and selling (discharge slots, when selling is
         allowed), at the plan's power or the battery's top power."""
         battery = engine.battery_view()

@@ -172,7 +172,7 @@
           "em_big_load_entities": "Power sensors of large loads such as an EV charger or a heat pump. The Energy Manager doesn't discharge the battery into them: while one runs and solar doesn't cover it, the battery covers only the rest of the house, and high-load battery assist leaves them out. Use sensors that update every few seconds. Suggested from the Energy dashboard: devices that used 1 kWh or more within one hour in the last 30 days. Short peaks such as a kettle and small steady loads such as a fridge are left out.",
           "em_tariff_supplier": "Pick your supplier so the Energy Manager can read your dynamic electricity prices. Keep \"No dynamic prices\" for a fixed contract.",
           "em_ev_enabled": "Let the Energy Manager switch an EV charger and set its charge current from solar surplus. Its settings come on the next page.",
-          "em_ai_enabled": "Plan the battery, heat pump, EV charger and big loads from prices, solar forecast and temperatures: with the built-in planner, or with an AI model you pick next (the data then goes to that model)."
+          "em_ai_enabled": "Plan the battery, heat pump, EV charger and big loads from prices, solar forecast and temperatures with the built-in planner. An optional AI helper, picked next, explains the plan and reads wishes (the plan's figures then go to that model)."
         }
       },
       "em_ev_charger": {
@@ -268,12 +268,12 @@
         }
       },
       "em_ai_backend": {
-        "title": "Planner",
-        "description": "Which planner makes the energy plan? The built-in planner plans the battery, EV charger and heat pump together every 15 minutes on this machine, without any AI. Or let an AI model plan: AI tasks use the AI integrations set up in Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama and others); use an OpenAI-compatible endpoint for a local llama.cpp, LM Studio or vLLM server.",
+        "title": "Planner and AI helper",
+        "description": "The built-in planner plans the battery, EV charger and heat pump together every 15 minutes on this machine, without any AI, and explains per hour why. An AI helper is optional: it writes a short summary of the plan in your language and turns wishes such as \"car 80% full by 7:30\" into planner settings (the Energy wish action). It never makes the plan or steers a device. AI tasks use the AI integrations set up in Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama and others); use an OpenAI-compatible endpoint for a local llama.cpp, LM Studio or vLLM server.",
         "menu_options": {
-          "em_ai_optimizer": "Built-in planner, no AI (recommended)",
-          "em_ai_ai_task": "AI task of a Home Assistant AI integration",
-          "em_ai_openai": "OpenAI-compatible endpoint (llama.cpp, LM Studio, vLLM, ...)",
+          "em_ai_optimizer": "Built-in planner only, no AI (recommended)",
+          "em_ai_ai_task": "Built-in planner + AI helper through a Home Assistant AI task",
+          "em_ai_openai": "Built-in planner + AI helper through an OpenAI-compatible endpoint",
           "go_back": "Go back to the previous page"
         }
       },
@@ -299,24 +299,24 @@
         "title": "Planner data",
         "description": "How often and how far ahead to plan, and what the plan takes into account. Prices come from the dynamic prices set up before.",
         "data": {
-          "em_ai_interval_min": "Plan every",
-          "em_ai_runs_per_day": "AI plans per day",
+          "em_ai_interval_min": "AI summary every",
+          "em_ai_runs_per_day": "AI summaries per day",
           "em_ai_horizon_h": "Plan ahead",
           "em_ai_solar_forecast_entity": "Solar forecast sensor (optional)",
           "em_ai_weather_entity": "Weather forecast (optional)",
           "em_ai_outdoor_temp_entity": "Outdoor temperature sensor (optional)",
           "em_ai_load_entities": "Other loads (optional)",
           "em_ai_import_limit_w": "Grid import limit while charging (optional)",
-          "em_ai_notes": "Notes for the AI (optional)",
+          "em_ai_notes": "Notes for the AI helper (optional)",
           "go_back": "Go back to the previous page"
         },
         "data_description": {
-          "em_ai_interval_min": "Time between scheduled plans. If the plans per day don't fit, they are spread evenly over the day instead.",
-          "em_ai_runs_per_day": "At most this many automatic plans in any 24 hours, renewals and retries after an error included. Replan now isn't counted.",
+          "em_ai_interval_min": "Time between the AI helper's summaries of the plan. If the summaries per day don't fit, they are spread evenly over the day instead.",
+          "em_ai_runs_per_day": "At most this many automatic summaries in any 24 hours, retries after an error included. Replan now and wishes aren't counted.",
           "em_ai_solar_forecast_entity": "Leave empty to use the Energy dashboard's solar forecast. A sensor with an hourly forecast in its attributes, such as Solcast's forecast for today.",
           "em_ai_load_entities": "The Energy Manager's large loads are included already. Add switches or other loads the plan may suggest run times for.",
           "em_ai_import_limit_w": "Grid charging stays below this import, for example your main fuse. Empty: only the charge power limits it.",
-          "em_ai_notes": "Anything the model should know, such as: the car must be charged by 07:00."
+          "em_ai_notes": "Anything the AI helper should know when it explains the plan or reads a wish, such as: we leave for work at 07:30."
         }
       },
       "em_ai_heating": {
@@ -972,27 +972,18 @@
       "em_feed_in_price": {
         "name": "Feed-in Price"
       },
-      "em_price_advice": {
-        "name": "Price Advice",
-        "state": {
-          "grid_charge": "Charge from grid",
-          "hold": "Keep battery",
-          "self_consume": "Use battery",
-          "export": "Sell to grid"
-        }
-      },
       "em_ai_plan": {
-        "name": "AI plan",
+        "name": "Energy plan",
         "state": {
           "waiting": "Waiting",
           "running": "Planning",
           "ok": "Plan ready",
           "failed": "Failed",
-          "invalid": "Refused"
+          "invalid": "No plan"
         }
       },
       "em_ai_battery_action": {
-        "name": "AI battery action",
+        "name": "Planned battery action",
         "state": {
           "charge": "Charge",
           "discharge": "Discharge",
@@ -1001,7 +992,7 @@
         }
       },
       "em_ai_heating_action": {
-        "name": "AI heating action",
+        "name": "Planned heating action",
         "state": {
           "off": "Off",
           "eco": "Eco",
@@ -1191,10 +1182,10 @@
         "name": "Export Limiting"
       },
       "em_ai_follow_plan": {
-        "name": "Follow AI plan"
+        "name": "Follow plan"
       },
       "em_ai_steer_heating": {
-        "name": "AI steers heating"
+        "name": "Plan steers heating"
       },
       "em_ev_steering": {
         "name": "EV steering"
@@ -1314,6 +1305,20 @@
           "description": "Send the command even while the Energy Manager is managing this inverter. The Energy Manager will override it again on its next decision."
         }
       }
+    },
+    "energy_wish": {
+      "name": "Energy wish",
+      "description": "Tell the Energy Manager's AI helper what you want in plain language, such as \"car 80% full by 7:30 tomorrow\" or \"keep it warm tonight, we have guests\". It changes the planner's settings within their limits, for a while or for good, and the planner plans again. Needs an AI helper in the planner's options.",
+      "fields": {
+        "text": {
+          "name": "Wish",
+          "description": "What you want, in your own words."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "The HYXI entry whose Energy Manager the wish is for. Needed only when more than one entry has an AI helper."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1328,6 +1333,15 @@
     },
     "no_cloud_entry": {
       "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    },
+    "no_ai_helper": {
+      "message": "No Energy Manager with an AI helper is loaded. Pick an AI helper in the planner's options."
+    },
+    "entry_needed": {
+      "message": "More than one Energy Manager has an AI helper. Choose the entry the wish is for."
+    },
+    "wish_failed": {
+      "message": "The wish couldn't be used, nothing was changed: {error}"
     }
   },
   "issues": {

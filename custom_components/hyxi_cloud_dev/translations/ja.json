@@ -171,7 +171,7 @@
           "em_big_load_entities": "EV充電器やヒートポンプなど大型負荷の電力センサー。エネルギーマネージャーはこれらにバッテリーを放電しません。いずれかが稼働中で太陽光で賄えない間、バッテリーは家のその他の負荷だけを賄い、高負荷バッテリーアシストもこれらを除外します。数秒ごとに更新されるセンサーを使用してください。エネルギーダッシュボードから提案：過去30日間に1時間以内で1 kWh以上を使用したデバイス。電気ケトルのような短いピークや冷蔵庫のような小さな常時負荷は除外されます。",
           "em_tariff_supplier": "Energy Manager が変動電気料金を読み取れるように電力会社を選択してください。固定料金の契約では \"No dynamic prices\" のままにします。",
           "em_ev_enabled": "Energy ManagerがEV充電器をオン/オフし、太陽光の余剰に合わせて充電電流を設定します。設定は次のページにあります。",
-          "em_ai_enabled": "価格、太陽光予測、気温からバッテリー、ヒートポンプ、EV 充電器、大型負荷を計画します: 内蔵プランナー、または次に選ぶ AI モデルで (その場合データはそのモデルに送られます)。"
+          "em_ai_enabled": "内蔵プランナーで、価格、太陽光予測、気温からバッテリー、ヒートポンプ、EV 充電器、大きな負荷を計画します。次に選ぶ任意の AI ヘルパーが計画を説明し、希望を読み取ります (その場合、計画の数値はそのモデルに送られます)。"
         }
       },
       "em_ev_charger": {
@@ -267,12 +267,12 @@
         }
       },
       "em_ai_backend": {
-        "title": "プランナー",
-        "description": "エネルギー計画を作るプランナーはどれですか? 内蔵プランナーは AI を使わずに、このマシン上で 15 分ごとにバッテリー、EV 充電器、ヒートポンプをまとめて計画します。または AI モデルに計画させます: AI タスクは Home Assistant に設定された AI 統合 (OpenAI、Google Gemini、Anthropic Claude、Ollama など) を使用します。ローカルの llama.cpp、LM Studio、vLLM サーバーには OpenAI 互換エンドポイントを使用してください。",
+        "title": "プランナーと AI ヘルパー",
+        "description": "内蔵プランナーは、このマシン上で AI を使わずに 15 分ごとにバッテリー、EV 充電器、ヒートポンプをまとめて計画し、1 時間ごとに理由を説明します。AI ヘルパーは任意です。計画の短い要約をあなたの言語で書き、「7:30 までに車を 80%」のような希望をプランナーの設定に変換します (エネルギーの希望アクション)。計画を作ったり機器を操作したりすることはありません。AI タスクは Home Assistant に設定した AI 統合 (OpenAI、Google Gemini、Anthropic Claude、Ollama など) を使います。ローカルの llama.cpp、LM Studio、vLLM サーバーには OpenAI 互換エンドポイントを使ってください。",
         "menu_options": {
-          "em_ai_optimizer": "内蔵プランナー、AI なし (推奨)",
-          "em_ai_ai_task": "Home Assistant AI 統合の AI タスク",
-          "em_ai_openai": "OpenAI 互換エンドポイント（llama.cpp、LM Studio、vLLM など）",
+          "em_ai_optimizer": "内蔵プランナーのみ、AI なし (推奨)",
+          "em_ai_ai_task": "内蔵プランナー + Home Assistant の AI タスク経由の AI ヘルパー",
+          "em_ai_openai": "内蔵プランナー + OpenAI 互換エンドポイント経由の AI ヘルパー",
           "go_back": "前のページに戻る"
         }
       },
@@ -298,24 +298,24 @@
         "title": "プランナーのデータ",
         "description": "計画の頻度と期間、計画で考慮するもの。料金は先に設定した動的料金から取得します。",
         "data": {
-          "em_ai_interval_min": "計画の間隔",
-          "em_ai_runs_per_day": "1日あたりのAI計画回数",
+          "em_ai_interval_min": "AI 要約の間隔",
+          "em_ai_runs_per_day": "1 日あたりの AI 要約数",
           "em_ai_horizon_h": "計画期間",
           "em_ai_solar_forecast_entity": "太陽光予測センサー（任意）",
           "em_ai_weather_entity": "天気予報（任意）",
           "em_ai_outdoor_temp_entity": "外気温センサー（任意）",
           "em_ai_load_entities": "その他の負荷（任意）",
           "em_ai_import_limit_w": "充電中の系統受電上限（任意）",
-          "em_ai_notes": "AI へのメモ（任意）",
+          "em_ai_notes": "AI ヘルパーへのメモ (任意)",
           "go_back": "前のページに戻る"
         },
         "data_description": {
-          "em_ai_interval_min": "予定された計画の間隔です。1日あたりの計画回数が収まらない場合は、代わりに1日に均等に分散します。",
-          "em_ai_runs_per_day": "任意の24時間で自動計画を最大この回数まで行います。更新やエラー後の再試行も含みます。「今すぐ再計画」は数えません。",
+          "em_ai_interval_min": "AI ヘルパーによる計画要約の間隔。1 日の要約数に収まらない場合は、1 日に均等に分散されます。",
+          "em_ai_runs_per_day": "24 時間あたりの自動要約の上限 (エラー後の再試行を含む)。「今すぐ再計画」と希望は数えません。",
           "em_ai_solar_forecast_entity": "空欄にするとエネルギーダッシュボードの太陽光予測を使用します。Solcast の今日の予測のように、属性に時間ごとの予測を持つセンサー。",
           "em_ai_load_entities": "エネルギーマネージャーの大きな負荷はすでに含まれています。計画が運転時間を提案できるスイッチやその他の負荷を追加してください。",
           "em_ai_import_limit_w": "系統からの充電はこの受電量未満に抑えます（例: 主ブレーカー）。空欄: 充電電力のみで制限。",
-          "em_ai_notes": "モデルが知っておくべきこと。例: 車は 07:00 までに充電が必要。"
+          "em_ai_notes": "計画の説明や希望の読み取り時に AI ヘルパーが知っておくべきこと。例: 7:30 に仕事に出かけます。"
         }
       },
       "em_ai_heating": {
@@ -971,27 +971,18 @@
       "em_feed_in_price": {
         "name": "売電価格"
       },
-      "em_price_advice": {
-        "name": "料金アドバイス",
-        "state": {
-          "grid_charge": "系統から充電",
-          "hold": "バッテリーを温存",
-          "self_consume": "バッテリーを使用",
-          "export": "系統へ売電"
-        }
-      },
       "em_ai_plan": {
-        "name": "AI プラン",
+        "name": "エネルギー計画",
         "state": {
           "waiting": "待機中",
           "running": "計画中",
           "ok": "計画完了",
           "failed": "失敗",
-          "invalid": "却下"
+          "invalid": "計画なし"
         }
       },
       "em_ai_battery_action": {
-        "name": "AI バッテリー動作",
+        "name": "計画されたバッテリー動作",
         "state": {
           "charge": "充電",
           "discharge": "放電",
@@ -1000,7 +991,7 @@
         }
       },
       "em_ai_heating_action": {
-        "name": "AI 暖房動作",
+        "name": "計画された暖房動作",
         "state": {
           "off": "オフ",
           "eco": "エコ",
@@ -1190,10 +1181,10 @@
         "name": "バッテリー制御"
       },
       "em_ai_follow_plan": {
-        "name": "AI プランに従う"
+        "name": "計画に従う"
       },
       "em_ai_steer_heating": {
-        "name": "AI が暖房を制御"
+        "name": "計画が暖房を制御"
       },
       "em_ev_steering": {
         "name": "EV制御"
@@ -1313,6 +1304,20 @@
           "description": "エネルギーマネージャーがこのインバーターを管理している間でもコマンドを送信します。エネルギーマネージャーは次の判断で再び上書きします。"
         }
       }
+    },
+    "energy_wish": {
+      "name": "エネルギーの希望",
+      "description": "エネルギーマネージャーの AI ヘルパーに、「明日 7:30 までに車を 80%」や「今夜は来客があるので暖かく」のように普段の言葉で希望を伝えます。プランナーの設定を範囲内で一時的または恒久的に変更し、プランナーが再計画します。プランナーのオプションで AI ヘルパーが必要です。",
+      "fields": {
+        "text": {
+          "name": "希望",
+          "description": "あなたの言葉での希望。"
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "希望の対象となるエネルギーマネージャーの HYXI エントリー。AI ヘルパーを持つエントリーが複数ある場合のみ必要です。"
+        }
+      }
     }
   },
   "exceptions": {
@@ -1327,6 +1332,15 @@
     },
     "no_cloud_entry": {
       "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    },
+    "no_ai_helper": {
+      "message": "AI ヘルパーを持つエネルギーマネージャーが読み込まれていません。プランナーのオプションで AI ヘルパーを選んでください。"
+    },
+    "entry_needed": {
+      "message": "AI ヘルパーを持つエネルギーマネージャーが複数あります。希望の対象エントリーを選んでください。"
+    },
+    "wish_failed": {
+      "message": "希望を使えませんでした。何も変更されていません: {error}"
     }
   },
   "issues": {

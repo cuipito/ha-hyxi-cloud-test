@@ -20,6 +20,8 @@ from custom_components.hyxi_cloud_dev.card_entities import REFRESH
 from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_AI_ENABLED,
     CONF_EM_AI_INDOOR_ENTITY,
+    CONF_EM_AI_OUTDOOR_ENTITY,
+    CONF_EM_AI_SOLAR_ENTITY,
     CONF_EM_AI_WEATHER_ENTITY,
     CONF_EM_EV_CAR_CAPACITY,
     CONF_EM_EV_CAR_SOC_ENTITY,
@@ -39,12 +41,24 @@ from custom_components.hyxi_cloud_dev.const import (
 from custom_components.hyxi_cloud_dev.tariff import BatteryView, PriceSlot, PriceSource
 from tests.integration.entries import lookup_entity_id
 from tests.integration.test_ai_planner import (
-    AI_TASK,
+    AI_TASK as AI_HELPER,
+)
+from tests.integration.test_ai_planner import (
+    HEATING,
     HOUR,
     NOW,
     _entity,
     _setup,
 )
+
+# The AI helper with a heat pump, its sensors and the weather.
+AI_TASK = {
+    **AI_HELPER,
+    **HEATING,
+    CONF_EM_AI_SOLAR_ENTITY: "sensor.solcast_today",
+    CONF_EM_AI_WEATHER_ENTITY: "weather.home",
+    CONF_EM_AI_OUTDOOR_ENTITY: "sensor.outdoor",
+}
 
 PRICES = {
     CONF_EM_TARIFF_SUPPLIER: "other",
@@ -424,12 +438,11 @@ async def test_no_preview_without_prices(hass: HomeAssistant, client, aioclient_
 
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
-async def test_battery_follows_the_price_advice(
+async def test_battery_without_a_plan_has_no_hours(
     hass: HomeAssistant, client, aioclient_mock
 ):
-    """Without heat pump or EV charger the preview still shows the battery:
-    by the price advice, the hours it charges from the grid and sells, with
-    kWh, cost and earnings."""
+    """Without heat pump or EV charger the preview still shows the battery;
+    without the energy planner it has no hours."""
     aioclient_mock.get(tariff_manager.ENERGYZERO_URL, status=500)
     entry = await _setup(
         hass,
@@ -437,7 +450,6 @@ async def test_battery_follows_the_price_advice(
         PRICES | {CONF_EM_TARIFF_GRID_CHARGE: True, CONF_EM_TARIFF_EXPORT: True},
     )
     tariff = entry.runtime_data.tariff
-    tariff._battery_view = lambda: BatteryView(50, 10, 90, 10000, 4000, 4000, 1000)
     tariff.export_slots = [
         PriceSlot(HOUR + timedelta(hours=i), HOUR + timedelta(hours=i + 1), price)
         for i, price in enumerate([0.05, 0.05, 0.35, 0.10])
@@ -450,25 +462,19 @@ async def test_battery_follows_the_price_advice(
     assert "ev" not in attrs
     assert [hour["feed_in"] for hour in attrs["hours"]] == [0.05, 0.05, 0.35, 0.10]
     battery = attrs["battery"]
-    assert battery["source"] == "advice"
+    assert battery["source"] == "none"
     assert battery["acted_on"] is False
     assert battery["grid_charge"] is True
-    assert battery["hours"] == [
-        {"index": 1, "action": "charge", "kwh": 4.0, "amount": 0.4},
-        {"index": 2, "action": "export", "kwh": 4.0, "amount": 1.4},
-    ]
-    assert battery["net"] == 1.0
-    # Without a battery to look at, the advice has nothing to schedule.
-    tariff._battery_view = lambda: None
-    assert tariff.battery_schedule() == []
+    assert battery["hours"] == []
+    assert battery["net"] == 0
 
 
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
-async def test_battery_follows_the_ai_plan(hass: HomeAssistant, client, aioclient_mock):
-    """While the Energy Manager follows the AI plan, the battery's grid
-    charging and selling come from the plan's charge and discharge slots,
-    as far as the price settings allow them."""
+async def test_battery_follows_the_plan(hass: HomeAssistant, client, aioclient_mock):
+    """The battery's grid charging and selling come from the plan's charge
+    and discharge slots, as far as the price settings allow them, acted on
+    while the Energy Manager follows the plan."""
     aioclient_mock.get(tariff_manager.ENERGYZERO_URL, status=500)
     entry = await _setup(
         hass,
@@ -511,7 +517,7 @@ async def test_battery_follows_the_ai_plan(hass: HomeAssistant, client, aioclien
         await hass.async_block_till_done()
 
     battery = _preview(hass, entry).attributes["battery"]
-    assert battery["source"] == "ai_plan"
+    assert battery["source"] == "plan"
     assert battery["acted_on"] is True
     assert battery["hours"] == [
         {"index": 0, "action": "charge", "kwh": 2.0, "amount": 0.2},

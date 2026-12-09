@@ -171,7 +171,7 @@
           "em_big_load_entities": "Sensores de potência de grandes cargas, como um carregador de veículo elétrico ou uma bomba de calor. O Gerenciador de Energia não descarrega a bateria nelas: enquanto uma está ligada e a energia solar não a cobre, a bateria cobre apenas o restante da casa, e a assistência da bateria em carga alta as exclui. Use sensores que atualizam a cada poucos segundos. Sugeridos a partir do painel de Energia: dispositivos que consumiram 1 kWh ou mais em uma hora nos últimos 30 dias. Picos curtos como uma chaleira e pequenas cargas constantes como uma geladeira ficam de fora.",
           "em_tariff_supplier": "Escolha seu fornecedor para que o Energy Manager leia seus preços dinâmicos de eletricidade. Mantenha \"No dynamic prices\" em um contrato de preço fixo.",
           "em_ev_enabled": "Deixe o Energy Manager ligar um carregador de VE e ajustar a sua corrente pelo excedente solar. As definições seguem na página seguinte.",
-          "em_ai_enabled": "Planeje a bateria, a bomba de calor, o carregador do VE e as cargas grandes a partir de preços, previsão solar e temperaturas: com o planejador integrado ou com um modelo de IA que você escolhe a seguir (os dados vão então para esse modelo)."
+          "em_ai_enabled": "Planejar a bateria, a bomba de calor, o carregador e as grandes cargas por preços, previsão solar e temperaturas com o planejador integrado. Um assistente de IA opcional, escolhido a seguir, explica o plano e lê desejos (os números do plano vão então para esse modelo)."
         }
       },
       "em_ev_charger": {
@@ -267,12 +267,12 @@
         }
       },
       "em_ai_backend": {
-        "title": "Planejador",
-        "description": "Qual planejador faz o plano de energia? O planejador integrado planeja juntos a bateria, o carregador do VE e a bomba de calor a cada 15 minutos nesta máquina, sem IA. Ou deixe um modelo de IA planejar: as tarefas de IA usam as integrações de IA configuradas no Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama e outras); use um endpoint compatível com OpenAI para um servidor local llama.cpp, LM Studio ou vLLM.",
+        "title": "Planejador e assistente de IA",
+        "description": "O planejador integrado planeja juntos a bateria, o carregador do carro e a bomba de calor a cada 15 minutos nesta máquina, sem IA, e explica hora a hora o porquê. Um assistente de IA é opcional: escreve um breve resumo do plano no seu idioma e transforma desejos como \"carro a 80% às 7:30\" em configurações do planejador (ação Desejo de energia). Ele nunca faz o plano nem controla dispositivos. As tarefas de IA usam as integrações de IA do Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama e outras); use um endpoint compatível com OpenAI para um servidor local llama.cpp, LM Studio ou vLLM.",
         "menu_options": {
-          "em_ai_optimizer": "Planejador integrado, sem IA (recomendado)",
-          "em_ai_ai_task": "Tarefa de IA de uma integração de IA do Home Assistant",
-          "em_ai_openai": "Endpoint compatível com OpenAI (llama.cpp, LM Studio, vLLM, ...)",
+          "em_ai_optimizer": "Só o planejador integrado, sem IA (recomendado)",
+          "em_ai_ai_task": "Planejador integrado + assistente de IA por uma tarefa de IA do Home Assistant",
+          "em_ai_openai": "Planejador integrado + assistente de IA por um endpoint compatível com OpenAI",
           "go_back": "Voltar para a página anterior"
         }
       },
@@ -298,24 +298,24 @@
         "title": "Dados do planejador",
         "description": "Com que frequência e antecedência planejar, e o que o plano leva em conta. Os preços vêm dos preços dinâmicos configurados antes.",
         "data": {
-          "em_ai_interval_min": "Planejar a cada",
-          "em_ai_runs_per_day": "Planos de IA por dia",
+          "em_ai_interval_min": "Resumo de IA a cada",
+          "em_ai_runs_per_day": "Resumos de IA por dia",
           "em_ai_horizon_h": "Planejar com antecedência",
           "em_ai_solar_forecast_entity": "Sensor de previsão solar (opcional)",
           "em_ai_weather_entity": "Previsão do tempo (opcional)",
           "em_ai_outdoor_temp_entity": "Sensor de temperatura externa (opcional)",
           "em_ai_load_entities": "Outras cargas (opcional)",
           "em_ai_import_limit_w": "Limite de consumo da rede ao carregar (opcional)",
-          "em_ai_notes": "Notas para a IA (opcional)",
+          "em_ai_notes": "Notas para o assistente de IA (opcional)",
           "go_back": "Voltar para a página anterior"
         },
         "data_description": {
-          "em_ai_interval_min": "Tempo entre planos agendados. Se os planos por dia não couberem, eles são distribuídos de forma uniforme ao longo do dia.",
-          "em_ai_runs_per_day": "No máximo este número de planos automáticos em quaisquer 24 horas, incluindo renovações e novas tentativas após um erro. Replanejar agora não conta.",
+          "em_ai_interval_min": "Tempo entre os resumos do plano pelo assistente de IA. Se os resumos por dia não couberem, eles são distribuídos igualmente ao longo do dia.",
+          "em_ai_runs_per_day": "No máximo esta quantidade de resumos automáticos em 24 horas, incluindo novas tentativas após um erro. Replanejar agora e desejos não contam.",
           "em_ai_solar_forecast_entity": "Deixe vazio para usar a previsão solar do painel de Energia. Um sensor com previsão por hora nos atributos, como a previsão de hoje do Solcast.",
           "em_ai_load_entities": "As grandes cargas do gerenciador de energia já estão incluídas. Adicione interruptores ou outras cargas para as quais o plano pode sugerir horários.",
           "em_ai_import_limit_w": "O carregamento pela rede fica abaixo deste consumo, por exemplo o disjuntor principal. Vazio: só a potência de carga limita.",
-          "em_ai_notes": "O que o modelo deve saber, por exemplo: o carro precisa estar carregado às 07:00."
+          "em_ai_notes": "Tudo o que o assistente de IA deve saber ao explicar o plano ou ler um desejo, por exemplo: saímos para o trabalho às 07:30."
         }
       },
       "em_ai_heating": {
@@ -971,27 +971,18 @@
       "em_feed_in_price": {
         "name": "Preço de injeção"
       },
-      "em_price_advice": {
-        "name": "Conselho de preço",
-        "state": {
-          "grid_charge": "Carregar da rede",
-          "hold": "Manter bateria",
-          "self_consume": "Usar bateria",
-          "export": "Vender à rede"
-        }
-      },
       "em_ai_plan": {
-        "name": "Plano de IA",
+        "name": "Plano de energia",
         "state": {
           "waiting": "Aguardando",
           "running": "Planejando",
           "ok": "Plano pronto",
           "failed": "Falhou",
-          "invalid": "Recusado"
+          "invalid": "Sem plano"
         }
       },
       "em_ai_battery_action": {
-        "name": "Ação da bateria IA",
+        "name": "Ação de bateria planejada",
         "state": {
           "charge": "Carregar",
           "discharge": "Descarregar",
@@ -1000,7 +991,7 @@
         }
       },
       "em_ai_heating_action": {
-        "name": "Ação de aquecimento IA",
+        "name": "Ação de aquecimento planejada",
         "state": {
           "off": "Desligado",
           "eco": "Eco",
@@ -1190,10 +1181,10 @@
         "name": "Controle de despacho da bateria"
       },
       "em_ai_follow_plan": {
-        "name": "Seguir o plano de IA"
+        "name": "Seguir o plano"
       },
       "em_ai_steer_heating": {
-        "name": "A IA controla o aquecimento"
+        "name": "O plano controla o aquecimento"
       },
       "em_ev_steering": {
         "name": "Controle de VE"
@@ -1313,6 +1304,20 @@
           "description": "Envia o comando mesmo enquanto o Gerenciador de Energia está gerenciando este inversor. O Gerenciador de Energia irá substituí-lo novamente na sua próxima decisão."
         }
       }
+    },
+    "energy_wish": {
+      "name": "Desejo de energia",
+      "description": "Diga ao assistente de IA do gerenciador de energia o que você quer com suas palavras, como \"carro a 80% amanhã às 7:30\" ou \"mantenha a casa quente hoje à noite, temos visitas\". Ele altera as configurações do planejador dentro dos limites, por um tempo ou de vez, e o planejador planeja de novo. Requer um assistente de IA nas opções do planejador.",
+      "fields": {
+        "text": {
+          "name": "Desejo",
+          "description": "O que você quer, com suas próprias palavras."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "A entrada HYXI a cujo gerenciador de energia o desejo se destina. Só é necessária se mais de uma entrada tiver assistente de IA."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1327,6 +1332,15 @@
     },
     "no_cloud_entry": {
       "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    },
+    "no_ai_helper": {
+      "message": "Nenhum gerenciador de energia com assistente de IA está carregado. Escolha um assistente de IA nas opções do planejador."
+    },
+    "entry_needed": {
+      "message": "Mais de um gerenciador de energia tem assistente de IA. Escolha a entrada do desejo."
+    },
+    "wish_failed": {
+      "message": "Não foi possível usar o desejo, nada foi alterado: {error}"
     }
   },
   "issues": {

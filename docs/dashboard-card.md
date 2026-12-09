@@ -36,7 +36,10 @@ After an update of the integration, reload the browser page once to get the new 
 - Tiles: what the plan costs over its hours and, when it places the car's charge, how many kWh it plans for the car (or how many don't fit).
 - Saving: the cost **without steering** (the battery self-consuming, the car charging straight away, the thermostat at the target) next to the plan's.
 - Table: per hour the marginal price, what the battery does with its charge level, the car's kWh, the heat pump's action with the indoor temperature the house is planned to reach (hover it for the setpoint), and the hour's cost.
-- The note says whether the Energy Manager follows the plan (**Follow AI plan**).
+- Above the table: why the plan does what it does, in a few sentences (its cost and saving, the cheapest and dearest hour, what the battery charges and sells, the car's kWh, the heat pump's preheating), or the AI helper's summary when there is one.
+- The table's **Why** column gives each hour's reasons, such as "charges from the grid at € 0.08, up to € 0.32 later" or "keeps its charge for 18:00 (€ 0.35)".
+- With an AI helper: a box to type a wish for the planner, such as "car 80% full by 7:30 tomorrow"; the helper's reply shows under it (see [ai-planner.md](ai-planner.md#wishes)).
+- The note says whether the Energy Manager follows the plan (**Follow plan**).
 
 **Heat pump.** The slider is the **Comfort vs cost** setting: 0 puts comfort first, 10 puts cost first.
 
@@ -66,8 +69,8 @@ Hours with a solar surplus also heat to the target as they come, but aren't know
 - Tiles: the energy it charges from the grid and what that costs, the energy it sells to the grid and what that earns, and the net (earnings minus charge cost).
 - Chart and list: blue hours charge from the grid, green hours sell to it, each with kWh and amount. Hover a bar for the hour's figures, with the feed-in price for a selling hour.
 - Where it comes from:
-  - While **Follow AI plan** is on and there's a plan, the AI plan's charge and discharge hours, as far as the price settings allow (charging from the grid and selling), at the plan's power or the battery's top power. The Energy Manager acts on these.
-  - Otherwise the price advice: the cheapest hours where a later price pays for charging from the grid (efficiency and wear included), up to the room in the battery, and the best feed-in hours above the value of a stored kWh, up to what it holds. The Energy Manager doesn't act on the advice by itself.
+  - The built-in plan's charge and discharge hours, as far as the price settings allow (charging from the grid and selling), at the plan's power or the battery's top power. The Energy Manager acts on these while **Follow plan** is on; otherwise they are a preview.
+  - Without the energy planner the tab has no hours.
 
   The note says which, and when charging from the grid or selling is off in the price settings.
 

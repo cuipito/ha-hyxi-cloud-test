@@ -238,28 +238,9 @@ class JointPlan:
         """What the plan saves against no steering."""
         return self.unmanaged_cost - self.cost
 
-    def summary(self) -> str:
-        """One or two sentences on the plan."""
-        charge = sum(1 for h in self.hours if h.battery is BatteryAction.CHARGE)
-        sell = sum(1 for h in self.hours if h.battery is BatteryAction.DISCHARGE)
-        car = sum(1 for h in self.hours if h.car_wh > 0)
-        parts = [
-            f"Expected cost {self.cost:.2f} EUR, "
-            f"{self.saving:.2f} EUR less than without steering."
-        ]
-        details = []
-        if charge:
-            details.append(f"battery charges in {charge} h")
-        if sell:
-            details.append(f"sells in {sell} h")
-        if car:
-            details.append(f"car charges in {car} h")
-        if details:
-            parts.append(", ".join(details).capitalize() + ".")
-        return " ".join(parts)
-
     def as_plan(self, created: datetime) -> Plan:
-        """The plan as an ai_plan.Plan, for the engine and the sensors."""
+        """The plan as an ai_plan.Plan, for the engine and the sensors; its
+        summary and notes come from explain.py."""
         slots = tuple(
             PlanSlot(
                 start=h.start,
@@ -278,7 +259,6 @@ class JointPlan:
                     if h.battery is BatteryAction.SELF_CONSUME and h.battery_w < 0
                     else None
                 ),
-                note=f"marginal {h.marginal_price:.3f} EUR/kWh",
             )
             for h in self.hours
         )
@@ -286,7 +266,6 @@ class JointPlan:
             created=created,
             slots=slots,
             loads=self.loads,
-            summary=self.summary(),
             expected_cost=round(self.cost, 2),
         )
 

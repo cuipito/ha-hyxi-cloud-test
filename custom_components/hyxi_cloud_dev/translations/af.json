@@ -171,7 +171,7 @@
           "em_big_load_entities": "Kragsensors van groot verbruikers soos 'n EV-laaier of 'n hittepomp. Die Energiebestuurder ontlaai nie die battery in hulle in nie: terwyl een loop en son dit nie dek nie, dek die battery net die res van die huis, en battery-ondersteuning by hoë las laat hulle uit. Gebruik sensors wat elke paar sekondes opdateer. Voorgestel uit die Energie-paneelbord: toestelle wat in die afgelope 30 dae binne een uur 1 kWh of meer gebruik het. Kort pieke soos 'n ketel en klein bestendige verbruikers soos 'n yskas word uitgelaat.",
           "em_tariff_supplier": "Kies jou verskaffer sodat die Energy Manager jou dinamiese elektrisiteitspryse kan lees. Hou \"No dynamic prices\" vir 'n vaste kontrak.",
           "em_ev_enabled": "Laat die Energy Manager 'n EV-laaier aan- en afskakel en sy laaistroom volgens sonsurplus stel. Die instellings volg op die volgende bladsy.",
-          "em_ai_enabled": "Beplan die battery, hittepomp, EV-laaier en groot laste volgens pryse, sonvoorspelling en temperature: met die ingeboude beplanner, of met 'n KI-model wat jy hierna kies (die data gaan dan na daardie model)."
+          "em_ai_enabled": "Beplan die battery, hittepomp, motorlaaier en groot laste volgens pryse, sonvoorspelling en temperature met die ingeboude beplanner. 'n Opsionele KI-helper, wat jy hierna kies, verduidelik die plan en lees wense (die plan se syfers gaan dan na daardie model)."
         }
       },
       "em_ev_charger": {
@@ -267,12 +267,12 @@
         }
       },
       "em_ai_backend": {
-        "title": "Beplanner",
-        "description": "Watter beplanner maak die energieplan? Die ingeboude beplanner beplan die battery, EV-laaier en hittepomp saam elke 15 minute op hierdie masjien, sonder KI. Of laat 'n KI-model beplan: KI-take gebruik die KI-integrasies in Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama en ander); gebruik 'n OpenAI-versoenbare eindpunt vir 'n plaaslike llama.cpp-, LM Studio- of vLLM-bediener.",
+        "title": "Beplanner en KI-helper",
+        "description": "Die ingeboude beplanner beplan die battery, motorlaaier en hittepomp saam elke 15 minute op hierdie masjien, sonder KI, en verduidelik per uur waarom. 'n KI-helper is opsioneel: dit skryf 'n kort opsomming van die plan in jou taal en maak van wense soos \"kar 80% vol teen 7:30\" beplanner-instellings (die Energiewens-aksie). Dit maak nooit die plan nie en stuur nooit 'n toestel nie. KI-take gebruik die KI-integrasies in Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama en ander); gebruik 'n OpenAI-versoenbare eindpunt vir 'n plaaslike llama.cpp-, LM Studio- of vLLM-bediener.",
         "menu_options": {
-          "em_ai_optimizer": "Ingeboude beplanner, geen KI nie (aanbeveel)",
-          "em_ai_ai_task": "KI-taak van 'n Home Assistant KI-integrasie",
-          "em_ai_openai": "OpenAI-versoenbare eindpunt (llama.cpp, LM Studio, vLLM, ...)",
+          "em_ai_optimizer": "Net die ingeboude beplanner, sonder KI (aanbeveel)",
+          "em_ai_ai_task": "Ingeboude beplanner + KI-helper via 'n Home Assistant KI-taak",
+          "em_ai_openai": "Ingeboude beplanner + KI-helper via 'n OpenAI-versoenbare eindpunt",
           "go_back": "Gaan terug na die vorige bladsy"
         }
       },
@@ -298,24 +298,24 @@
         "title": "Beplannerdata",
         "description": "Hoe gereeld en hoe ver vooruit beplan word, en waarmee die plan rekening hou. Pryse kom van die dinamiese pryse wat vroeër opgestel is.",
         "data": {
-          "em_ai_interval_min": "Beplan elke",
-          "em_ai_runs_per_day": "KI-planne per dag",
+          "em_ai_interval_min": "KI-opsomming elke",
+          "em_ai_runs_per_day": "KI-opsommings per dag",
           "em_ai_horizon_h": "Beplan vooruit",
           "em_ai_solar_forecast_entity": "Sonvoorspellingsensor (opsioneel)",
           "em_ai_weather_entity": "Weervoorspelling (opsioneel)",
           "em_ai_outdoor_temp_entity": "Buitetemperatuursensor (opsioneel)",
           "em_ai_load_entities": "Ander verbruikers (opsioneel)",
           "em_ai_import_limit_w": "Netinvoerlimiet tydens laai (opsioneel)",
-          "em_ai_notes": "Notas vir die KI (opsioneel)",
+          "em_ai_notes": "Notas vir die KI-helper (opsioneel)",
           "go_back": "Gaan terug na die vorige bladsy"
         },
         "data_description": {
-          "em_ai_interval_min": "Tyd tussen geskeduleerde planne. As die planne per dag nie inpas nie, word hulle eerder eweredig oor die dag versprei.",
-          "em_ai_runs_per_day": "Hoogstens soveel outomatiese planne in enige 24 uur, hernuwings en herpogings na 'n fout ingesluit. Herbeplan nou tel nie mee nie.",
+          "em_ai_interval_min": "Tyd tussen die KI-helper se opsommings van die plan. As die opsommings per dag nie pas nie, word hulle eweredig oor die dag versprei.",
+          "em_ai_runs_per_day": "Hoogstens soveel outomatiese opsommings in enige 24 uur, herprobeer na 'n fout ingesluit. Herbeplan nou en wense tel nie.",
           "em_ai_solar_forecast_entity": "Laat leeg om die Energie-paneelbord se sonvoorspelling te gebruik. 'n Sensor met 'n uurlikse voorspelling in sy eienskappe, soos Solcast se voorspelling vir vandag.",
           "em_ai_load_entities": "Die energiebestuurder se groot verbruikers is reeds ingesluit. Voeg skakelaars of ander verbruikers by waarvoor die plan looptye mag voorstel.",
           "em_ai_import_limit_w": "Netlaai bly onder hierdie invoer, byvoorbeeld jou hoofsekering. Leeg: net die laaikrag beperk dit.",
-          "em_ai_notes": "Enigiets wat die model moet weet, soos: die motor moet teen 07:00 gelaai wees."
+          "em_ai_notes": "Enigiets wat die KI-helper moet weet as dit die plan verduidelik of 'n wens lees, soos: ons vertrek om 07:30 werk toe."
         }
       },
       "em_ai_heating": {
@@ -971,27 +971,18 @@
       "em_feed_in_price": {
         "name": "Terugleweringsprys"
       },
-      "em_price_advice": {
-        "name": "Prysadvies",
-        "state": {
-          "grid_charge": "Laai vanaf netwerk",
-          "hold": "Hou battery",
-          "self_consume": "Gebruik battery",
-          "export": "Verkoop aan netwerk"
-        }
-      },
       "em_ai_plan": {
-        "name": "KI-plan",
+        "name": "Energieplan",
         "state": {
           "waiting": "Wag",
           "running": "Beplan",
           "ok": "Plan gereed",
           "failed": "Misluk",
-          "invalid": "Geweier"
+          "invalid": "Geen plan"
         }
       },
       "em_ai_battery_action": {
-        "name": "KI-battery-aksie",
+        "name": "Beplande battery-aksie",
         "state": {
           "charge": "Laai",
           "discharge": "Ontlaai",
@@ -1000,7 +991,7 @@
         }
       },
       "em_ai_heating_action": {
-        "name": "KI-verhittingsaksie",
+        "name": "Beplande verhittingsaksie",
         "state": {
           "off": "Af",
           "eco": "Eko",
@@ -1190,10 +1181,10 @@
         "name": "Batterybeheer"
       },
       "em_ai_follow_plan": {
-        "name": "Volg KI-plan"
+        "name": "Volg plan"
       },
       "em_ai_steer_heating": {
-        "name": "KI stuur verhitting"
+        "name": "Plan stuur verhitting"
       },
       "em_ev_steering": {
         "name": "EV-sturing"
@@ -1313,6 +1304,20 @@
           "description": "Stuur die opdrag selfs terwyl die Energiebestuurder hierdie omsetter beheer. Die Energiebestuurder sal dit weer oorheers by sy volgende besluit."
         }
       }
+    },
+    "energy_wish": {
+      "name": "Energiewens",
+      "description": "Sê vir die energiebestuurder se KI-helper in gewone taal wat jy wil hê, soos \"kar môre teen 7:30 80% vol\" of \"hou dit vanaand warm, ons het gaste\". Dit verander die beplanner se instellings binne hul perke, tydelik of permanent, en die beplanner beplan weer. Vereis 'n KI-helper in die beplanner se opsies.",
+      "fields": {
+        "text": {
+          "name": "Wens",
+          "description": "Wat jy wil hê, in jou eie woorde."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "Die HYXI-inskrywing vir wie se energiebestuurder die wens is. Net nodig as meer as een inskrywing 'n KI-helper het."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1327,6 +1332,15 @@
     },
     "no_cloud_entry": {
       "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    },
+    "no_ai_helper": {
+      "message": "Geen energiebestuurder met 'n KI-helper is gelaai nie. Kies 'n KI-helper in die beplanner se opsies."
+    },
+    "entry_needed": {
+      "message": "Meer as een energiebestuurder het 'n KI-helper. Kies die inskrywing vir die wens."
+    },
+    "wish_failed": {
+      "message": "Die wens kon nie gebruik word nie, niks is verander nie: {error}"
     }
   },
   "issues": {

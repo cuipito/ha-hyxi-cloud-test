@@ -171,7 +171,7 @@
           "em_big_load_entities": "Nagy fogyasztók, például elektromosautó-töltő vagy hőszivattyú teljesítményérzékelői. Az energiakezelő nem süti ki beléjük az akkumulátort: amíg valamelyik működik és a napenergia nem fedezi, az akkumulátor csak a ház többi részét fedezi, és a nagy terhelésű akkumulátortámogatás nem veszi őket figyelembe. Használjon néhány másodpercenként frissülő érzékelőket. Javaslat az Energia irányítópultról: azok az eszközök, amelyek az elmúlt 30 napban egy órán belül 1 kWh-t vagy többet fogyasztottak. A rövid csúcsok, mint egy vízforraló, és a kis állandó fogyasztók, mint egy hűtő, kimaradnak.",
           "em_tariff_supplier": "Válaszd ki a szolgáltatódat, hogy az Energy Manager olvashassa a dinamikus áramáraidat. Fix áras szerződésnél hagyd a \"No dynamic prices\" értéket.",
           "em_ev_enabled": "Hagyja, hogy az Energy Manager kapcsoljon egy EV-töltőt, és a napelemes többlet szerint állítsa a töltőáramot. A beállítások a következő oldalon jönnek.",
-          "em_ai_enabled": "Tervezze az akkumulátort, hőszivattyút, EV-töltőt és nagy fogyasztókat árak, napelem-előrejelzés és hőmérséklet alapján: a beépített tervezővel, vagy egy ezután választott MI-modellel (az adatok ekkor ahhoz a modellhez kerülnek)."
+          "em_ai_enabled": "Az akkumulátor, a hőszivattyú, az autótöltő és a nagy fogyasztók tervezése árak, napelem-előrejelzés és hőmérséklet alapján a beépített tervezővel. Egy opcionális AI-segéd, amelyet ezután választ, elmagyarázza a tervet és olvassa a kívánságokat (a terv számai ekkor ehhez a modellhez kerülnek)."
         }
       },
       "em_ev_charger": {
@@ -267,12 +267,12 @@
         }
       },
       "em_ai_backend": {
-        "title": "Tervező",
-        "description": "Melyik tervező készítse az energiatervet? A beépített tervező az akkumulátort, az EV-töltőt és a hőszivattyút együtt tervezi 15 percenként ezen a gépen, MI nélkül. Vagy tervezzen egy MI-modell: az MI-feladatok a Home Assistantban beállított MI-integrációkat használják (OpenAI, Google Gemini, Anthropic Claude, Ollama és mások); helyi llama.cpp, LM Studio vagy vLLM szerverhez használjon OpenAI-kompatibilis végpontot.",
+        "title": "Tervező és AI-segéd",
+        "description": "A beépített tervező 15 percenként együtt tervezi az akkumulátort, az autótöltőt és a hőszivattyút ezen a gépen, AI nélkül, és óránként elmagyarázza, miért. Az AI-segéd opcionális: rövid összefoglalót ír a tervről az Ön nyelvén, és a kívánságokat, például \"autó 80%-ra 7:30-ra\", a tervező beállításaivá alakítja (Energia kívánság művelet). Soha nem készíti a tervet és nem vezérel eszközt. Az AI-feladatok a Home Assistant AI-integrációit használják (OpenAI, Google Gemini, Anthropic Claude, Ollama és mások); helyi llama.cpp, LM Studio vagy vLLM szerverhez OpenAI-kompatibilis végpontot használjon.",
         "menu_options": {
-          "em_ai_optimizer": "Beépített tervező, MI nélkül (ajánlott)",
-          "em_ai_ai_task": "Home Assistant MI-integráció MI-feladata",
-          "em_ai_openai": "OpenAI-kompatibilis végpont (llama.cpp, LM Studio, vLLM, ...)",
+          "em_ai_optimizer": "Csak beépített tervező, AI nélkül (ajánlott)",
+          "em_ai_ai_task": "Beépített tervező + AI-segéd egy Home Assistant AI-feladaton keresztül",
+          "em_ai_openai": "Beépített tervező + AI-segéd OpenAI-kompatibilis végponton keresztül",
           "go_back": "Vissza az előző oldalra"
         }
       },
@@ -298,24 +298,24 @@
         "title": "Tervezési adatok",
         "description": "Milyen gyakran és mennyire előre tervezzen, és mit vegyen figyelembe a terv. Az árak a korábban beállított dinamikus árakból jönnek.",
         "data": {
-          "em_ai_interval_min": "Tervezés gyakorisága",
-          "em_ai_runs_per_day": "MI-tervek naponta",
+          "em_ai_interval_min": "AI-összefoglaló gyakorisága",
+          "em_ai_runs_per_day": "AI-összefoglalók naponta",
           "em_ai_horizon_h": "Tervezési időtáv",
           "em_ai_solar_forecast_entity": "Napelem-előrejelzés szenzor (opcionális)",
           "em_ai_weather_entity": "Időjárás-előrejelzés (opcionális)",
           "em_ai_outdoor_temp_entity": "Külső hőmérséklet szenzor (opcionális)",
           "em_ai_load_entities": "Egyéb fogyasztók (opcionális)",
           "em_ai_import_limit_w": "Hálózati vételi korlát töltéskor (opcionális)",
-          "em_ai_notes": "Megjegyzések az MI-nek (opcionális)",
+          "em_ai_notes": "Megjegyzések az AI-segédnek (opcionális)",
           "go_back": "Vissza az előző oldalra"
         },
         "data_description": {
-          "em_ai_interval_min": "Az ütemezett tervek közötti idő. Ha a napi tervek nem férnek bele, egyenletesen oszlanak el a napon.",
-          "em_ai_runs_per_day": "Legfeljebb ennyi automatikus terv bármely 24 órában, a megújításokkal és a hiba utáni újrapróbálkozásokkal együtt. Az Újratervezés most nem számít bele.",
+          "em_ai_interval_min": "Az AI-segéd tervösszefoglalói közötti idő. Ha a napi összefoglalók nem férnek el, egyenletesen oszlanak el a napon.",
+          "em_ai_runs_per_day": "Legfeljebb ennyi automatikus összefoglaló 24 óra alatt, a hiba utáni újrapróbálásokkal együtt. Az Újratervezés most és a kívánságok nem számítanak.",
           "em_ai_solar_forecast_entity": "Hagyd üresen az Energia irányítópult napelem-előrejelzésének használatához. Olyan szenzor, amelynek attribútumaiban óránkénti előrejelzés van, például a Solcast mai előrejelzése.",
           "em_ai_load_entities": "Az energiakezelő nagy fogyasztói már szerepelnek. Adj hozzá kapcsolókat vagy más fogyasztókat, amelyekhez a terv futási időket javasolhat.",
           "em_ai_import_limit_w": "A hálózati töltés e vétel alatt marad, például a főbiztosíték alatt. Üres: csak a töltőteljesítmény korlátoz.",
-          "em_ai_notes": "Bármi, amit a modellnek tudnia kell, például: az autónak 07:00-ra fel kell töltődnie."
+          "em_ai_notes": "Bármi, amit az AI-segédnek tudnia kell a terv magyarázatakor vagy egy kívánság olvasásakor, pl.: 7:30-kor indulunk dolgozni."
         }
       },
       "em_ai_heating": {
@@ -971,27 +971,18 @@
       "em_feed_in_price": {
         "name": "Betáplálási ár"
       },
-      "em_price_advice": {
-        "name": "Árjavaslat",
-        "state": {
-          "grid_charge": "Töltés a hálózatról",
-          "hold": "Akku megtartása",
-          "self_consume": "Akku használata",
-          "export": "Eladás a hálózatba"
-        }
-      },
       "em_ai_plan": {
-        "name": "MI-terv",
+        "name": "Energiaterv",
         "state": {
           "waiting": "Várakozik",
           "running": "Tervez",
           "ok": "Terv kész",
           "failed": "Sikertelen",
-          "invalid": "Elutasítva"
+          "invalid": "Nincs terv"
         }
       },
       "em_ai_battery_action": {
-        "name": "MI akkumulátor-művelet",
+        "name": "Tervezett akkumulátorművelet",
         "state": {
           "charge": "Töltés",
           "discharge": "Kisütés",
@@ -1000,7 +991,7 @@
         }
       },
       "em_ai_heating_action": {
-        "name": "MI fűtési művelet",
+        "name": "Tervezett fűtési művelet",
         "state": {
           "off": "Ki",
           "eco": "Eco",
@@ -1190,10 +1181,10 @@
         "name": "Akkumulátor-vezérlés"
       },
       "em_ai_follow_plan": {
-        "name": "MI-terv követése"
+        "name": "Terv követése"
       },
       "em_ai_steer_heating": {
-        "name": "Az MI vezérli a fűtést"
+        "name": "A terv vezérli a fűtést"
       },
       "em_ev_steering": {
         "name": "EV-vezérlés"
@@ -1313,6 +1304,20 @@
           "description": "Elküldi a parancsot akkor is, amikor az Energiakezelő vezérli ezt az invertert. Az Energiakezelő a következő döntésénél ismét felülírja."
         }
       }
+    },
+    "energy_wish": {
+      "name": "Energia kívánság",
+      "description": "Mondja el az energiakezelő AI-segédjének egyszerű szavakkal, mit szeretne, például \"holnap 7:30-ra 80%-os autó\" vagy \"ma este legyen meleg, vendégek jönnek\". A tervező beállításait a határaikon belül módosítja, ideiglenesen vagy véglegesen, és a tervező újratervez. AI-segéd szükséges a tervező beállításaiban.",
+      "fields": {
+        "text": {
+          "name": "Kívánság",
+          "description": "Amit szeretne, a saját szavaival."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "Az a HYXI bejegyzés, amelynek energiakezelőjére a kívánság vonatkozik. Csak akkor kell, ha több bejegyzésnek van AI-segédje."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1327,6 +1332,15 @@
     },
     "no_cloud_entry": {
       "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    },
+    "no_ai_helper": {
+      "message": "Nincs betöltve AI-segéddel rendelkező energiakezelő. Válasszon AI-segédet a tervező beállításaiban."
+    },
+    "entry_needed": {
+      "message": "Több energiakezelőnek van AI-segédje. Válassza ki a kívánság bejegyzését."
+    },
+    "wish_failed": {
+      "message": "A kívánság nem használható, semmi sem változott: {error}"
     }
   },
   "issues": {

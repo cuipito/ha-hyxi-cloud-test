@@ -2,10 +2,9 @@
 
 Holds the catalogue of Dutch energy suppliers with dynamic contracts and
 where their prices can be read, the parsers that turn the price lists those
-sources publish into time slots, the all-in price formula, and the price
-advice that tells the Energy Manager whether a slot is one to charge the
-battery from the grid, to keep the battery's energy for later, to use the
-battery for the house, or to sell to the grid.
+sources publish into time slots, the all-in price formula, the feed-in
+price formula, and the battery and trading choices the planner weighs the
+prices with.
 
 No Home Assistant imports: tariff_manager.py fetches the data and passes it in.
 """
@@ -52,15 +51,6 @@ class PriceStatus(StrEnum):
     TOKEN_LIMIT_REACHED = "token_limit_reached"
     PRICE_ENTITY_MISSING = "price_entity_missing"
     PRICE_ENTITY_UNAVAILABLE = "price_entity_unavailable"
-
-
-class Advice(StrEnum):
-    """What the prices say the battery should do in the current slot."""
-
-    GRID_CHARGE = "grid_charge"
-    HOLD = "hold"
-    SELF_CONSUME = "self_consume"
-    EXPORT = "export"
 
 
 @dataclass(frozen=True)
@@ -544,12 +534,12 @@ def feed_in_slots(
     return slots
 
 
-# ── Price advice ─────────────────────────────────────────────────────────
+# ── The battery and the user's trading choices ───────────────────────────
 
 
 @dataclass(frozen=True)
 class BatteryView:
-    """The battery as the price advice sees it."""
+    """The battery as the planner sees it."""
 
     soc: float
     soc_min: float
@@ -557,20 +547,8 @@ class BatteryView:
     capacity_wh: float
     max_charge_w: float
     max_discharge_w: float
-    # The house's expected draw, to size how many slots the battery covers.
+    # The house's expected draw, W.
     load_w: float
-    # Solar energy still expected today.
-    solar_remaining_wh: float = 0.0
-
-    @property
-    def room_wh(self) -> float:
-        """Energy the battery can still take up to soc_max."""
-        return max(self.soc_max - self.soc, 0.0) / 100 * self.capacity_wh
-
-    @property
-    def available_wh(self) -> float:
-        """Energy above soc_min."""
-        return max(self.soc - self.soc_min, 0.0) / 100 * self.capacity_wh
 
 
 @dataclass(frozen=True)
@@ -585,175 +563,3 @@ class Economics:
     grid_charge: bool = False
     # Selling battery energy to the grid in expensive slots.
     export: bool = False
-
-
-@dataclass(frozen=True)
-class AdviceResult:
-    """The advice for the current slot and the numbers behind it."""
-
-    advice: Advice
-    price: float
-    # What a kWh in the battery is worth: the cheapest way to put it back,
-    # plus wear. None when nothing will refill the battery before the
-    # prices run out.
-    stored_value: float | None
-    # How many of the coming slots the battery's energy covers.
-    covered_slots: int
-    # How many of the coming slots a full grid charge needs.
-    charge_slots: int
-
-
-def _slots_needed(energy_wh: float, power_w: float, slot_hours: float) -> int:
-    if energy_wh <= 0 or power_w <= 0 or slot_hours <= 0:
-        return 0
-    return math.ceil(energy_wh / (power_w * slot_hours))
-
-
-def _ranked(slots: list[PriceSlot], count: int, cheapest: bool) -> set[datetime]:
-    ordered = sorted(slots, key=lambda s: (s.price if cheapest else -s.price, s.start))
-    return {slot.start for slot in ordered[:count]}
-
-
-def stored_value(
-    ahead: list[PriceSlot],
-    export_now: float | None,
-    battery: BatteryView,
-    econ: Economics,
-) -> float | None:
-    """What a kWh in the battery is worth now (see AdviceResult)."""
-    candidates: list[float] = []
-    if econ.grid_charge and ahead:
-        candidates.append(min(s.price for s in ahead) / max(econ.efficiency, 0.01))
-    if battery.solar_remaining_wh >= battery.room_wh + battery.available_wh:
-        # Solar refills it; using the battery forgoes selling that solar,
-        # and a kWh out of the battery takes more than a kWh of solar in.
-        candidates.append(max(export_now or 0.0, 0.0) / max(econ.efficiency, 0.01))
-    if not candidates:
-        return None
-    return min(candidates) + econ.wear_cost
-
-
-@dataclass(frozen=True)
-class ScheduledSlot:
-    """A slot in which the price advice charges the battery from the grid
-    (GRID_CHARGE) or sells its energy (EXPORT), with the energy (Wh) and
-    the import or feed-in price."""
-
-    start: datetime
-    end: datetime
-    advice: Advice
-    energy_wh: float
-    price: float
-
-
-def battery_schedule(
-    slots: list[PriceSlot],
-    export_slots: list[PriceSlot],
-    now: datetime,
-    battery: BatteryView,
-    econ: Economics,
-) -> list[ScheduledSlot]:
-    """The coming slots in which advise would charge the battery from the
-    grid or sell its energy, from the battery as it is now: the cheapest
-    slots that fill its room and that dearer slots after them pay back, and
-    the best feed-in slots its energy covers whose price beats what a stored
-    kWh is worth. Each slot takes the battery's power for the slot, up to
-    the room or energy left."""
-    ahead = [s for s in slots if s.end > now]
-    if not ahead:
-        return []
-    hours = ahead[0].hours
-    scheduled: list[ScheduledSlot] = []
-    room = battery.room_wh
-    if econ.grid_charge and battery.solar_remaining_wh < room:
-        count = _slots_needed(room, battery.max_charge_w, hours)
-        for slot in sorted(ahead, key=lambda s: (s.price, s.start))[:count]:
-            later = [s.price for s in ahead if s.start > slot.start]
-            cost = slot.price / max(econ.efficiency, 0.01) + econ.wear_cost
-            if not later or max(later) <= cost:
-                continue
-            energy = min(battery.max_charge_w * slot.hours, room)
-            room -= energy
-            scheduled.append(
-                ScheduledSlot(
-                    slot.start, slot.end, Advice.GRID_CHARGE, energy, slot.price
-                )
-            )
-    export_slot = slot_at(export_slots, now)
-    value = stored_value(
-        ahead, export_slot.price if export_slot else None, battery, econ
-    )
-    if econ.export and value is not None:
-        available = battery.available_wh
-        export_ahead = [s for s in export_slots if s.end > now]
-        count = _slots_needed(available, battery.max_discharge_w, hours)
-        for slot in sorted(export_ahead, key=lambda s: (-s.price, s.start))[:count]:
-            if slot.price <= value:
-                continue
-            energy = min(battery.max_discharge_w * slot.hours, available)
-            available -= energy
-            scheduled.append(
-                ScheduledSlot(slot.start, slot.end, Advice.EXPORT, energy, slot.price)
-            )
-    return sorted(scheduled, key=lambda s: s.start)
-
-
-def advise(
-    slots: list[PriceSlot],
-    export_slots: list[PriceSlot],
-    now: datetime,
-    battery: BatteryView,
-    econ: Economics,
-) -> AdviceResult | None:
-    """The advice for the slot now falls in; None without a price for now.
-
-    - grid_charge: grid charging is allowed, the battery has room, solar won't
-      fill it, this is one of the cheapest slots that fill it, and dearer
-      slots follow that pay back the losses and wear.
-    - export: selling is allowed and the feed-in price now beats what it
-      costs to put the energy back, in one of the best feed-in slots the
-      battery's energy covers.
-    - self_consume: the price now is at least what a stored kWh is worth, or,
-      with nothing to refill the battery, this is one of the dearest slots
-      the battery's energy covers.
-    - hold: otherwise; keep the energy for dearer slots.
-    """
-    current = slot_at(slots, now)
-    if current is None:
-        return None
-    ahead = [s for s in slots if s.end > now]
-    hours = current.hours
-    covered = _slots_needed(battery.available_wh, battery.load_w, hours)
-    charge_slots = _slots_needed(battery.room_wh, battery.max_charge_w, hours)
-    export_slot = slot_at(export_slots, now)
-    export_now = export_slot.price if export_slot else None
-    value = stored_value(ahead, export_now, battery, econ)
-
-    def result(advice: Advice) -> AdviceResult:
-        return AdviceResult(advice, current.price, value, covered, charge_slots)
-
-    if (
-        econ.grid_charge
-        and charge_slots
-        and battery.solar_remaining_wh < battery.room_wh
-        and current.start in _ranked(ahead, charge_slots, cheapest=True)
-    ):
-        later = [s.price for s in ahead if s.start > current.start]
-        cost = current.price / max(econ.efficiency, 0.01) + econ.wear_cost
-        if later and max(later) > cost:
-            return result(Advice.GRID_CHARGE)
-
-    if econ.export and export_now is not None and value is not None:
-        export_ahead = [s for s in export_slots if s.end > now]
-        discharge_slots = _slots_needed(
-            battery.available_wh, battery.max_discharge_w, hours
-        )
-        if export_now > value and current.start in _ranked(
-            export_ahead, discharge_slots, cheapest=False
-        ):
-            return result(Advice.EXPORT)
-
-    if value is None:
-        dearest = _ranked(ahead, covered, cheapest=False)
-        return result(Advice.SELF_CONSUME if current.start in dearest else Advice.HOLD)
-    return result(Advice.SELF_CONSUME if current.price >= value else Advice.HOLD)

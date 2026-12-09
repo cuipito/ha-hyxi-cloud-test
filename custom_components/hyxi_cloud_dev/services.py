@@ -5,7 +5,12 @@ import logging
 import probatio as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_DEVICE_ID, ATTR_ENTITY_ID
-from homeassistant.core import HomeAssistant
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+)
 from homeassistant.exceptions import (
     HomeAssistantError,
     ServiceValidationError,
@@ -79,6 +84,51 @@ def setup_services(hass: HomeAssistant) -> None:
     )
 
     _register_set_battery_mode_service(hass)
+    hass.services.async_register(
+        DOMAIN,
+        "energy_wish",
+        _async_handle_energy_wish,
+        schema=vol.Schema(
+            {
+                vol.Required("text"): vol.All(cv.string, str.strip, vol.Length(min=1)),
+                vol.Optional("config_entry_id"): cv.string,
+            }
+        ),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+
+
+async def _async_handle_energy_wish(call: ServiceCall) -> ServiceResponse:
+    """Turn a wish into the planner's settings with the AI helper."""
+    from .ai_entities import planner_of
+    from .wishes import WishError
+
+    loaded = _loaded_coordinators(call.hass)
+    entry_id = call.data.get("config_entry_id")
+    if entry_id and entry_id not in loaded:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="entry_not_loaded"
+        )
+    planners = [
+        planner
+        for loaded_id, coordinator in loaded.items()
+        if entry_id in (None, loaded_id)
+        and (planner := planner_of(coordinator)) is not None
+        and planner.has_helper
+    ]
+    if len(planners) != 1:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="no_ai_helper" if not planners else "entry_needed",
+        )
+    try:
+        return await planners[0].async_wish(call.data["text"])
+    except WishError as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="wish_failed",
+            translation_placeholders={"error": str(err)},
+        ) from err
 
 
 def _cancel_subscription_coordinator(

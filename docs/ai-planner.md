@@ -1,9 +1,13 @@
 # Energy planner
 
-The Energy Manager can plan the battery, the EV charger and the heat pump ahead. It is off by default: turn on **Energy planner** on the Energy Manager's options page, then pick a planner:
+The Energy Manager can plan the battery, the EV charger and the heat pump ahead. It is off by default: turn on **Energy planner** on the Energy Manager's options page. The **built-in planner** then plans all three together on your own machine, without any AI, every 15 minutes (see [Built-in planner](#built-in-planner)), and explains every plan (see [Why the plan does what it does](#why-the-plan-does-what-it-does)).
 
-- **Built-in planner** (recommended): plans all three together on your own machine, without any AI, every 15 minutes. See [Built-in planner](#built-in-planner).
-- **AI model**: asks a language model for the plan, a few times a day. See [Which model](#which-model).
+An **AI helper** is optional, picked on the next page. It works around the plan, never instead of it:
+
+- it writes a short summary of the plan in your language, see [AI summary](#ai-summary);
+- it turns a wish in plain language, such as "car 80% full by 7:30 tomorrow", into the planner's settings, see [Wishes](#wishes).
+
+The planner keeps making every decision, so a wrong AI answer never steers a device.
 
 ## Built-in planner
 
@@ -17,7 +21,7 @@ It decides the three together, so they don't compete:
 
 Each hour gets a marginal price: what one more kWh costs then, given what the battery does (the import price, a lower feed-in price when solar is sold, or the value of the battery's stored energy). The car and the heat pump are placed by those prices and the battery is planned again around them, for a few rounds until nothing moves.
 
-The plan is executed like any other plan, while **Follow AI plan** is on, through the same safety rules (see [Safety](#safety)). The plan sensor's `joint` attribute and the card's **Plan** tab show it hour by hour, with what it costs against not steering at all (the battery self-consuming, the car charging straight away and the thermostat at the target).
+The Energy Manager carries out the plan while **Follow plan** is on, through the same safety rules (see [Safety](#safety)). The plan sensor's `joint` attribute and the card's **Plan** tab show it hour by hour, with what it costs against not steering at all (the battery self-consuming, the car charging straight away and the thermostat at the target).
 
 ### The house as a heat battery
 
@@ -30,9 +34,25 @@ With the heat pump's temperature model (an outdoor temperature sensor with histo
 
 Without the temperature model the heat pump heats to the target in free hours (solar sold, or a price of zero or less, preheating there) and in the hours the comfort setting allows by marginal price, and keeps the floor in the others.
 
-## Which model
+## Why the plan does what it does
 
-Two ways to reach a model, chosen on the **AI model** page:
+Every plan is explained from its own figures, without a model. Each hour gets its reasons:
+
+| Reason | When |
+|---|---|
+| `grid_charge` | The battery charges from the grid at this hour's price, with the dearest later price it saves against |
+| `solar_charge` | The battery stores the solar surplus |
+| `sell` | The battery sells at this hour's feed-in price, with the cheapest later import price and when |
+| `hold` | The battery keeps its charge for a dearer later hour, with when and at what price |
+| `cover` | The battery covers the house instead of buying at this hour's price |
+| `car_cheap`, `car_solar` | The car charges in a cheap hour before its ready time, or on solar |
+| `preheat`, `let_cool` | The house is heated above the target, or may cool below it, with the setpoint and the price |
+
+The overview adds the plan's cost and saving, the cheapest and dearest hour, the kWh charged from the grid and sold with their average prices, the car's kWh and the hours the heat pump preheats or lets the house cool. The **Energy plan** sensor has them as attributes (`explanation`, and `reasons` in every hour of `joint`; each slot's `note` holds the reasons in English), and the card's **Plan** tab shows them in your language, with a **Why** column.
+
+## AI helper
+
+Two ways to reach a model, on the **Planner** page:
 
 | Choice | Use it for | Where the key lives |
 |---|---|---|
@@ -42,62 +62,66 @@ Two ways to reach a model, chosen on the **AI model** page:
 > [!NOTE]
 > **Development only:** the test repository's [Claude Code bridge](../apps/claude_code_bridge/DOCS.md) app is an OpenAI-compatible endpoint answered by Claude Code on your own Claude subscription, so development runs don't spend API credit. It counts against the subscription's usage limits and is for personal testing only; it is not part of the integration.
 
-AI tasks keep the provider's setup in Home Assistant, where it is shared with other features and maintained by Home Assistant. The endpoint option exists because llama.cpp and similar servers have no Home Assistant integration.
+What goes to the model: the plan's overview and the hours that have a reason (times, battery action and charge level, prices), your notes, and for a wish the settings it may change with their ranges and the wish itself. Pick a local model to keep it at home.
 
-The site's data (prices, battery, temperatures, the loads you list) is sent to the model you pick. Pick a local model to keep it at home.
+### AI summary
 
-## What the model gets
+After a new plan, when a summary is due, the helper writes at most five plain sentences on what the battery, the car and the heat pump do and why, in Home Assistant's language. It only words the facts it gets. The card shows it above the plan, and the **Energy plan** sensor has it as `explanation.ai_summary` with its time. A failed summary keeps the last good one and shows the error as `explanation.ai_error`.
 
-- Import and feed-in prices per hour (from the Energy Manager's dynamic prices, when set up)
-- Battery state of charge, soc_min/soc_max, capacity, charge and discharge power, and whether grid charging and export are allowed
-- Live solar, house load and grid power; solar energy still expected today
-- An hourly solar forecast: from a sensor with lists in its attributes (such as Solcast) when you pick one, otherwise the solar forecast of Home Assistant's Energy dashboard. Optional: outdoor temperature and an hourly weather forecast
-- With a heat pump thermostat: indoor, target and minimum temperature, heat pump power, rated power and COP, and the comfort setting
-- The Energy Manager's large loads and the heat pump's power sensor, plus any other loads you list (switches, dryer, oven, ...), and free-text notes
+### Wishes
 
-## What it answers
+The **Energy wish** action (`hyxi_cloud_dev.energy_wish`, field `text`) and the box under the card's **Plan** tab send a wish to the helper, such as "car 80% full by 7:30 tomorrow" or "keep it warm tonight, we have guests". The helper answers which settings to change; these are the ones it may change, when they exist:
 
-A JSON plan in one-hour slots: per slot a battery action (`charge`, `discharge`, `hold`, `self_consume`) with an optional power, a heating action (`off`, `eco`, `normal`, `preheat`) and a note; plus time windows for the big loads.
+| Setting | Entity |
+|---|---|
+| `target_temperature` | Target indoor temperature (only while the Energy Manager steers the thermostat) |
+| `comfort` | Comfort vs cost |
+| `ev_charge_level` | EV charge level |
+| `ev_target_soc` | EV target charge level |
+| `ev_ready_by` | EV ready by (whole hours) |
+| `ev_ready_by_enabled` | EV charge by ready time |
 
-The plan is checked before it is used. Unknown actions, unreadable times, two slots with the same start, or a plan that doesn't cover the current hour refuse the whole plan. Powers are capped at the battery limits; loads you didn't list are dropped. A refused or failed run keeps the last good plan until it ends.
+The answer is checked before anything changes: an unknown setting, a value outside the entity's minimum and maximum, a setting changed twice, or an end time in the past or more than 48 hours ahead refuses the whole wish. A change can last until a time ("tonight", "until tomorrow morning"): the old value comes back then, unless you changed the setting yourself in between. The changes go through the entities' own `number.set_value` and `switch.turn_on`/`turn_off`, so they show in the logbook, and the planner plans again straight away. The action answers with the helper's reply and the changes; the **Energy plan** sensor's `wish` attribute keeps the last one.
 
 ## Entities
 
 | Entity | |
 |---|---|
-| AI plan | `waiting`, `running`, `ok`, `failed` or `invalid` (refused), with the plan, summary, last error and `price_hours` (hours with an import price in the last request) as attributes |
-| AI battery action | The plan's battery action for now |
-| AI heating action | The plan's heating action for now (with a thermostat) |
-| Follow AI plan | Off by default. On: the Energy Manager carries out the battery part |
-| AI steers heating | Off by default (with a thermostat). On: the thermostat gets the plan's setpoint |
+| Energy plan | `waiting`, `running`, `ok`, `failed` or `invalid` (no plan), with the plan, its explanation, the AI summary, the last wish, the last error and `price_hours` (hours with an import price in the last plan) as attributes |
+| Planned battery action | The plan's battery action for now |
+| Planned heating action | The plan's heating action for now (with a thermostat) |
+| Follow plan | Off by default. On: the Energy Manager carries out the battery part |
+| Plan steers heating | Off by default (with a thermostat). On: the thermostat gets the plan's setpoint |
 | Comfort vs cost | 0 (comfort first) to 10 (cost first), default 5 |
-| Target indoor temperature | The target while the AI steers heating |
-| Replan now | Ask for a new plan now |
+| Target indoor temperature | The target while the plan steers heating |
+| Replan now | Plan again now, and have the AI helper summarize the new plan |
 
 ## How often it plans
 
-Two settings on the **Planner data** page decide how often the planner asks on its own:
+The built-in planner plans a minute after Home Assistant starts and then every 15 minutes, from the prices, forecasts and states known then.
 
-- **Plan every** (15 minutes to 24 hours, default 6 hours): the time between scheduled plans.
-- **AI plans per day** (1 to 24, default 4): at most that many automatic runs in any 24 hours. When they don't fit in the interval (say every hour with 4 a day), the scheduled runs are spread evenly over the day instead (every 6 hours).
+With an AI helper, two settings on the **Planner data** page decide how often it summarizes on its own:
 
-Within that limit it asks a minute after Home Assistant starts when it has no plan, then after each interval, two hours before the plan runs out, and 15 minutes after a failed or refused run; never twice within 15 minutes. Renewals and retries count towards the limit, so after a few failed runs it waits until a run drops out of the last 24 hours. **Replan now** always asks and isn't counted.
+- **AI summary every** (15 minutes to 24 hours, default 6 hours): the time between scheduled summaries.
+- **AI summaries per day** (1 to 24, default 4): at most that many automatic summaries in any 24 hours, retries after an error included. When they don't fit in the interval (say every hour with 4 a day), they are spread evenly over the day instead (every 6 hours).
 
-The runs and the last plan are kept across restarts and reloads, so saving the options doesn't ask again. The **AI plan** sensor shows `runs_last_24h` and `runs_per_day`.
+A failed summary is tried again after 15 minutes at the soonest. **Replan now** and wishes always ask and aren't counted. The runs and the last summary are kept across restarts and reloads, so saving the options doesn't ask again. The **Energy plan** sensor shows `runs_last_24h` and `runs_per_day`.
 
 ## When there's no plan
 
-Look at the **AI plan** sensor's `error` attribute; the log has the same line as a warning:
+Look at the **Energy plan** sensor's `error` attribute; the log has the same line as a warning. `no electricity prices for the coming hours` (or `price_hours` 0) means the price source gave no prices: fix the prices first ([dynamic-tariffs.md](dynamic-tariffs.md)).
 
-| `error` | Meaning |
+The AI helper's errors are in `explanation.ai_error` (summary) and `wish.error` (wish):
+
+| Error | Meaning |
 |---|---|
 | `ServiceValidationError: ...` | Home Assistant's AI Task refused: no AI Task entity picked and no default one set, or the entity is gone |
-| `no answer within 180 s` | The model took too long (a large local model, or a long horizon) |
+| `no answer within 180 s` | The model took too long |
 | `HTTP 401 ...`, `HTTP 404 ...` | The OpenAI-compatible endpoint refused the key, or the URL or model is wrong (the URL normally ends in `/v1`) |
 | `cannot connect to the AI endpoint` | The endpoint can't be reached from Home Assistant |
-| `no JSON object in the answer`, `unknown battery action ...`, `the plan doesn't cover the current hour` | The model answered, but not with a usable plan (status `invalid`) |
+| `no JSON object in the answer`, `unknown setting ...`, `... can't go above ...` | The model answered a wish, but not with usable changes; nothing was changed |
 
-`price_hours` 0 means the price source gave no prices: the planner still asks, but the model then plans without prices. Fix the prices first. For more, turn on debug logging for `custom_components.hyxi_cloud_dev.ai_planner`: each run logs the request size, the answer size and the plan it kept. Reasoning models' `<think>` blocks are skipped.
+For more, turn on debug logging for `custom_components.hyxi_cloud_dev.ai_planner`. Reasoning models' `<think>` blocks are skipped.
 
 ## Safety
 
@@ -106,11 +130,12 @@ The Energy Manager's own limits always win:
 - soc_min and soc_max are checked before the plan (the plan runs after the safety and export-limit rules).
 - Charging from the grid only with **Grid Charge Allowed** on, and within the optional grid import limit; otherwise only solar surplus charges.
 - Discharging to the grid only with battery export allowed in the price settings, and never at soc_min.
-- Without a plan for now, or with Follow AI plan off, the rule-based Energy Manager decides as before.
+- Without a plan for now, or with Follow plan off, the rule-based Energy Manager decides as before.
+- The AI helper never sets a mode or a device: it only changes the settings listed under [Wishes](#wishes), within their ranges.
 
 ## Comfort vs cost
 
-The slider (0 to 10, default 5) says what to put first: warmth or cost. **0 puts comfort first, 10 puts cost first.** It works the same with or without an AI plan, while **AI steers heating** is on.
+The slider (0 to 10, default 5) says what to put first: warmth or cost. **0 puts comfort first, 10 puts cost first.** It works the same with or without a plan, while **Plan steers heating** is on.
 
 | Slider | Heats to the target (or preheats) | Otherwise lets the house cool to |
 |---|---|---|
@@ -120,6 +145,6 @@ The slider (0 to 10, default 5) says what to put first: warmth or cost. **0 puts
 
 In between it scales: slider *s* heats in the cheapest *(10 − s)* × 10% of the coming hours and lets the house cool *s* × 10% of the way from the target to the minimum. A solar surplus counts as free when it covers the heat pump's rated power (1000 W when that isn't set). Without price data every hour counts as cheap, except at 10.
 
-Which end is comfort is one constant, `SLIDER_COMFORT_END` in `ai_plan.py`; everything else works on the comfort level `comfort_level` makes of the slider (10 = comfort first), which is also the number the model gets as `heating.comfort_0_10`. The [dashboard card](dashboard-card.md) shows what each slider position does before you pick it.
+Which end is comfort is one constant, `SLIDER_COMFORT_END` in `ai_plan.py`; everything else works on the comfort level `comfort_level` makes of the slider (10 = comfort first). The [dashboard card](dashboard-card.md) shows what each slider position does before you pick it.
 
-The model gets the same numbers (`heating.max_heating_price_eur_kwh`, `heating.comfort_floor_c`) and the weighting (comfort level × 10%, cost the rest), so it plans heating and preheating in the right hours. The thermostat follows the rule above even when the plan asks for more: a preheat in an hour that's too expensive becomes the comfort floor. The **AI heating action** sensor shows whether now is worth heating in and the setpoint sent.
+The built-in planner weighs the same setting in its plan (see [The house as a heat battery](#the-house-as-a-heat-battery)); without a plan for now, the thermostat follows the rule above. The **Planned heating action** sensor shows whether now is worth heating in and the setpoint sent.

@@ -171,7 +171,7 @@
           "em_big_load_entities": "Suurten kuormien, kuten sähköauton laturin tai lämpöpumpun, tehoanturit. Energianhallinta ei pura akkua niihin: kun jokin niistä on käynnissä eikä aurinko kata sitä, akku kattaa vain muun talon kulutuksen, ja suuren kuorman akkutuki jättää ne huomiotta. Käytä antureita, jotka päivittyvät muutaman sekunnin välein. Ehdotettu Energia-kojelaudalta: laitteet, jotka käyttivät viimeisten 30 päivän aikana tunnin sisällä 1 kWh tai enemmän. Lyhyet piikit, kuten vedenkeitin, ja pienet tasaiset kuormat, kuten jääkaappi, jätetään pois.",
           "em_tariff_supplier": "Valitse sähkönmyyjäsi, jotta Energy Manager voi lukea dynaamiset sähkönhintasi. Pidä \"No dynamic prices\" kiinteähintaisessa sopimuksessa.",
           "em_ev_enabled": "Anna Energy Managerin kytkeä sähköauton laturi ja säätää latausvirtaa aurinkoylijäämän mukaan. Asetukset tulevat seuraavalla sivulla.",
-          "em_ai_enabled": "Suunnittele akku, lämpöpumppu, sähköauton laturi ja suuret kuormat hintojen, aurinkoennusteen ja lämpötilojen mukaan: sisäänrakennetulla suunnittelijalla tai seuraavaksi valitsemallasi tekoälymallilla (tiedot menevät silloin sille mallille)."
+          "em_ai_enabled": "Suunnittele akku, lämpöpumppu, auton laturi ja suuret kuormat hintojen, aurinkoennusteen ja lämpötilojen mukaan sisäänrakennetulla suunnittelijalla. Valinnainen tekoälyavustaja, joka valitaan seuraavaksi, selittää suunnitelman ja lukee toiveet (suunnitelman luvut menevät silloin tälle mallille)."
         }
       },
       "em_ev_charger": {
@@ -267,12 +267,12 @@
         }
       },
       "em_ai_backend": {
-        "title": "Suunnittelija",
-        "description": "Mikä suunnittelija tekee energiasuunnitelman? Sisäänrakennettu suunnittelija suunnittelee akun, sähköauton laturin ja lämpöpumpun yhdessä 15 minuutin välein tällä koneella ilman tekoälyä. Tai anna tekoälymallin suunnitella: tekoälytehtävät käyttävät Home Assistantiin määritettyjä tekoälyintegraatioita (OpenAI, Google Gemini, Anthropic Claude, Ollama ja muut); käytä OpenAI-yhteensopivaa päätepistettä paikalliselle llama.cpp-, LM Studio- tai vLLM-palvelimelle.",
+        "title": "Suunnittelija ja tekoälyavustaja",
+        "description": "Sisäänrakennettu suunnittelija suunnittelee akun, auton laturin ja lämpöpumpun yhdessä 15 minuutin välein tällä koneella ilman tekoälyä ja kertoo tunneittain miksi. Tekoälyavustaja on valinnainen: se kirjoittaa suunnitelmasta lyhyen yhteenvedon omalla kielelläsi ja muuttaa toiveet kuten \"auto 80 % täyteen klo 7.30\" suunnittelijan asetuksiksi (toiminto Energiatoive). Se ei koskaan tee suunnitelmaa eikä ohjaa laitteita. Tekoälytehtävät käyttävät Home Assistantin tekoälyintegraatioita (OpenAI, Google Gemini, Anthropic Claude, Ollama ym.); käytä OpenAI-yhteensopivaa päätepistettä paikalliselle llama.cpp-, LM Studio- tai vLLM-palvelimelle.",
         "menu_options": {
-          "em_ai_optimizer": "Sisäänrakennettu suunnittelija, ei tekoälyä (suositeltu)",
-          "em_ai_ai_task": "Home Assistantin tekoälyintegraation tekoälytehtävä",
-          "em_ai_openai": "OpenAI-yhteensopiva päätepiste (llama.cpp, LM Studio, vLLM, ...)",
+          "em_ai_optimizer": "Vain sisäänrakennettu suunnittelija, ei tekoälyä (suositus)",
+          "em_ai_ai_task": "Sisäänrakennettu suunnittelija + tekoälyavustaja Home Assistantin tekoälytehtävän kautta",
+          "em_ai_openai": "Sisäänrakennettu suunnittelija + tekoälyavustaja OpenAI-yhteensopivan päätepisteen kautta",
           "go_back": "Palaa edelliselle sivulle"
         }
       },
@@ -298,24 +298,24 @@
         "title": "Suunnittelijan tiedot",
         "description": "Kuinka usein ja kuinka pitkälle eteenpäin suunnitellaan, ja mitä suunnitelma huomioi. Hinnat tulevat aiemmin määritetyistä dynaamisista hinnoista.",
         "data": {
-          "em_ai_interval_min": "Suunnittele joka",
-          "em_ai_runs_per_day": "Tekoälysuunnitelmia päivässä",
+          "em_ai_interval_min": "Tekoälyn yhteenveto joka",
+          "em_ai_runs_per_day": "Tekoälyn yhteenvetoja päivässä",
           "em_ai_horizon_h": "Suunnittele eteenpäin",
           "em_ai_solar_forecast_entity": "Aurinkoennusteanturi (valinnainen)",
           "em_ai_weather_entity": "Sääennuste (valinnainen)",
           "em_ai_outdoor_temp_entity": "Ulkolämpötila-anturi (valinnainen)",
           "em_ai_load_entities": "Muut kuormat (valinnainen)",
           "em_ai_import_limit_w": "Verkosta oton raja latauksen aikana (valinnainen)",
-          "em_ai_notes": "Huomiot tekoälylle (valinnainen)",
+          "em_ai_notes": "Huomioita tekoälyavustajalle (valinnainen)",
           "go_back": "Palaa edelliselle sivulle"
         },
         "data_description": {
-          "em_ai_interval_min": "Aika ajastettujen suunnitelmien välillä. Jos suunnitelmat päivässä eivät mahdu, ne jaetaan sen sijaan tasaisesti päivän ajalle.",
-          "em_ai_runs_per_day": "Enintään näin monta automaattista suunnitelmaa minkä tahansa 24 tunnin aikana, uusimiset ja virheen jälkeiset uudet yritykset mukaan lukien. Suunnittele nyt uudelleen ei lasketa.",
+          "em_ai_interval_min": "Aika tekoälyavustajan suunnitelmayhteenvetojen välillä. Jos päivän yhteenvedot eivät mahdu, ne jaetaan tasaisesti päivälle.",
+          "em_ai_runs_per_day": "Enintään näin monta automaattista yhteenvetoa vuorokaudessa, uusintayritykset virheen jälkeen mukaan lukien. Suunnittele nyt ja toiveet eivät lasketa.",
           "em_ai_solar_forecast_entity": "Jätä tyhjäksi, niin käytetään Energia-kojelaudan aurinkoennustetta. Anturi, jonka attribuuteissa on tuntiennuste, kuten Solcastin tämän päivän ennuste.",
           "em_ai_load_entities": "Energianhallinnan suuret kuormat ovat jo mukana. Lisää kytkimiä tai muita kuormia, joille suunnitelma voi ehdottaa käyntiaikoja.",
           "em_ai_import_limit_w": "Verkkolataus pysyy tämän oton alla, esimerkiksi pääsulakkeen. Tyhjä: vain latausteho rajoittaa.",
-          "em_ai_notes": "Kaikki, mitä mallin pitää tietää, esimerkiksi: auton on oltava ladattu klo 07:00."
+          "em_ai_notes": "Kaikki, mitä tekoälyavustajan pitää tietää selittäessään suunnitelmaa tai lukiessaan toivetta, esim.: lähdemme töihin klo 7.30."
         }
       },
       "em_ai_heating": {
@@ -971,27 +971,18 @@
       "em_feed_in_price": {
         "name": "Syöttöhinta"
       },
-      "em_price_advice": {
-        "name": "Hintasuositus",
-        "state": {
-          "grid_charge": "Lataa verkosta",
-          "hold": "Säästä akku",
-          "self_consume": "Käytä akkua",
-          "export": "Myy verkkoon"
-        }
-      },
       "em_ai_plan": {
-        "name": "Tekoälysuunnitelma",
+        "name": "Energiasuunnitelma",
         "state": {
           "waiting": "Odottaa",
           "running": "Suunnittelee",
           "ok": "Suunnitelma valmis",
           "failed": "Epäonnistui",
-          "invalid": "Hylätty"
+          "invalid": "Ei suunnitelmaa"
         }
       },
       "em_ai_battery_action": {
-        "name": "Tekoälyn akkutoiminto",
+        "name": "Suunniteltu akkutoiminto",
         "state": {
           "charge": "Lataa",
           "discharge": "Pura",
@@ -1000,7 +991,7 @@
         }
       },
       "em_ai_heating_action": {
-        "name": "Tekoälyn lämmitystoiminto",
+        "name": "Suunniteltu lämmitystoiminto",
         "state": {
           "off": "Pois",
           "eco": "Eco",
@@ -1190,10 +1181,10 @@
         "name": "Akun ohjaus"
       },
       "em_ai_follow_plan": {
-        "name": "Seuraa tekoälysuunnitelmaa"
+        "name": "Noudata suunnitelmaa"
       },
       "em_ai_steer_heating": {
-        "name": "Tekoäly ohjaa lämmitystä"
+        "name": "Suunnitelma ohjaa lämmitystä"
       },
       "em_ev_steering": {
         "name": "Sähköauton ohjaus"
@@ -1313,6 +1304,20 @@
           "description": "Lähettää komennon, vaikka Energianhallinta ohjaa tätä invertteriä. Energianhallinta ohittaa sen taas seuraavassa päätöksessään."
         }
       }
+    },
+    "energy_wish": {
+      "name": "Energiatoive",
+      "description": "Kerro energianhallinnan tekoälyavustajalle omin sanoin, mitä haluat, esimerkiksi \"auto huomenna klo 7.30 80 % täyteen\" tai \"pidä talo lämpimänä tänä iltana, tulee vieraita\". Se muuttaa suunnittelijan asetuksia niiden rajoissa, hetkeksi tai pysyvästi, ja suunnittelija suunnittelee uudelleen. Vaatii tekoälyavustajan suunnittelijan asetuksissa.",
+      "fields": {
+        "text": {
+          "name": "Toive",
+          "description": "Mitä haluat, omin sanoin."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "HYXI-merkintä, jonka energianhallinnalle toive on. Tarvitaan vain, jos useammalla merkinnällä on tekoälyavustaja."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1327,6 +1332,15 @@
     },
     "no_cloud_entry": {
       "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    },
+    "no_ai_helper": {
+      "message": "Mitään energianhallintaa tekoälyavustajalla ei ole ladattu. Valitse tekoälyavustaja suunnittelijan asetuksista."
+    },
+    "entry_needed": {
+      "message": "Useammalla energianhallinnalla on tekoälyavustaja. Valitse toiveen merkintä."
+    },
+    "wish_failed": {
+      "message": "Toivetta ei voitu käyttää, mitään ei muutettu: {error}"
     }
   },
   "issues": {

@@ -59,7 +59,9 @@ class AIPlanSensor(AIPlannerEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_icon = "mdi:robot-outline"
     # The plan is long and changes every run; keep it out of history.
-    _unrecorded_attributes = frozenset({"slots", "loads", "summary"})
+    _unrecorded_attributes = frozenset(
+        {"slots", "loads", "summary", "explanation", "joint", "wish"}
+    )
 
     def __init__(self, coordinator, sn: str, device_info: DeviceInfo) -> None:
         """Initialize."""
@@ -131,7 +133,7 @@ class AIHeatingActionSensor(AIPlannerEntity, SensorEntity):
 
 
 class AIReplanButton(AIPlannerEntity, ButtonEntity):
-    """Asks the model for a new plan now."""
+    """Plans again now, and has the AI helper summarize the new plan."""
 
     _attr_icon = "mdi:robot-confused-outline"
     _attr_entity_category = EntityCategory.CONFIG
@@ -147,7 +149,7 @@ class AIReplanButton(AIPlannerEntity, ButtonEntity):
         """Nothing to stop following."""
 
     async def async_press(self) -> None:
-        """Ask for a new plan."""
+        """Plan again."""
         self._planner.request_run()
 
 

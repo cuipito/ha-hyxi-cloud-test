@@ -171,7 +171,7 @@
           "em_big_load_entities": "EV şarj cihazı veya ısı pompası gibi büyük yüklerin güç sensörleri. Enerji Yöneticisi aküyü bunlara boşaltmaz: biri çalışırken ve güneş onu karşılamadığında akü yalnızca evin geri kalanını karşılar ve yüksek yük akü desteği bunları hesaba katmaz. Birkaç saniyede bir güncellenen sensörler kullanın. Enerji panosundan önerilir: son 30 günde bir saat içinde 1 kWh veya daha fazla tüketen cihazlar. Su ısıtıcısı gibi kısa tepeler ve buzdolabı gibi küçük sürekli yükler dahil edilmez.",
           "em_tariff_supplier": "Energy Manager'ın dinamik elektrik fiyatlarınızı okuyabilmesi için tedarikçinizi seçin. Sabit fiyatlı sözleşmede \"No dynamic prices\" seçeneğini koruyun.",
           "em_ev_enabled": "Energy Manager bir EV şarj cihazını açıp kapatsın ve şarj akımını güneş fazlasına göre ayarlasın. Ayarları sonraki sayfada.",
-          "em_ai_enabled": "Bataryayı, ısı pompasını, EV şarj cihazını ve büyük yükleri fiyatlar, güneş tahmini ve sıcaklıklara göre planlayın: yerleşik planlayıcıyla veya sonra seçeceğiniz bir yapay zekâ modeliyle (veriler o zaman o modele gider)."
+          "em_ai_enabled": "Bataryayı, ısı pompasını, araç şarj cihazını ve büyük yükleri fiyatlara, güneş tahminine ve sıcaklıklara göre yerleşik planlayıcıyla planlayın. Sonra seçilen isteğe bağlı bir yapay zekâ yardımcısı planı açıklar ve istekleri okur (planın rakamları o zaman bu modele gider)."
         }
       },
       "em_ev_charger": {
@@ -267,12 +267,12 @@
         }
       },
       "em_ai_backend": {
-        "title": "Planlayıcı",
-        "description": "Enerji planını hangi planlayıcı yapsın? Yerleşik planlayıcı bataryayı, EV şarj cihazını ve ısı pompasını yapay zekâ olmadan bu makinede 15 dakikada bir birlikte planlar. Ya da bir yapay zekâ modeli planlasın: yapay zekâ görevleri Home Assistant'ta kurulu yapay zekâ entegrasyonlarını kullanır (OpenAI, Google Gemini, Anthropic Claude, Ollama ve diğerleri); yerel llama.cpp, LM Studio veya vLLM sunucusu için OpenAI uyumlu bir uç nokta kullanın.",
+        "title": "Planlayıcı ve yapay zekâ yardımcısı",
+        "description": "Yerleşik planlayıcı bu makinede yapay zekâ olmadan her 15 dakikada bir bataryayı, araç şarj cihazını ve ısı pompasını birlikte planlar ve her saat için nedenini açıklar. Yapay zekâ yardımcısı isteğe bağlıdır: planın kısa bir özetini sizin dilinizde yazar ve \"araba 7:30'a kadar %80 dolu\" gibi istekleri planlayıcı ayarlarına çevirir (Enerji isteği eylemi). Planı asla yapmaz ve hiçbir cihazı yönetmez. Yapay zekâ görevleri Home Assistant'taki yapay zekâ entegrasyonlarını kullanır (OpenAI, Google Gemini, Anthropic Claude, Ollama ve diğerleri); yerel bir llama.cpp, LM Studio veya vLLM sunucusu için OpenAI uyumlu bir uç nokta kullanın.",
         "menu_options": {
-          "em_ai_optimizer": "Yerleşik planlayıcı, yapay zekâ yok (önerilen)",
-          "em_ai_ai_task": "Home Assistant yapay zekâ entegrasyonunun yapay zekâ görevi",
-          "em_ai_openai": "OpenAI uyumlu uç nokta (llama.cpp, LM Studio, vLLM, ...)",
+          "em_ai_optimizer": "Yalnızca yerleşik planlayıcı, yapay zekâ yok (önerilir)",
+          "em_ai_ai_task": "Yerleşik planlayıcı + Home Assistant yapay zekâ görevi üzerinden yardımcı",
+          "em_ai_openai": "Yerleşik planlayıcı + OpenAI uyumlu uç nokta üzerinden yardımcı",
           "go_back": "Önceki sayfaya dön"
         }
       },
@@ -298,24 +298,24 @@
         "title": "Planlayıcı verileri",
         "description": "Ne sıklıkla ve ne kadar ileriye plan yapılacağı ve planın neyi dikkate aldığı. Fiyatlar daha önce kurulan dinamik fiyatlardan gelir.",
         "data": {
-          "em_ai_interval_min": "Planlama aralığı",
-          "em_ai_runs_per_day": "Günlük yapay zeka planı",
+          "em_ai_interval_min": "Yapay zekâ özeti sıklığı",
+          "em_ai_runs_per_day": "Günlük yapay zekâ özeti",
           "em_ai_horizon_h": "İleriye planlama",
           "em_ai_solar_forecast_entity": "Güneş tahmini sensörü (isteğe bağlı)",
           "em_ai_weather_entity": "Hava tahmini (isteğe bağlı)",
           "em_ai_outdoor_temp_entity": "Dış sıcaklık sensörü (isteğe bağlı)",
           "em_ai_load_entities": "Diğer yükler (isteğe bağlı)",
           "em_ai_import_limit_w": "Şarj sırasında şebeke çekiş sınırı (isteğe bağlı)",
-          "em_ai_notes": "Yapay zekâ için notlar (isteğe bağlı)",
+          "em_ai_notes": "Yapay zekâ yardımcısı için notlar (isteğe bağlı)",
           "go_back": "Önceki sayfaya dön"
         },
         "data_description": {
-          "em_ai_interval_min": "Zamanlanmış planlar arasındaki süre. Günlük planlar sığmazsa bunun yerine güne eşit olarak yayılır.",
-          "em_ai_runs_per_day": "Herhangi bir 24 saatte en fazla bu kadar otomatik plan; yenilemeler ve hatadan sonraki yeniden denemeler dahil. Şimdi yeniden planla sayılmaz.",
+          "em_ai_interval_min": "Yapay zekâ yardımcısının plan özetleri arasındaki süre. Günlük özetler sığmazsa gün boyunca eşit dağıtılır.",
+          "em_ai_runs_per_day": "Herhangi bir 24 saatte en fazla bu kadar otomatik özet, hata sonrası yeniden denemeler dahil. Şimdi yeniden planla ve istekler sayılmaz.",
           "em_ai_solar_forecast_entity": "Enerji panosunun güneş tahminini kullanmak için boş bırakın. Öznitelikleri arasında saatlik tahmin bulunan bir sensör, örneğin Solcast'in bugünkü tahmini.",
           "em_ai_load_entities": "Enerji Yöneticisi'nin büyük yükleri zaten dahil. Planın çalışma zamanları önerebileceği anahtarları veya diğer yükleri ekleyin.",
           "em_ai_import_limit_w": "Şebekeden şarj bu çekişin altında kalır, örneğin ana sigortanız. Boş: yalnızca şarj gücü sınırlar.",
-          "em_ai_notes": "Modelin bilmesi gereken her şey, örneğin: araç 07:00'ye kadar şarj olmalı."
+          "em_ai_notes": "Yapay zekâ yardımcısının planı açıklarken veya bir isteği okurken bilmesi gerekenler, örneğin: 07:30'da işe çıkıyoruz."
         }
       },
       "em_ai_heating": {
@@ -971,27 +971,18 @@
       "em_feed_in_price": {
         "name": "Şebekeye verme fiyatı"
       },
-      "em_price_advice": {
-        "name": "Fiyat önerisi",
-        "state": {
-          "grid_charge": "Şebekeden şarj et",
-          "hold": "Bataryayı koru",
-          "self_consume": "Bataryayı kullan",
-          "export": "Şebekeye sat"
-        }
-      },
       "em_ai_plan": {
-        "name": "Yapay zekâ planı",
+        "name": "Enerji planı",
         "state": {
           "waiting": "Bekliyor",
           "running": "Planlıyor",
           "ok": "Plan hazır",
           "failed": "Başarısız",
-          "invalid": "Reddedildi"
+          "invalid": "Plan yok"
         }
       },
       "em_ai_battery_action": {
-        "name": "Yapay zekâ batarya eylemi",
+        "name": "Planlanan batarya eylemi",
         "state": {
           "charge": "Şarj et",
           "discharge": "Deşarj et",
@@ -1000,7 +991,7 @@
         }
       },
       "em_ai_heating_action": {
-        "name": "Yapay zekâ ısıtma eylemi",
+        "name": "Planlanan ısıtma eylemi",
         "state": {
           "off": "Kapalı",
           "eco": "Eko",
@@ -1190,10 +1181,10 @@
         "name": "Batarya sevk kontrolü"
       },
       "em_ai_follow_plan": {
-        "name": "Yapay zekâ planını izle"
+        "name": "Plana uy"
       },
       "em_ai_steer_heating": {
-        "name": "Isıtmayı yapay zekâ yönetir"
+        "name": "Plan ısıtmayı yönetir"
       },
       "em_ev_steering": {
         "name": "EV yönetimi"
@@ -1313,6 +1304,20 @@
           "description": "Enerji Yöneticisi bu inverteri yönetirken bile komutu gönderir. Enerji Yöneticisi bir sonraki kararında bunu yeniden geçersiz kılar."
         }
       }
+    },
+    "energy_wish": {
+      "name": "Enerji isteği",
+      "description": "Enerji yöneticisinin yapay zekâ yardımcısına ne istediğinizi kendi sözlerinizle söyleyin, örneğin \"araba yarın 7:30'a kadar %80\" veya \"bu akşam evi sıcak tut, misafirimiz var\". Planlayıcının ayarlarını sınırları içinde, geçici ya da kalıcı olarak değiştirir ve planlayıcı yeniden planlar. Planlayıcı seçeneklerinde bir yapay zekâ yardımcısı gerekir.",
+      "fields": {
+        "text": {
+          "name": "İstek",
+          "description": "Ne istediğiniz, kendi sözlerinizle."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "İsteğin enerji yöneticisine ait olduğu HYXI girişi. Yalnızca birden fazla girişte yapay zekâ yardımcısı varsa gerekir."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1327,6 +1332,15 @@
     },
     "no_cloud_entry": {
       "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    },
+    "no_ai_helper": {
+      "message": "Yapay zekâ yardımcılı hiçbir enerji yöneticisi yüklü değil. Planlayıcı seçeneklerinden bir yapay zekâ yardımcısı seçin."
+    },
+    "entry_needed": {
+      "message": "Birden fazla enerji yöneticisinde yapay zekâ yardımcısı var. İsteğin girişini seçin."
+    },
+    "wish_failed": {
+      "message": "İstek kullanılamadı, hiçbir şey değişmedi: {error}"
     }
   },
   "issues": {

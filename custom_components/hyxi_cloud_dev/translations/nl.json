@@ -171,7 +171,7 @@
           "em_big_load_entities": "Vermogenssensoren van grote verbruikers zoals een laadpaal of een warmtepomp. Energiebeheer ontlaadt de batterij niet in deze verbruikers: zolang er een draait en de zon die niet dekt, dekt de batterij alleen de rest van het huis, en batterijondersteuning bij hoge belasting laat ze buiten beschouwing. Gebruik sensoren die om de paar seconden bijwerken. Voorgesteld vanuit het Energie-dashboard: apparaten die in de afgelopen 30 dagen binnen één uur 1 kWh of meer verbruikten. Korte pieken zoals een waterkoker en kleine constante verbruikers zoals een koelkast vallen erbuiten.",
           "em_tariff_supplier": "Kies je leverancier zodat de Energy Manager je dynamische stroomprijzen kan lezen. Laat \"No dynamic prices\" staan bij een vast contract.",
           "em_ev_enabled": "Laat de Energy Manager een laadpaal schakelen en de laadstroom instellen op basis van zonne-overschot. De instellingen volgen op de volgende pagina.",
-          "em_ai_enabled": "Plan de batterij, warmtepomp, laadpaal en grote verbruikers op basis van prijzen, zonneverwachting en temperaturen: met de ingebouwde planner, of met een AI-model dat je hierna kiest (de gegevens gaan dan naar dat model)."
+          "em_ai_enabled": "Plan de batterij, warmtepomp, laadpaal en grote verbruikers op basis van prijzen, zonneverwachting en temperaturen met de ingebouwde planner. Een optionele AI-hulp, die je hierna kiest, legt het plan uit en leest wensen (de cijfers van het plan gaan dan naar dat model)."
         }
       },
       "em_ev_charger": {
@@ -267,12 +267,12 @@
         }
       },
       "em_ai_backend": {
-        "title": "Planner",
-        "description": "Welke planner maakt het energieplan? De ingebouwde planner plant de batterij, laadpaal en warmtepomp samen, elke 15 minuten op deze machine, zonder AI. Of laat een AI-model plannen: AI-taken gebruiken de AI-integraties in Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama en andere); gebruik een OpenAI-compatibel endpoint voor een lokale llama.cpp-, LM Studio- of vLLM-server.",
+        "title": "Planner en AI-hulp",
+        "description": "De ingebouwde planner plant de batterij, laadpaal en warmtepomp samen, elke 15 minuten op deze machine, zonder AI, en legt per uur uit waarom. Een AI-hulp is optioneel: die schrijft een korte samenvatting van het plan in je eigen taal en zet wensen zoals \"auto 80% vol om 7:30\" om in planner-instellingen (de actie Energiewens). Die maakt nooit het plan en stuurt nooit een apparaat. AI-taken gebruiken de AI-integraties in Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama en andere); gebruik een OpenAI-compatibel endpoint voor een lokale llama.cpp-, LM Studio- of vLLM-server.",
         "menu_options": {
-          "em_ai_optimizer": "Ingebouwde planner, zonder AI (aanbevolen)",
-          "em_ai_ai_task": "AI-taak van een Home Assistant AI-integratie",
-          "em_ai_openai": "OpenAI-compatibel endpoint (llama.cpp, LM Studio, vLLM, ...)",
+          "em_ai_optimizer": "Alleen de ingebouwde planner, zonder AI (aanbevolen)",
+          "em_ai_ai_task": "Ingebouwde planner + AI-hulp via een AI-taak van Home Assistant",
+          "em_ai_openai": "Ingebouwde planner + AI-hulp via een OpenAI-compatibel endpoint",
           "go_back": "Terug naar de vorige pagina"
         }
       },
@@ -298,24 +298,24 @@
         "title": "Gegevens voor de planner",
         "description": "Hoe vaak en hoe ver vooruit er gepland wordt, en waar het plan rekening mee houdt. Prijzen komen van de dynamische prijzen die je eerder hebt ingesteld.",
         "data": {
-          "em_ai_interval_min": "Plan elke",
-          "em_ai_runs_per_day": "AI-plannen per dag",
+          "em_ai_interval_min": "AI-samenvatting elke",
+          "em_ai_runs_per_day": "AI-samenvattingen per dag",
           "em_ai_horizon_h": "Plan vooruit",
           "em_ai_solar_forecast_entity": "Sensor zonneverwachting (optioneel)",
           "em_ai_weather_entity": "Weersverwachting (optioneel)",
           "em_ai_outdoor_temp_entity": "Sensor buitentemperatuur (optioneel)",
           "em_ai_load_entities": "Overige verbruikers (optioneel)",
           "em_ai_import_limit_w": "Maximale netafname tijdens laden (optioneel)",
-          "em_ai_notes": "Notities voor de AI (optioneel)",
+          "em_ai_notes": "Notities voor de AI-hulp (optioneel)",
           "go_back": "Terug naar de vorige pagina"
         },
         "data_description": {
-          "em_ai_interval_min": "Tijd tussen geplande plannen. Passen de plannen per dag er niet in, dan worden ze gelijkmatig over de dag verdeeld.",
-          "em_ai_runs_per_day": "Hoogstens zoveel automatische plannen in elke 24 uur, vernieuwingen en nieuwe pogingen na een fout meegerekend. Nu opnieuw plannen telt niet mee.",
+          "em_ai_interval_min": "Tijd tussen de samenvattingen van het plan door de AI-hulp. Passen de samenvattingen per dag niet, dan worden ze gelijk over de dag verdeeld.",
+          "em_ai_runs_per_day": "Hoogstens zoveel automatische samenvattingen in elke 24 uur, nieuwe pogingen na een fout meegeteld. Nu opnieuw plannen en wensen tellen niet mee.",
           "em_ai_solar_forecast_entity": "Laat leeg om de zonnevoorspelling van het Energie-dashboard te gebruiken. Een sensor met een verwachting per uur in zijn attributen, zoals de verwachting voor vandaag van Solcast.",
           "em_ai_load_entities": "De grote verbruikers van Energiebeheer zijn al meegenomen. Voeg schakelaars of andere verbruikers toe waarvoor het plan looptijden mag voorstellen.",
           "em_ai_import_limit_w": "Laden van het net blijft onder deze afname, bijvoorbeeld je hoofdzekering. Leeg: alleen het laadvermogen begrenst.",
-          "em_ai_notes": "Alles wat het model moet weten, zoals: de auto moet om 07:00 geladen zijn."
+          "em_ai_notes": "Alles wat de AI-hulp moet weten als die het plan uitlegt of een wens leest, zoals: we gaan om 07:30 naar het werk."
         }
       },
       "em_ai_heating": {
@@ -971,27 +971,18 @@
       "em_feed_in_price": {
         "name": "Terugleverprijs"
       },
-      "em_price_advice": {
-        "name": "Prijsadvies",
-        "state": {
-          "grid_charge": "Laden van het net",
-          "hold": "Batterij bewaren",
-          "self_consume": "Batterij gebruiken",
-          "export": "Verkopen aan het net"
-        }
-      },
       "em_ai_plan": {
-        "name": "AI-plan",
+        "name": "Energieplan",
         "state": {
           "waiting": "Wachten",
           "running": "Plannen",
           "ok": "Plan klaar",
           "failed": "Mislukt",
-          "invalid": "Afgewezen"
+          "invalid": "Geen plan"
         }
       },
       "em_ai_battery_action": {
-        "name": "AI-batterijactie",
+        "name": "Geplande batterijactie",
         "state": {
           "charge": "Laden",
           "discharge": "Ontladen",
@@ -1000,7 +991,7 @@
         }
       },
       "em_ai_heating_action": {
-        "name": "AI-verwarmingsactie",
+        "name": "Geplande verwarmingsactie",
         "state": {
           "off": "Uit",
           "eco": "Eco",
@@ -1190,10 +1181,10 @@
         "name": "Batterij-aansturing"
       },
       "em_ai_follow_plan": {
-        "name": "AI-plan volgen"
+        "name": "Plan volgen"
       },
       "em_ai_steer_heating": {
-        "name": "AI stuurt verwarming"
+        "name": "Plan stuurt verwarming"
       },
       "em_ev_steering": {
         "name": "EV-sturing"
@@ -1313,6 +1304,20 @@
           "description": "Stuurt de opdracht ook terwijl Energiebeheer deze omvormer aanstuurt. Energiebeheer overschrijft deze weer bij zijn volgende beslissing."
         }
       }
+    },
+    "energy_wish": {
+      "name": "Energiewens",
+      "description": "Vertel de AI-hulp van het energiebeheer in gewone taal wat je wilt, zoals \"auto morgen om 7:30 80% vol\" of \"houd het vanavond warm, we krijgen gasten\". Die past de instellingen van de planner aan binnen hun grenzen, tijdelijk of blijvend, en de planner plant opnieuw. Vereist een AI-hulp in de planneropties.",
+      "fields": {
+        "text": {
+          "name": "Wens",
+          "description": "Wat je wilt, in je eigen woorden."
+        },
+        "config_entry_id": {
+          "name": "Item",
+          "description": "De HYXI-invoer voor wiens energiebeheer de wens is. Alleen nodig als meer dan één invoer een AI-hulp heeft."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1327,6 +1332,15 @@
     },
     "no_cloud_entry": {
       "message": "Er is geen HYXI Cloud-item geladen om het abonnement mee te annuleren."
+    },
+    "no_ai_helper": {
+      "message": "Er is geen energiebeheer met een AI-hulp geladen. Kies een AI-hulp in de planneropties."
+    },
+    "entry_needed": {
+      "message": "Meer dan één energiebeheer heeft een AI-hulp. Kies de invoer waarvoor de wens is."
+    },
+    "wish_failed": {
+      "message": "De wens kon niet worden gebruikt, er is niets veranderd: {error}"
     }
   },
   "issues": {

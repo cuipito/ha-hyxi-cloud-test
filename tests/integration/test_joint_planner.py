@@ -263,7 +263,7 @@ async def test_built_in_planner_page_asks_no_model_settings(
         CONF_EM_AI_NOTES,
     ):
         assert key not in options
-    assert entry.runtime_data.ai_planner.built_in
+    assert not entry.runtime_data.ai_planner.has_helper
 
 
 # ── Planning ─────────────────────────────────────────────────────────────
@@ -285,7 +285,7 @@ async def test_battery_car_and_heat_pump_are_planned_together(
     )
     planner = entry.runtime_data.ai_planner
     ev = entry.runtime_data.engine.ev
-    assert planner.built_in
+    assert not planner.has_helper
     assert (
         float(hass.states.get(_entity(hass, entry, "number", "ev_ready_by")).state) == 7
     )

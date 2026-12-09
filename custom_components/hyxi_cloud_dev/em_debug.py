@@ -179,17 +179,14 @@ def _number(value: Any) -> float | None:
 
 
 def _prices(engine: EnergyManagerEngine) -> dict[str, Any] | None:
-    """The prices and the price advice, without a price source None."""
+    """The prices now, without a price source None."""
     tariff = getattr(engine._coordinator, "tariff", None)
     if tariff is None:
         return None
-    advice = getattr(tariff, "advice", None)
-    action = getattr(advice, "advice", None)
     status = tariff.price_attributes().get("status")
     return {
         "price": _number(tariff.current_price()),
         "feed_in_price": _number(tariff.current_feed_in_price()),
-        "advice": action if isinstance(action, str) else None,
         "status": status if isinstance(status, str) else None,
     }
 
