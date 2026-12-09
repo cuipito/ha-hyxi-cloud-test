@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "Priser og batterihandel",
-        "description": "Din pris er (kildepris + tillæg + energiafgift) × (1 + moms). Lad dem stå på 0, når kilden allerede giver samlede priser, som leverandørintegrationer og Enever gør. Indfødningsprisen er kildeprisen plus indfødningsjusteringen, medmindre du vælger en indfødningsprissensor.",
+        "description": "Din pris er (kildepris + tillæg + elafgift) × (1 + moms). Lad disse stå på 0, når kilden allerede giver priser inkl. alt, som leverandørintegrationer og Enever gør. Indtil nettoafregningen slutter, er en leveret kWh købsprisen værd; derefter er salgsprisen den rene markedspris × salgsandelen + salgsjusteringen, medmindre du vælger en sensor for salgspris.",
         "data": {
           "em_tariff_markup": "Leverandørtillæg",
           "em_tariff_energy_tax": "Energiafgift",
           "em_tariff_vat_pct": "Moms",
+          "em_tariff_net_metering_until": "Nettoafregning indtil",
+          "em_tariff_feed_in_factor_pct": "Salgsandel af markedsprisen",
           "em_tariff_feed_in_adjust": "Indfødningsjustering",
           "em_tariff_feed_in_entity": "Indfødningsprissensor (valgfri)",
           "em_tariff_efficiency_pct": "Batteriets samlede virkningsgrad",
@@ -255,6 +257,11 @@
           "go_back": "Tilbage til forrige side"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "Med nettoafregning modregnes en leveret kWh mod en købt. Lad feltet stå tomt, hvis det ikke gælder dig. I Holland slutter det 1. januar 2027.",
+          "em_tariff_feed_in_factor_pct": "Andel af den rene markedspris (uden afgifter), du får for en leveret kWh; 100 % for de fleste dynamiske aftaler.",
+          "em_tariff_feed_in_adjust": "Lægges til salgsprisen pr. kWh; negativ for et leveringsgebyr.",
+          "em_tariff_efficiency_pct": "Andel af energien i batteriet, der kommer ud igen; resten tabes ved op- og afladning.",
+          "em_tariff_wear_cost": "Hvad hver kWh gennem batteriet koster i slid: batteripris ÷ (cyklusser × brugbare kWh). 0,03 er typisk.",
           "em_tariff_grid_charge": "Slået fra som standard. Når den er slået til, kan prisrådet oplade batteriet fra nettet i de billigste timer, hvis dyrere timer følger, som betaler tab og slid tilbage.",
           "em_tariff_export": "Slået fra som standard. Når den er slået til, kan prisrådet sælge batterienergi, når indfødningsprisen overstiger, hvad det koster at lægge energien tilbage."
         }

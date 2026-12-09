@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "Priser och batterihandel",
-        "description": "Ditt pris är (källpris + påslag + energiskatt) × (1 + moms). Lämna dem på 0 när källan redan ger totalpriser, som leverantörsintegrationer och Enever gör. Inmatningspriset är källpriset plus inmatningsjusteringen, om du inte väljer en inmatningsprissensor.",
+        "description": "Ditt pris är (källpris + påslag + energiskatt) × (1 + moms). Lämna dessa på 0 när källan redan ger totalpriser, som leverantörsintegrationer och Enever gör. Fram till nettodebiteringens slut är en levererad kWh värd inköpspriset; därefter är försäljningspriset det rena marknadspriset × försäljningsandelen + försäljningsjusteringen, om du inte väljer en sensor för försäljningspris.",
         "data": {
           "em_tariff_markup": "Leverantörspåslag",
           "em_tariff_energy_tax": "Energiskatt",
           "em_tariff_vat_pct": "Moms",
+          "em_tariff_net_metering_until": "Nettodebitering till",
+          "em_tariff_feed_in_factor_pct": "Försäljningsandel av marknadspriset",
           "em_tariff_feed_in_adjust": "Inmatningsjustering",
           "em_tariff_feed_in_entity": "Inmatningsprissensor (valfri)",
           "em_tariff_efficiency_pct": "Batteriets tur-och-retur-verkningsgrad",
@@ -255,6 +257,11 @@
           "go_back": "Tillbaka till föregående sida"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "Med nettodebitering kvittas en levererad kWh mot en köpt. Lämna tomt om det inte gäller dig. I Nederländerna upphör det 1 januari 2027.",
+          "em_tariff_feed_in_factor_pct": "Andel av det rena marknadspriset (utan skatter) du får för en levererad kWh; 100 % för de flesta dynamiska avtal.",
+          "em_tariff_feed_in_adjust": "Läggs till försäljningspriset per kWh; negativt för en inmatningsavgift.",
+          "em_tariff_efficiency_pct": "Andel av energin i batteriet som kommer ut igen; resten förloras vid laddning och urladdning.",
+          "em_tariff_wear_cost": "Vad varje kWh genom batteriet kostar i slitage: batteripris ÷ (cykler × användbara kWh). 0,03 är typiskt.",
           "em_tariff_grid_charge": "Av som standard. När den är på kan prisrådet ladda batteriet från nätet under de billigaste timmarna om dyrare timmar följer som betalar tillbaka förluster och slitage.",
           "em_tariff_export": "Av som standard. När den är på kan prisrådet sälja batterienergi när inmatningspriset överstiger vad det kostar att ladda tillbaka energin."
         }

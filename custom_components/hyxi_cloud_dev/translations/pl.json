@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "Ceny i handel energią z baterii",
-        "description": "Twoja cena to (cena źródła + marża + akcyza na energię) × (1 + VAT). Zostaw 0, jeśli źródło podaje już ceny końcowe, jak integracje sprzedawców i Enever. Cena oddawania to cena źródła plus korekta oddawania, chyba że wybierzesz czujnik ceny oddawania.",
+        "description": "Twoja cena to (cena źródła + marża + akcyza) × (1 + VAT). Zostaw 0, jeśli źródło podaje już ceny końcowe, jak integracje dostawców i Enever. Do końca net meteringu oddana kWh jest warta cenę zakupu; potem cena oddania to goła cena rynkowa × udział oddania + korekta oddania, chyba że wybierzesz czujnik ceny oddania.",
         "data": {
           "em_tariff_markup": "Marża sprzedawcy",
           "em_tariff_energy_tax": "Podatek od energii",
           "em_tariff_vat_pct": "VAT",
+          "em_tariff_net_metering_until": "Net metering do",
+          "em_tariff_feed_in_factor_pct": "Udział ceny rynkowej przy oddaniu",
           "em_tariff_feed_in_adjust": "Korekta ceny oddawania",
           "em_tariff_feed_in_entity": "Czujnik ceny oddawania (opcjonalny)",
           "em_tariff_efficiency_pct": "Sprawność baterii w cyklu ładowania i rozładowania",
@@ -255,6 +257,11 @@
           "go_back": "Wróć do poprzedniej strony"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "W net meteringu oddana kWh znosi kupioną kWh. Zostaw puste, jeśli cię to nie dotyczy. W Holandii kończy się 1 stycznia 2027.",
+          "em_tariff_feed_in_factor_pct": "Udział gołej ceny rynkowej (bez podatków), który dostajesz za oddaną kWh; 100% w większości umów dynamicznych.",
+          "em_tariff_feed_in_adjust": "Dodawane do ceny oddania za kWh; ujemne dla opłaty za oddanie.",
+          "em_tariff_efficiency_pct": "Udział energii włożonej do baterii, który z niej wraca; reszta ginie przy ładowaniu i rozładowaniu.",
+          "em_tariff_wear_cost": "Ile kosztuje zużycie każdej kWh przez baterię: cena baterii ÷ (cykle × użyteczne kWh). Zwykle 0,03.",
           "em_tariff_grid_charge": "Domyślnie wyłączone. Po włączeniu porada cenowa może ładować baterię z sieci w najtańszych godzinach, jeśli potem przyjdą droższe godziny, które zwrócą straty i zużycie.",
           "em_tariff_export": "Domyślnie wyłączone. Po włączeniu porada cenowa może sprzedawać energię z baterii, gdy cena oddawania przewyższa koszt jej ponownego naładowania."
         }

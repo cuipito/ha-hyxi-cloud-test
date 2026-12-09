@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "电价与电池交易",
-        "description": "你的电价 = (来源价格 + 加价 + 能源税) × (1 + 增值税)。如果来源已提供含税总价（如供应商集成和 Enever），请保持为 0。上网电价为来源价格加上上网调整，除非你选择了上网电价传感器。",
+        "description": "你的价格 = (来源价格 + 加价 + 能源税) × (1 + 增值税)。如果来源已给出含税总价 (如供应商集成和 Enever)，请保持为 0。在净计量结束日期之前，上网的 1 kWh 价值等于购电价格；之后上网电价 = 市场裸价 × 上网比例 + 上网调整，除非你选择了上网电价传感器。",
         "data": {
           "em_tariff_markup": "供应商加价",
           "em_tariff_energy_tax": "能源税",
           "em_tariff_vat_pct": "增值税",
+          "em_tariff_net_metering_until": "净计量截止",
+          "em_tariff_feed_in_factor_pct": "上网电价占市场价比例",
           "em_tariff_feed_in_adjust": "上网电价调整",
           "em_tariff_feed_in_entity": "上网电价传感器（可选）",
           "em_tariff_efficiency_pct": "电池往返效率",
@@ -255,6 +257,11 @@
           "go_back": "返回上一页"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "净计量下，上网的 1 kWh 抵消购买的 1 kWh。不适用请留空。荷兰将于 2027 年 1 月 1 日结束净计量。",
+          "em_tariff_feed_in_factor_pct": "每上网 1 kWh 获得的市场裸价 (不含税) 比例；大多数动态合同为 100%。",
+          "em_tariff_feed_in_adjust": "按每 kWh 加到上网电价上；上网收费时为负值。",
+          "em_tariff_efficiency_pct": "充入电池的能量中能放出的比例；其余在充放电中损失。",
+          "em_tariff_wear_cost": "每 kWh 经过电池的损耗成本：电池价格 ÷ (循环次数 × 可用 kWh)。通常为 0.03。",
           "em_tariff_grid_charge": "默认关闭。开启后，如果之后有能抵消损耗和磨损的高价时段，电价建议可在最便宜的时段从电网为电池充电。",
           "em_tariff_export": "默认关闭。开启后，当上网电价高于重新充入该电量的成本时，电价建议可出售电池电量。"
         }

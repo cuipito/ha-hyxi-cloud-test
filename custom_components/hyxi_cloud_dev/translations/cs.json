@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "Ceny a obchodování s baterií",
-        "description": "Vaše cena je (cena zdroje + přirážka + spotřební daň z energie) × (1 + DPH). Pokud zdroj už dává konečné ceny, jako integrace dodavatelů a Enever, nechte je na 0. Výkupní cena je cena zdroje plus úprava výkupu, pokud nevyberete senzor výkupní ceny.",
+        "description": "Vaše cena je (cena zdroje + přirážka + daň z energie) × (1 + DPH). Ponechte na 0, pokud zdroj již dává konečné ceny, jako integrace dodavatelů a Enever. Do konce net meteringu má dodaná kWh hodnotu nákupní ceny; poté je výkupní cena holá tržní cena × podíl výkupu + úprava výkupu, pokud nevyberete senzor výkupní ceny.",
         "data": {
           "em_tariff_markup": "Přirážka dodavatele",
           "em_tariff_energy_tax": "Daň z energie",
           "em_tariff_vat_pct": "DPH",
+          "em_tariff_net_metering_until": "Net metering do",
+          "em_tariff_feed_in_factor_pct": "Podíl tržní ceny při výkupu",
           "em_tariff_feed_in_adjust": "Úprava výkupní ceny",
           "em_tariff_feed_in_entity": "Senzor výkupní ceny (volitelné)",
           "em_tariff_efficiency_pct": "Celková účinnost baterie (nabití a vybití)",
@@ -255,6 +257,11 @@
           "go_back": "Zpět na předchozí stránku"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "Při net meteringu se dodaná kWh započte proti nakoupené. Ponechte prázdné, pokud se vás netýká. V Nizozemsku končí 1. ledna 2027.",
+          "em_tariff_feed_in_factor_pct": "Podíl holé tržní ceny (bez daní), který dostanete za dodanou kWh; u většiny dynamických smluv 100 %.",
+          "em_tariff_feed_in_adjust": "Přičítá se k výkupní ceně za kWh; záporné pro poplatek za dodávku.",
+          "em_tariff_efficiency_pct": "Podíl energie uložené v baterii, který se vrátí; zbytek se ztratí při nabíjení a vybíjení.",
+          "em_tariff_wear_cost": "Kolik stojí opotřebení každé kWh přes baterii: cena baterie ÷ (cykly × využitelné kWh). Obvykle 0,03.",
           "em_tariff_grid_charge": "Ve výchozím stavu vypnuto. Po zapnutí může cenové doporučení nabíjet baterii ze sítě v nejlevnějších hodinách, pokud následují dražší hodiny, které vrátí ztráty a opotřebení.",
           "em_tariff_export": "Ve výchozím stavu vypnuto. Po zapnutí může cenové doporučení prodávat energii z baterie, když výkupní cena převýší náklady na její opětovné nabití."
         }

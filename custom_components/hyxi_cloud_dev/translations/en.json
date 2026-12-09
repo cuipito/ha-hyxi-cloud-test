@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "Prices and battery trading",
-        "description": "Your price is (source price + markup + energy tax) × (1 + VAT). Leave these at 0 when the source already gives all-in prices, as supplier integrations and Enever do. The feed-in price is the source price plus the feed-in adjustment, unless you pick a feed-in price sensor.",
+        "description": "Your price is (source price + markup + energy tax) × (1 + VAT). Leave these at 0 when the source already gives all-in prices, as supplier integrations and Enever do. Until the net metering end date a kWh fed in is worth the import price; from then on the feed-in price is the bare market price × the feed-in share + the feed-in adjustment, unless you pick a feed-in price sensor.",
         "data": {
           "em_tariff_markup": "Supplier Markup",
           "em_tariff_energy_tax": "Energy Tax",
           "em_tariff_vat_pct": "VAT",
+          "em_tariff_net_metering_until": "Net Metering Until",
+          "em_tariff_feed_in_factor_pct": "Feed-in Share of the Market Price",
           "em_tariff_feed_in_adjust": "Feed-in Adjustment",
           "em_tariff_feed_in_entity": "Feed-in Price Sensor (optional)",
           "em_tariff_efficiency_pct": "Battery Round-trip Efficiency",
@@ -255,6 +257,11 @@
           "go_back": "Go back to the previous page"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "With net metering a kWh fed in cancels a kWh bought. Leave empty if it doesn't apply to you. In the Netherlands it ends on 1 January 2027.",
+          "em_tariff_feed_in_factor_pct": "Share of the bare market price (without taxes) you get for a kWh fed in; 100% for most dynamic contracts.",
+          "em_tariff_feed_in_adjust": "Added to the feed-in price per kWh; negative for a feed-in fee.",
+          "em_tariff_efficiency_pct": "Share of the energy put into the battery that comes back out; the rest is lost charging and discharging.",
+          "em_tariff_wear_cost": "What each kWh cycled through the battery costs in wear: battery price ÷ (rated cycles × usable kWh). 0.03 is typical.",
           "em_tariff_grid_charge": "Off by default. When on, the price advice can charge the battery from the grid in the cheapest hours if dearer hours follow that pay back the losses and wear.",
           "em_tariff_export": "Off by default. When on, the price advice can sell battery energy when the feed-in price beats what it costs to put that energy back."
         }

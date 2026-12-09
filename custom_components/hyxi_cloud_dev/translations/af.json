@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "Pryse en batteryhandel",
-        "description": "Jou prys is (bronprys + opslag + energiebelasting) × (1 + BTW). Los hierdie op 0 as die bron reeds alles-in pryse gee, soos verskaffer-integrasies en Enever. Die terugleweringsprys is die bronprys plus die terugleweringsaanpassing, tensy jy 'n terugleweringsprys-sensor kies.",
+        "description": "Jou prys is (bronprys + opslag + energiebelasting) × (1 + BTW). Los hierdie op 0 as die bron reeds alles-in pryse gee, soos verskaffer-integrasies en Enever. Tot die einddatum van netto meting is 'n teruggevoerde kWh die aankoopprys werd; daarna is die terugvoerprys die kaal markprys × die terugvoeraandeel + die terugvoeraanpassing, tensy jy 'n terugvoerprys-sensor kies.",
         "data": {
           "em_tariff_markup": "Verskaffer-opslag",
           "em_tariff_energy_tax": "Energiebelasting",
           "em_tariff_vat_pct": "BTW",
+          "em_tariff_net_metering_until": "Netto meting tot",
+          "em_tariff_feed_in_factor_pct": "Terugvoeraandeel van die markprys",
           "em_tariff_feed_in_adjust": "Terugleweringsaanpassing",
           "em_tariff_feed_in_entity": "Terugleweringsprys-sensor (opsioneel)",
           "em_tariff_efficiency_pct": "Battery se heen-en-terug-doeltreffendheid",
@@ -255,6 +257,11 @@
           "go_back": "Gaan terug na die vorige bladsy"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "Met netto meting kanselleer 'n teruggevoerde kWh 'n gekoopte kWh. Los leeg as dit nie op jou van toepassing is nie. In Nederland eindig dit op 1 Januarie 2027.",
+          "em_tariff_feed_in_factor_pct": "Deel van die kaal markprys (sonder belasting) wat jy vir 'n teruggevoerde kWh kry; 100% vir die meeste dinamiese kontrakte.",
+          "em_tariff_feed_in_adjust": "Word per kWh by die terugvoerprys getel; negatief vir 'n terugvoerfooi.",
+          "em_tariff_efficiency_pct": "Deel van die energie in die battery wat weer uitkom; die res gaan verlore met laai en ontlaai.",
+          "em_tariff_wear_cost": "Wat elke kWh deur die battery aan slytasie kos: batteryprys ÷ (siklusse × bruikbare kWh). 0,03 is tipies.",
           "em_tariff_grid_charge": "Verstek af. As dit aan is, kan die prysadvies die battery in die goedkoopste ure vanaf die netwerk laai as duurder ure volg wat die verliese en slytasie terugbetaal.",
           "em_tariff_export": "Verstek af. As dit aan is, kan die prysadvies batterykrag verkoop wanneer die terugleweringsprys meer is as wat dit kos om daardie energie terug te sit."
         }

@@ -4,9 +4,10 @@ TariffManager reads prices from the source the user chose in the Energy
 Manager's options (tariff.PriceSource): another integration's price sensor
 (its attributes, or its price action where it has one), Enever's feed,
 EnergyZero's public day-ahead prices or the ENTSO-E API. It applies the
-user's markup, energy tax and VAT, and every minute works out the current
-import and feed-in price and the price advice for the battery. The price
-entities in tariff_entities.py show the result.
+user's markup, energy tax and VAT to get the import price, works out the
+feed-in price from the bare market price where the source has one
+(tariff.FeedIn), and every minute the current prices and the price advice
+for the battery. The price entities in tariff_entities.py show the result.
 """
 
 from __future__ import annotations
@@ -35,16 +36,21 @@ from .const import (
     CONF_EM_TARIFF_EXPORT,
     CONF_EM_TARIFF_FEED_IN_ADJUST,
     CONF_EM_TARIFF_FEED_IN_ENTITY,
+    CONF_EM_TARIFF_FEED_IN_FACTOR,
     CONF_EM_TARIFF_GRID_CHARGE,
     CONF_EM_TARIFF_MARKUP,
+    CONF_EM_TARIFF_NET_METERING_UNTIL,
     CONF_EM_TARIFF_PRICE_ENTITY,
     CONF_EM_TARIFF_SOURCE,
     CONF_EM_TARIFF_SUPPLIER,
     CONF_EM_TARIFF_VAT,
     CONF_EM_TARIFF_WEAR_COST,
+    EM_TARIFF_DEFAULT_EFFICIENCY,
+    EM_TARIFF_DEFAULT_FEED_IN_FACTOR,
+    EM_TARIFF_DEFAULT_WEAR_COST,
     ENTSOE_AREA_NL,
 )
-from .tariff import PriceSlot, PriceSource, PriceStatus
+from .tariff import FeedInBasis, PriceSlot, PriceSource, PriceStatus
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -79,6 +85,12 @@ QUARTER_HOUR_SUPPLIERS = frozenset(
 )
 # Prices in these integrations' attributes need scaling to EUR/kWh.
 PLATFORM_SCALES = {"zonneplan_one": 1e-7}
+# Integrations whose price sensors give the bare market price.
+MARKET_PLATFORMS = frozenset(i.domain for i in tariff.MARKET_INTEGRATIONS)
+# The Enever feed's and integration's code for the bare market price
+# ("Beursprijs"): the feed's "prijs" field and the sensor whose unique id
+# ends in "_electricity_".
+ENEVER_MARKET_CODE = ""
 
 
 class SourceError(Exception):
@@ -143,15 +155,35 @@ def costs_from_options(options: Mapping[str, Any]) -> tariff.Costs:
         markup=float(options.get(CONF_EM_TARIFF_MARKUP, 0.0)),
         energy_tax=float(options.get(CONF_EM_TARIFF_ENERGY_TAX, 0.0)),
         vat_pct=float(options.get(CONF_EM_TARIFF_VAT, 0.0)),
-        feed_in_adjust=float(options.get(CONF_EM_TARIFF_FEED_IN_ADJUST, 0.0)),
+    )
+
+
+def feed_in_from_options(options: Mapping[str, Any]) -> tariff.FeedIn:
+    """The user's feed-in formula from the entry options; the net-metering
+    end date starts at local midnight."""
+    until: datetime | None = None
+    raw = options.get(CONF_EM_TARIFF_NET_METERING_UNTIL)
+    if raw and (day := dt_util.parse_date(str(raw))) is not None:
+        until = dt_util.as_utc(dt_util.start_of_local_day(day))
+    return tariff.FeedIn(
+        factor_pct=float(
+            options.get(CONF_EM_TARIFF_FEED_IN_FACTOR, EM_TARIFF_DEFAULT_FEED_IN_FACTOR)
+        ),
+        adjust=float(options.get(CONF_EM_TARIFF_FEED_IN_ADJUST, 0.0)),
+        net_metering_until=until,
     )
 
 
 def economics_from_options(options: Mapping[str, Any]) -> tariff.Economics:
     """The user's battery trading choices from the entry options."""
     return tariff.Economics(
-        efficiency=float(options.get(CONF_EM_TARIFF_EFFICIENCY, 85)) / 100,
-        wear_cost=float(options.get(CONF_EM_TARIFF_WEAR_COST, 0.0)),
+        efficiency=float(
+            options.get(CONF_EM_TARIFF_EFFICIENCY, EM_TARIFF_DEFAULT_EFFICIENCY)
+        )
+        / 100,
+        wear_cost=float(
+            options.get(CONF_EM_TARIFF_WEAR_COST, EM_TARIFF_DEFAULT_WEAR_COST)
+        ),
         grid_charge=bool(options.get(CONF_EM_TARIFF_GRID_CHARGE, False)),
         export=bool(options.get(CONF_EM_TARIFF_EXPORT, False)),
     )
@@ -171,6 +203,27 @@ def supplier_price_entity(hass: HomeAssistant, supplier: tariff.Supplier) -> str
             and entry.domain == "sensor"
             and entry.unique_id.endswith(suffix)
             and entry.disabled_by is None
+        ),
+        None,
+    )
+
+
+def enever_market_entity(hass: HomeAssistant, price_entity: str | None) -> str | None:
+    """The Enever integration's enabled market price ("Beursprijs") sensor
+    next to an Enever price sensor, if there is one."""
+    registry = er.async_get(hass)
+    entry = registry.async_get(price_entity) if price_entity else None
+    if entry is None or entry.platform != tariff.ENEVER.domain:
+        return None
+    return next(
+        (
+            other.entity_id
+            for other in registry.entities.values()
+            if other.platform == tariff.ENEVER.domain
+            and other.domain == "sensor"
+            and other.config_entry_id == entry.config_entry_id
+            and other.unique_id.endswith(f"_electricity_{ENEVER_MARKET_CODE}")
+            and other.disabled_by is None
         ),
         None,
     )
@@ -211,8 +264,13 @@ class TariffManager:
         self._api_key: str = options.get(CONF_EM_TARIFF_API_KEY, "")
         self._area: str = options.get(CONF_EM_TARIFF_AREA) or ENTSOE_AREA_NL
         self._costs = costs_from_options(options)
+        self._feed_in = feed_in_from_options(options)
         self._economics = economics_from_options(options)
         self._source_slots: list[PriceSlot] = []
+        # Bare market prices, for sources that give them next to the
+        # all-in price.
+        self._market_slots: list[PriceSlot] = []
+        self.feed_in_basis = FeedInBasis.SOURCE
         self._feed_in_slots: list[PriceSlot] = []
         # The price entity's state, for when no price list covers now.
         self._state_slots: list[PriceSlot] = []
@@ -245,6 +303,11 @@ class TariffManager:
     def economics(self) -> tariff.Economics:
         """The user's battery trading choices."""
         return self._economics
+
+    @property
+    def feed_in(self) -> tariff.FeedIn:
+        """The user's feed-in formula."""
+        return self._feed_in
 
     def battery_schedule(
         self, now: datetime | None = None
@@ -331,6 +394,20 @@ class TariffManager:
         attributes["status"] = self.feed_in_status(now).value
         if self._feed_in_entity:
             attributes["feed_in_entity"] = self._feed_in_entity
+            attributes["basis"] = FeedInBasis.ENTITY.value
+            return attributes
+        until = self._feed_in.net_metering_until
+        attributes |= {
+            "basis": (
+                FeedInBasis.NET_METERING
+                if self._feed_in.net_metering(now)
+                else self.feed_in_basis
+            ).value,
+            "market_basis": self.feed_in_basis.value,
+            "factor_pct": self._feed_in.factor_pct,
+            "adjust": self._feed_in.adjust,
+            "net_metering_until": until.isoformat() if until else None,
+        }
         return attributes
 
     def _attributes(self, slots: list[PriceSlot], now: datetime) -> dict[str, Any]:
@@ -389,8 +466,11 @@ class TariffManager:
         self._last_fetch = now
         try:
             fetched: list[PriceSlot] = []
+            market: list[PriceSlot] = []
             for day in self._days_missing(now):
-                fetched += await self._fetch_day(day)
+                day_prices, day_market = await self._fetch_day(day)
+                fetched += day_prices
+                market += day_market
             self._fetch_status = None
         except SourceError as err:
             _LOGGER.warning(
@@ -399,7 +479,7 @@ class TariffManager:
                 err.status.value,
             )
             self._fetch_status = err.status
-            fetched = []
+            fetched, market = [], []
         except (
             TimeoutError,
             aiohttp.ClientError,
@@ -412,25 +492,29 @@ class TariffManager:
                 type(err).__name__,
             )
             self._fetch_status = PriceStatus.FETCH_FAILED
-            fetched = []
+            fetched, market = [], []
         finally:
             self._fetching = False
         if fetched:
             self._source_slots = tariff.merge_slots(self._source_slots, fetched)
+        if market:
+            self._market_slots = tariff.merge_slots(self._market_slots, market)
         self._update(dt_util.utcnow())
 
-    async def _fetch_day(self, day: date) -> list[PriceSlot]:
+    async def _fetch_day(self, day: date) -> tuple[list[PriceSlot], list[PriceSlot]]:
+        """The day's prices, and its bare market prices where the source
+        gives them separately."""
         if self.source is PriceSource.ENEVER:
             return await self._fetch_enever(day)
         if self.source is PriceSource.DAY_AHEAD:
-            return await self._fetch_energyzero(day)
+            return await self._fetch_energyzero(day), []
         if self.source is PriceSource.ENTSOE:
-            return await self._fetch_entsoe(day)
-        return await self._call_action(day)
+            return await self._fetch_entsoe(day), []
+        return await self._call_action(day), []
 
     # ── Sources ──────────────────────────────────────────────────────────
 
-    async def _fetch_enever(self, day: date) -> list[PriceSlot]:
+    async def _fetch_enever(self, day: date) -> tuple[list[PriceSlot], list[PriceSlot]]:
         today = dt_util.now().date()
         name = "vandaag" if day <= today else "morgen"
         quarter = self.supplier.key in QUARTER_HOUR_SUPPLIERS
@@ -445,8 +529,11 @@ class TariffManager:
         if error is not None:
             raise SourceError(error)
         code = self.supplier.enever_code or ""
-        return tariff.parse_enever(
-            payload, code, dt_util.get_default_time_zone(), 15 if quarter else 60
+        tz = dt_util.get_default_time_zone()
+        minutes = 15 if quarter else 60
+        return (
+            tariff.parse_enever(payload, code, tz, minutes),
+            tariff.parse_enever(payload, ENEVER_MARKET_CODE, tz, minutes),
         )
 
     async def _fetch_energyzero(self, day: date) -> list[PriceSlot]:
@@ -543,11 +630,17 @@ class TariffManager:
         return listed, [PriceSlot(start, start + timedelta(minutes=15), price * scale)]
 
     def _read_entities(self, now: datetime) -> None:
-        """Merge the price entity's prices (integration source) into the
-        known ones, and read the feed-in entity's."""
+        """Merge the price entity's prices (integration source) and the
+        Enever integration's market prices next to it into the known ones,
+        and read the feed-in entity's."""
         if self.source is PriceSource.INTEGRATION:
             listed, self._state_slots = self._entity_prices(self._price_entity, now)
             self._source_slots = tariff.merge_slots(self._source_slots, listed)
+            if market_entity := enever_market_entity(self._hass, self._price_entity):
+                listed, current = self._entity_prices(market_entity, now)
+                self._market_slots = tariff.merge_slots(
+                    self._market_slots, current, listed
+                )
         if self._feed_in_entity:
             listed, current = self._entity_prices(self._feed_in_entity, now)
             # A list wins over the state where both cover now.
@@ -560,13 +653,17 @@ class TariffManager:
             dt_util.start_of_local_day(dt_util.as_local(now))
         )
         self._source_slots = [s for s in self._source_slots if s.end > start_of_today]
+        self._market_slots = [s for s in self._market_slots if s.end > start_of_today]
         slots = self._source_slots
         if tariff.slot_at(slots, now) is None:
             slots = tariff.merge_slots(slots, self._state_slots)
-        self.import_slots, derived_exports = tariff.apply_costs(slots, self._costs)
-        # A feed-in entity's prices replace the ones derived from the source.
+        self.import_slots = tariff.apply_costs(slots, self._costs)
+        market = self._market(slots)
+        # A feed-in entity's prices replace the ones worked out here.
         self.export_slots = (
-            self._feed_in_slots if self._feed_in_entity else derived_exports
+            self._feed_in_slots
+            if self._feed_in_entity
+            else tariff.feed_in_slots(self.import_slots, market, self._feed_in)
         )
         battery = self._battery_view()
         self.advice = (
@@ -579,6 +676,21 @@ class TariffManager:
         self._log_status(now)
         for cb in list(self._callbacks):
             cb()
+
+    def _market(self, source_slots: list[PriceSlot]) -> list[PriceSlot]:
+        """The bare market prices the feed-in price follows, and which they
+        are (feed_in_basis): the market prices the source gave next to its
+        all-in ones; a market price source's own prices; otherwise the
+        source's prices, the best there is."""
+        if self._market_slots:
+            self.feed_in_basis = FeedInBasis.MARKET
+            return self._market_slots
+        entry = self._registry_entry()
+        market_source = self.source in (PriceSource.DAY_AHEAD, PriceSource.ENTSOE) or (
+            entry is not None and entry.platform in MARKET_PLATFORMS
+        )
+        self.feed_in_basis = FeedInBasis.MARKET if market_source else FeedInBasis.SOURCE
+        return source_slots
 
     def _log_status(self, now: datetime) -> None:
         """Log the price status each time it changes."""

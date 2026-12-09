@@ -212,8 +212,12 @@ Rules:
 grid_charge_allowed is true), "discharge" (export to the grid; only when \
 export_allowed is true), "hold" (keep the stored energy for later), \
 "self_consume" (battery covers the house and stores surplus solar).
-- Never plan the battery below soc_min_pct or above soc_max_pct; mind \
-battery efficiency when charging from the grid.
+- Never plan the battery below soc_min_pct or above soc_max_pct.
+- Import and feed-in ("export") prices differ: selling a kWh earns the \
+feed-in price, buying one costs the import price.
+- Every kWh stored and used again loses (1 - battery.round_trip_efficiency) \
+of the energy and costs battery.wear_cost_eur_kwh in wear: charge from the \
+grid or discharge to sell only when the price difference pays for both.
 - Heating actions (only when a heat pump is given): "off", "eco" (below \
 target), "normal" (target), "preheat" (above target to store heat).
 - Only plan loads listed in "loads", by their entity_id.

@@ -472,33 +472,76 @@ class Costs:
 
     markup and energy_tax are EUR/kWh excluding VAT; vat_pct is applied to
     the sum. All zero for a source that already publishes all-in prices.
-    feed_in_adjust is added to the source price to get the feed-in price.
     """
 
     markup: float = 0.0
     energy_tax: float = 0.0
     vat_pct: float = 0.0
-    feed_in_adjust: float = 0.0
 
     def all_in(self, price: float) -> float:
         """The all-in import price for a source price."""
         return (price + self.markup + self.energy_tax) * (1 + self.vat_pct / 100)
 
-    def feed_in(self, price: float) -> float:
-        """The feed-in price for a source price."""
-        return price + self.feed_in_adjust
+
+def apply_costs(slots: Iterable[PriceSlot], costs: Costs) -> list[PriceSlot]:
+    """The all-in import slots for source slots."""
+    return [PriceSlot(s.start, s.end, costs.all_in(s.price)) for s in slots]
 
 
-def apply_costs(
-    slots: Iterable[PriceSlot], costs: Costs
-) -> tuple[list[PriceSlot], list[PriceSlot]]:
-    """The all-in import slots and the feed-in slots for source slots."""
-    imports: list[PriceSlot] = []
-    exports: list[PriceSlot] = []
-    for slot in slots:
-        imports.append(PriceSlot(slot.start, slot.end, costs.all_in(slot.price)))
-        exports.append(PriceSlot(slot.start, slot.end, costs.feed_in(slot.price)))
-    return imports, exports
+class FeedInBasis(StrEnum):
+    """What a slot's feed-in price is worked out from."""
+
+    # Net metering: a kWh fed in cancels a kWh bought, so it is worth the
+    # import price.
+    NET_METERING = "net_metering"
+    # The bare day-ahead market price, times the factor, plus the adjustment.
+    MARKET = "market"
+    # The source's own price, times the factor, plus the adjustment: the
+    # source publishes no separate market price.
+    SOURCE = "source"
+    # The user's feed-in price sensor.
+    ENTITY = "entity"
+
+
+@dataclass(frozen=True)
+class FeedIn:
+    """How the feed-in price follows the prices.
+
+    Before net_metering_until a kWh fed in is worth the import price; from
+    then on it is factor_pct of the market price plus adjust (EUR/kWh,
+    negative for a feed-in fee).
+    """
+
+    factor_pct: float = 100.0
+    adjust: float = 0.0
+    net_metering_until: datetime | None = None
+
+    def net_metering(self, moment: datetime) -> bool:
+        """Whether net metering still applies at moment."""
+        return self.net_metering_until is not None and moment < self.net_metering_until
+
+    def price(self, market: float) -> float:
+        """The feed-in price for a market price."""
+        return market * self.factor_pct / 100 + self.adjust
+
+
+def feed_in_slots(
+    imports: Iterable[PriceSlot],
+    market: list[PriceSlot],
+    feed_in: FeedIn,
+) -> list[PriceSlot]:
+    """The feed-in price for each import slot: the import price while net
+    metering applies, after that the feed-in formula on the market price at
+    the slot's start. A slot without a market price gets none."""
+    slots: list[PriceSlot] = []
+    for slot in imports:
+        if feed_in.net_metering(slot.start):
+            slots.append(slot)
+            continue
+        bare = slot_at(market, slot.start)
+        if bare is not None:
+            slots.append(PriceSlot(slot.start, slot.end, feed_in.price(bare.price)))
+    return slots
 
 
 # ── Price advice ─────────────────────────────────────────────────────────
@@ -582,8 +625,9 @@ def stored_value(
     if econ.grid_charge and ahead:
         candidates.append(min(s.price for s in ahead) / max(econ.efficiency, 0.01))
     if battery.solar_remaining_wh >= battery.room_wh + battery.available_wh:
-        # Solar refills it; using the battery forgoes selling that solar.
-        candidates.append(max(export_now or 0.0, 0.0))
+        # Solar refills it; using the battery forgoes selling that solar,
+        # and a kWh out of the battery takes more than a kWh of solar in.
+        candidates.append(max(export_now or 0.0, 0.0) / max(econ.efficiency, 0.01))
     if not candidates:
         return None
     return min(candidates) + econ.wear_cost

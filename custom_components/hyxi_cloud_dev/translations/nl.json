@@ -241,11 +241,13 @@
       },
       "em_tariff_costs": {
         "title": "Prijzen en batterijhandel",
-        "description": "Je prijs is (bronprijs + opslag + energiebelasting) × (1 + btw). Laat deze op 0 als de bron al all-in prijzen geeft, zoals leveranciersintegraties en Enever doen. De terugleverprijs is de bronprijs plus de terugleveraanpassing, tenzij je een terugleverprijssensor kiest.",
+        "description": "Je prijs is (bronprijs + opslag + energiebelasting) × (1 + btw). Laat deze op 0 als de bron al all-in prijzen geeft, zoals leveranciersintegraties en Enever doen. Tot de einddatum van salderen is een teruggeleverde kWh de inkoopprijs waard; daarna is de terugleverprijs de kale marktprijs × het terugleveraandeel + de terugleveraanpassing, tenzij je een terugleverprijssensor kiest.",
         "data": {
           "em_tariff_markup": "Opslag leverancier",
           "em_tariff_energy_tax": "Energiebelasting",
           "em_tariff_vat_pct": "Btw",
+          "em_tariff_net_metering_until": "Salderen tot",
+          "em_tariff_feed_in_factor_pct": "Terugleveraandeel van de marktprijs",
           "em_tariff_feed_in_adjust": "Terugleveraanpassing",
           "em_tariff_feed_in_entity": "Terugleverprijssensor (optioneel)",
           "em_tariff_efficiency_pct": "Rendement batterij (heen en terug)",
@@ -255,6 +257,11 @@
           "go_back": "Terug naar de vorige pagina"
         },
         "data_description": {
+          "em_tariff_net_metering_until": "Met salderen valt een teruggeleverde kWh weg tegen een gekochte kWh. Laat leeg als het voor jou niet geldt. In Nederland stopt het op 1 januari 2027.",
+          "em_tariff_feed_in_factor_pct": "Deel van de kale marktprijs (zonder belastingen) dat je krijgt voor een teruggeleverde kWh; 100% bij de meeste dynamische contracten.",
+          "em_tariff_feed_in_adjust": "Wordt per kWh bij de terugleverprijs opgeteld; negatief voor terugleverkosten.",
+          "em_tariff_efficiency_pct": "Deel van de energie in de batterij dat er weer uit komt; de rest gaat verloren bij laden en ontladen.",
+          "em_tariff_wear_cost": "Wat elke kWh door de batterij kost aan slijtage: batterijprijs ÷ (aantal cycli × bruikbare kWh). 0,03 is gebruikelijk.",
           "em_tariff_grid_charge": "Standaard uit. Als dit aan staat, kan het prijsadvies de batterij in de goedkoopste uren van het net laden als er duurdere uren volgen die de verliezen en slijtage terugverdienen.",
           "em_tariff_export": "Standaard uit. Als dit aan staat, kan het prijsadvies batterij-energie verkopen als de terugleverprijs hoger is dan wat het kost om die energie terug te laden."
         }
