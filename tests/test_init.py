@@ -134,6 +134,10 @@ def mock_subscription_listing():
             "custom_components.hyxi_cloud_dev._async_remove_subscription_store",
             new_callable=AsyncMock,
         ),
+        patch(
+            "custom_components.hyxi_cloud_dev.ai_planner.async_remove_store",
+            new_callable=AsyncMock,
+        ),
     ):
         yield
 

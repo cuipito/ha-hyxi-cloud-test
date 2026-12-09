@@ -22,6 +22,7 @@ Two ways to reach a model:
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import logging
 from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta, tzinfo
@@ -32,6 +33,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import ai_plan, energy_dashboard
@@ -52,16 +54,19 @@ from .const import (
     CONF_EM_AI_NOTES,
     CONF_EM_AI_OUTDOOR_ENTITY,
     CONF_EM_AI_PREHEAT_OFFSET,
+    CONF_EM_AI_RUNS_PER_DAY,
     CONF_EM_AI_SOLAR_ENTITY,
     CONF_EM_AI_TASK_ENTITY,
     CONF_EM_AI_URL,
     CONF_EM_AI_WEATHER_ENTITY,
     CONF_EM_TARIFF_EXPORT,
     CONF_EM_TARIFF_GRID_CHARGE,
+    DOMAIN,
     EM_AI_DEFAULT_HORIZON,
     EM_AI_DEFAULT_INTERVAL,
     EM_AI_DEFAULT_MIN_TEMP,
     EM_AI_DEFAULT_PREHEAT_OFFSET,
+    EM_AI_DEFAULT_RUNS_PER_DAY,
     large_load_entities,
 )
 from .tariff import to_float
@@ -69,6 +74,10 @@ from .tariff import to_float
 _LOGGER = logging.getLogger(__name__)
 
 TICK = timedelta(minutes=1)
+# The user's runs per day count the scheduled runs, renewals and retries
+# in any window this long; Replan now isn't counted.
+RUN_WINDOW = timedelta(days=1)
+STORE_VERSION = 1
 REQUEST_TIMEOUT_S = 180
 # Wait after a failed run before trying again, and at least this long
 # between any two runs of the schedule.
@@ -119,6 +128,16 @@ def describe_error(err: BaseException) -> str:
     return type(err).__name__
 
 
+def run_store_key(entry_id: str) -> str:
+    """The storage key of an entry's planner runs and last plan."""
+    return f"{DOMAIN}_ai_planner_{entry_id}"
+
+
+async def async_remove_store(hass: HomeAssistant, entry_id: str) -> None:
+    """Delete an entry's planner runs and last plan."""
+    await Store(hass, STORE_VERSION, run_store_key(entry_id)).async_remove()
+
+
 def chat_url(base_url: str) -> str:
     """The chat completions URL for an OpenAI-compatible base URL."""
     url = base_url.strip().rstrip("/")
@@ -134,6 +153,7 @@ class AIPlanner:
         options: Mapping[str, Any],
         engine: Any,
         tariff: Any,
+        entry_id: str,
     ) -> None:
         """Set up from the entry options; nothing runs until start()."""
         self._hass = hass
@@ -144,8 +164,16 @@ class AIPlanner:
         self._url: str = options.get(CONF_EM_AI_URL, "")
         self._model: str = options.get(CONF_EM_AI_MODEL, "")
         self._api_key: str = options.get(CONF_EM_AI_API_KEY, "")
-        self._interval = timedelta(
-            minutes=int(options.get(CONF_EM_AI_INTERVAL, EM_AI_DEFAULT_INTERVAL))
+        self.runs_per_day = max(
+            1, int(options.get(CONF_EM_AI_RUNS_PER_DAY, EM_AI_DEFAULT_RUNS_PER_DAY))
+        )
+        # The user's interval, stretched so the scheduled runs spread over
+        # the day instead of using up the runs per day early.
+        self._interval = max(
+            timedelta(
+                minutes=int(options.get(CONF_EM_AI_INTERVAL, EM_AI_DEFAULT_INTERVAL))
+            ),
+            RUN_WINDOW / self.runs_per_day,
         )
         self._horizon = timedelta(
             hours=int(options.get(CONF_EM_AI_HORIZON, EM_AI_DEFAULT_HORIZON))
@@ -189,6 +217,13 @@ class AIPlanner:
         self._slot_start: datetime | None = None
         self._callbacks: list[Callable[[], None]] = []
         self._unsub: Callable[[], None] | None = None
+        # When the automatic runs of the last RUN_WINDOW started, and the
+        # model's answer behind the plan; kept across restarts and reloads.
+        self._auto_runs: list[datetime] = []
+        self._plan_answer: dict[str, Any] | None = None
+        self._store: Store[dict[str, Any]] = Store(
+            hass, STORE_VERSION, run_store_key(entry_id)
+        )
 
     @property
     def has_heat_pump(self) -> bool:
@@ -245,9 +280,54 @@ class AIPlanner:
 
     # ── Lifecycle ────────────────────────────────────────────────────────
 
+    async def async_load(self) -> None:
+        """Pick up the runs and the plan from before a restart or reload.
+
+        The plan is checked again against the current settings; one that
+        doesn't check out or no longer covers now is dropped.
+        """
+        data = await self._store.async_load() or {}
+        runs = [dt_util.parse_datetime(str(value)) for value in data.get("runs", [])]
+        self._auto_runs = sorted(when for when in runs if when is not None)
+        if self._auto_runs:
+            self.last_run = self._auto_runs[-1]
+        answer = data.get("answer")
+        created = dt_util.parse_datetime(str(data.get("created")))
+        if not isinstance(answer, dict) or created is None:
+            return
+        try:
+            plan = ai_plan.validate_plan(
+                answer,
+                dt_util.utcnow(),
+                dt_util.get_default_time_zone(),
+                self._limits(),
+            )
+        except PlanError as err:
+            _LOGGER.debug("Energy Manager: the saved AI plan is dropped: %s", err)
+            return
+        self.plan = dataclasses.replace(plan, created=created)
+        self._plan_answer = answer
+        self.status = STATUS_OK
+
+    async def _async_save(self) -> None:
+        plan = self.plan
+        await self._store.async_save(
+            {
+                "runs": [when.isoformat() for when in self._auto_runs],
+                "answer": self._plan_answer if plan else None,
+                "created": plan.created.isoformat() if plan else None,
+            }
+        )
+
+    def runs_in_window(self, now: datetime) -> int:
+        """Automatic runs in the RUN_WINDOW up to now."""
+        self._auto_runs = [when for when in self._auto_runs if now - when < RUN_WINDOW]
+        return len(self._auto_runs)
+
     def start(self) -> None:
-        """Start the minute tick."""
+        """Pick up the saved runs and plan, and start the minute tick."""
         self._started = dt_util.utcnow()
+        self._hass.async_create_task(self.async_load(), eager_start=True)
         self._unsub = async_track_time_interval(self._hass, self._tick, TICK)
 
     def stop(self) -> None:
@@ -285,6 +365,8 @@ class AIPlanner:
             "last_run": self.last_run.isoformat() if self.last_run else None,
             "error": self.error,
             "price_hours": self.price_hours,
+            "runs_per_day": self.runs_per_day,
+            "runs_last_24h": self.runs_in_window(dt_util.utcnow()),
             "summary": plan.summary if plan else None,
             "created": plan.created.isoformat() if plan else None,
             "expected_cost": plan.expected_cost if plan else None,
@@ -305,13 +387,15 @@ class AIPlanner:
             self._slot_start = slot_start
             self._notify()
         if not self._running and self._run_due(now):
-            self.request_run()
+            self.request_run(automatic=True)
         self._hass.async_create_background_task(
             self.async_apply_heating(now), "hyxi_cloud_dev AI heating"
         )
 
     def _run_due(self, now: datetime) -> bool:
         if self._started is not None and now - self._started < FIRST_RUN_AFTER:
+            return False
+        if self.runs_in_window(now) >= self.runs_per_day:
             return False
         if self.last_run is None:
             return True
@@ -326,23 +410,30 @@ class AIPlanner:
         return now - self.last_run >= self._interval
 
     @callback
-    def request_run(self) -> None:
-        """Ask for a new plan now, unless one is being asked for."""
+    def request_run(self, *, automatic: bool = False) -> None:
+        """Ask for a new plan now, unless one is being asked for.
+
+        Automatic runs count towards the runs per day; a run the user asks
+        for (Replan now) doesn't.
+        """
         if self._running:
             return
         self._running = True
         self.status = STATUS_RUNNING
         self._notify()
         self._hass.async_create_background_task(
-            self.async_run(), "hyxi_cloud_dev AI plan"
+            self.async_run(automatic=automatic), "hyxi_cloud_dev AI plan"
         )
 
-    async def async_run(self) -> None:
+    async def async_run(self, *, automatic: bool = False) -> None:
         """Ask the model for a plan and keep it when it checks out."""
         now = dt_util.utcnow()
         self.last_run = now
+        if automatic:
+            self._auto_runs.append(now)
+            await self._async_save()
         try:
-            plan = await self._async_plan(now)
+            plan, answer = await self._async_plan(now)
         except PlanError as err:
             self.status = STATUS_INVALID
             self.error = str(err)
@@ -357,7 +448,9 @@ class AIPlanner:
                 _LOGGER.debug("The AI planner's error", exc_info=err)
         else:
             self.plan = plan
+            self._plan_answer = answer
             self.status = STATUS_OK
+            await self._async_save()
             self.error = None
             _LOGGER.debug(
                 "Energy Manager: new AI plan, %d slot(s) until %s",
@@ -368,7 +461,8 @@ class AIPlanner:
             self._running = False
         self._notify()
 
-    async def _async_plan(self, now: datetime) -> Plan:
+    async def _async_plan(self, now: datetime) -> tuple[Plan, dict[str, Any]]:
+        """A checked plan and the model's answer it came from."""
         snapshot = await self._async_snapshot(now)
         if self._tariff is not None:
             self.price_hours = len(snapshot["prices_eur_kwh"])
@@ -396,12 +490,14 @@ class AIPlanner:
             if isinstance(answer, str)
             else type(answer).__name__,
         )
-        return ai_plan.validate_plan(
-            ai_plan.extract_json(answer),
+        raw = ai_plan.extract_json(answer)
+        plan = ai_plan.validate_plan(
+            raw,
             dt_util.utcnow(),
             dt_util.get_default_time_zone(),
             self._limits(),
         )
+        return plan, dict(raw)
 
     # ── Model ────────────────────────────────────────────────────────────
 

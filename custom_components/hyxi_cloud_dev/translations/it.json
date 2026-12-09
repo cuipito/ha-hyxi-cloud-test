@@ -291,6 +291,7 @@
         "description": "Ogni quanto e quanto avanti pianificare, e di cosa tiene conto il piano. I prezzi arrivano dai prezzi dinamici configurati prima.",
         "data": {
           "em_ai_interval_min": "Pianifica ogni",
+          "em_ai_runs_per_day": "Piani IA al giorno",
           "em_ai_horizon_h": "Pianifica in anticipo",
           "em_ai_solar_forecast_entity": "Sensore previsione solare (facoltativo)",
           "em_ai_weather_entity": "Previsioni meteo (facoltativo)",
@@ -301,6 +302,8 @@
           "go_back": "Torna alla pagina precedente"
         },
         "data_description": {
+          "em_ai_interval_min": "Tempo tra i piani programmati. Se i piani al giorno non ci stanno, vengono invece distribuiti uniformemente nella giornata.",
+          "em_ai_runs_per_day": "Al massimo questo numero di piani automatici in 24 ore, rinnovi e nuovi tentativi dopo un errore inclusi. Ripianifica ora non viene conteggiato.",
           "em_ai_solar_forecast_entity": "Lascia vuoto per usare la previsione solare della dashboard Energia. Un sensore con una previsione oraria negli attributi, come la previsione di oggi di Solcast.",
           "em_ai_load_entities": "I grandi carichi del gestore energia sono già inclusi. Aggiungi interruttori o altri carichi per cui il piano può suggerire orari.",
           "em_ai_import_limit_w": "La carica dalla rete resta sotto questo prelievo, ad esempio il fusibile principale. Vuoto: limita solo la potenza di carica.",

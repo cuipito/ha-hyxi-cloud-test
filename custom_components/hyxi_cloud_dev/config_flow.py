@@ -36,6 +36,7 @@ from .const import (
     CONF_EM_AI_NOTES,
     CONF_EM_AI_OUTDOOR_ENTITY,
     CONF_EM_AI_PREHEAT_OFFSET,
+    CONF_EM_AI_RUNS_PER_DAY,
     CONF_EM_AI_SOLAR_ENTITY,
     CONF_EM_AI_TASK_ENTITY,
     CONF_EM_AI_URL,
@@ -117,6 +118,7 @@ from .const import (
     EM_AI_DEFAULT_INTERVAL,
     EM_AI_DEFAULT_MIN_TEMP,
     EM_AI_DEFAULT_PREHEAT_OFFSET,
+    EM_AI_DEFAULT_RUNS_PER_DAY,
     EM_AI_OPTION_KEYS,
     EM_EV_DEFAULT_MAX_CURRENT,
     EM_EV_DEFAULT_MIN_CURRENT,
@@ -598,7 +600,17 @@ def _build_ai_inputs_schema(options: Mapping[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_EM_AI_INTERVAL,
                 default=options.get(CONF_EM_AI_INTERVAL, EM_AI_DEFAULT_INTERVAL),
-            ): _price_number(15, 720, 5, "min"),
+            ): _price_number(15, 1440, 15, "min"),
+            vol.Required(
+                CONF_EM_AI_RUNS_PER_DAY,
+                default=options.get(
+                    CONF_EM_AI_RUNS_PER_DAY, EM_AI_DEFAULT_RUNS_PER_DAY
+                ),
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=1, max=24, step=1, mode=selector.NumberSelectorMode.BOX
+                )
+            ),
             vol.Required(
                 CONF_EM_AI_HORIZON,
                 default=options.get(CONF_EM_AI_HORIZON, EM_AI_DEFAULT_HORIZON),
@@ -2155,6 +2167,9 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         if user_input is not None and user_input.get(GO_BACK):
             return await self.async_step_go_back()
         if user_input is not None:
+            self._options[CONF_EM_AI_RUNS_PER_DAY] = int(
+                user_input[CONF_EM_AI_RUNS_PER_DAY]
+            )
             self._options[CONF_EM_AI_INTERVAL] = int(user_input[CONF_EM_AI_INTERVAL])
             self._options[CONF_EM_AI_HORIZON] = int(user_input[CONF_EM_AI_HORIZON])
             large_loads = set(self._options.get(CONF_EM_BIG_LOAD_ENTITIES, ()))

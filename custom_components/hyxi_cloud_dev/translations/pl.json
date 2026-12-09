@@ -291,6 +291,7 @@
         "description": "Jak często i jak daleko naprzód planować oraz co plan uwzględnia. Ceny pochodzą ze skonfigurowanych wcześniej cen dynamicznych.",
         "data": {
           "em_ai_interval_min": "Planuj co",
+          "em_ai_runs_per_day": "Planów AI na dobę",
           "em_ai_horizon_h": "Planuj naprzód",
           "em_ai_solar_forecast_entity": "Czujnik prognozy PV (opcjonalnie)",
           "em_ai_weather_entity": "Prognoza pogody (opcjonalnie)",
@@ -301,6 +302,8 @@
           "go_back": "Wróć do poprzedniej strony"
         },
         "data_description": {
+          "em_ai_interval_min": "Czas między zaplanowanymi planami. Jeśli plany na dobę się nie mieszczą, są zamiast tego rozkładane równomiernie w ciągu doby.",
+          "em_ai_runs_per_day": "Najwyżej tyle automatycznych planów w dowolnych 24 godzinach, łącznie z odnowieniami i ponownymi próbami po błędzie. Zaplanuj ponownie teraz nie jest liczone.",
           "em_ai_solar_forecast_entity": "Pozostaw puste, aby użyć prognozy solarnej z panelu Energia. Czujnik z prognozą godzinową w atrybutach, np. dzisiejsza prognoza Solcast.",
           "em_ai_load_entities": "Duże odbiorniki Menedżera Energii są już uwzględnione. Dodaj przełączniki lub inne odbiorniki, dla których plan może proponować czasy pracy.",
           "em_ai_import_limit_w": "Ładowanie z sieci pozostaje poniżej tego poboru, np. bezpiecznika głównego. Puste: ogranicza tylko moc ładowania.",

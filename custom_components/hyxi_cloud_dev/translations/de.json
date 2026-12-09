@@ -291,6 +291,7 @@
         "description": "Wie oft und wie weit voraus geplant wird und was der Plan berücksichtigt. Die Preise stammen aus den zuvor eingerichteten dynamischen Preisen.",
         "data": {
           "em_ai_interval_min": "Planen alle",
+          "em_ai_runs_per_day": "KI-Pläne pro Tag",
           "em_ai_horizon_h": "Vorausplanung",
           "em_ai_solar_forecast_entity": "Solarprognose-Sensor (optional)",
           "em_ai_weather_entity": "Wettervorhersage (optional)",
@@ -301,6 +302,8 @@
           "go_back": "Zurück zur vorherigen Seite"
         },
         "data_description": {
+          "em_ai_interval_min": "Zeit zwischen geplanten Plänen. Passen die Pläne pro Tag nicht hinein, werden sie stattdessen gleichmäßig über den Tag verteilt.",
+          "em_ai_runs_per_day": "Höchstens so viele automatische Pläne in beliebigen 24 Stunden, Erneuerungen und Wiederholungen nach einem Fehler eingeschlossen. Jetzt neu planen zählt nicht mit.",
           "em_ai_solar_forecast_entity": "Leer lassen, um die Solarprognose des Energie-Dashboards zu verwenden. Ein Sensor mit einer stündlichen Prognose in seinen Attributen, z. B. die Tagesprognose von Solcast.",
           "em_ai_load_entities": "Die großen Verbraucher des Energie-Managers sind bereits enthalten. Füge Schalter oder andere Verbraucher hinzu, für die der Plan Laufzeiten vorschlagen darf.",
           "em_ai_import_limit_w": "Netzladen bleibt unter diesem Bezug, z. B. Ihrer Hauptsicherung. Leer: nur die Ladeleistung begrenzt.",

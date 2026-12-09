@@ -291,6 +291,7 @@
         "description": "Ne sıklıkla ve ne kadar ileriye plan yapılacağı ve planın neyi dikkate aldığı. Fiyatlar daha önce kurulan dinamik fiyatlardan gelir.",
         "data": {
           "em_ai_interval_min": "Planlama aralığı",
+          "em_ai_runs_per_day": "Günlük yapay zeka planı",
           "em_ai_horizon_h": "İleriye planlama",
           "em_ai_solar_forecast_entity": "Güneş tahmini sensörü (isteğe bağlı)",
           "em_ai_weather_entity": "Hava tahmini (isteğe bağlı)",
@@ -301,6 +302,8 @@
           "go_back": "Önceki sayfaya dön"
         },
         "data_description": {
+          "em_ai_interval_min": "Zamanlanmış planlar arasındaki süre. Günlük planlar sığmazsa bunun yerine güne eşit olarak yayılır.",
+          "em_ai_runs_per_day": "Herhangi bir 24 saatte en fazla bu kadar otomatik plan; yenilemeler ve hatadan sonraki yeniden denemeler dahil. Şimdi yeniden planla sayılmaz.",
           "em_ai_solar_forecast_entity": "Enerji panosunun güneş tahminini kullanmak için boş bırakın. Öznitelikleri arasında saatlik tahmin bulunan bir sensör, örneğin Solcast'in bugünkü tahmini.",
           "em_ai_load_entities": "Enerji Yöneticisi'nin büyük yükleri zaten dahil. Planın çalışma zamanları önerebileceği anahtarları veya diğer yükleri ekleyin.",
           "em_ai_import_limit_w": "Şebekeden şarj bu çekişin altında kalır, örneğin ana sigortanız. Boş: yalnızca şarj gücü sınırlar.",

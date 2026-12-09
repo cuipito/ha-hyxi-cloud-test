@@ -46,9 +46,20 @@ The plan is checked before it is used. Unknown actions, unreadable times, two sl
 | Target indoor temperature | The target while the AI steers heating |
 | Replan now | Ask for a new plan now |
 
+## How often it plans
+
+Two settings on the **Planner data** page decide how often the planner asks on its own:
+
+- **Plan every** (15 minutes to 24 hours, default 6 hours): the time between scheduled plans.
+- **AI plans per day** (1 to 24, default 4): at most that many automatic runs in any 24 hours. When they don't fit in the interval (say every hour with 4 a day), the scheduled runs are spread evenly over the day instead (every 6 hours).
+
+Within that limit it asks a minute after Home Assistant starts when it has no plan, then after each interval, two hours before the plan runs out, and 15 minutes after a failed or refused run; never twice within 15 minutes. Renewals and retries count towards the limit, so after a few failed runs it waits until a run drops out of the last 24 hours. **Replan now** always asks and isn't counted.
+
+The runs and the last plan are kept across restarts and reloads, so saving the options doesn't ask again. The **AI plan** sensor shows `runs_last_24h` and `runs_per_day`.
+
 ## When there's no plan
 
-The planner first asks a minute after Home Assistant starts, then on its interval, two hours before the plan runs out, and 15 minutes after a failed or refused run; never twice within 15 minutes, except with **Replan now**. Look at the **AI plan** sensor's `error` attribute; the log has the same line as a warning:
+Look at the **AI plan** sensor's `error` attribute; the log has the same line as a warning:
 
 | `error` | Meaning |
 |---|---|

@@ -291,6 +291,7 @@
         "description": "Kuinka usein ja kuinka pitkälle eteenpäin suunnitellaan, ja mitä suunnitelma huomioi. Hinnat tulevat aiemmin määritetyistä dynaamisista hinnoista.",
         "data": {
           "em_ai_interval_min": "Suunnittele joka",
+          "em_ai_runs_per_day": "Tekoälysuunnitelmia päivässä",
           "em_ai_horizon_h": "Suunnittele eteenpäin",
           "em_ai_solar_forecast_entity": "Aurinkoennusteanturi (valinnainen)",
           "em_ai_weather_entity": "Sääennuste (valinnainen)",
@@ -301,6 +302,8 @@
           "go_back": "Palaa edelliselle sivulle"
         },
         "data_description": {
+          "em_ai_interval_min": "Aika ajastettujen suunnitelmien välillä. Jos suunnitelmat päivässä eivät mahdu, ne jaetaan sen sijaan tasaisesti päivän ajalle.",
+          "em_ai_runs_per_day": "Enintään näin monta automaattista suunnitelmaa minkä tahansa 24 tunnin aikana, uusimiset ja virheen jälkeiset uudet yritykset mukaan lukien. Suunnittele nyt uudelleen ei lasketa.",
           "em_ai_solar_forecast_entity": "Jätä tyhjäksi, niin käytetään Energia-kojelaudan aurinkoennustetta. Anturi, jonka attribuuteissa on tuntiennuste, kuten Solcastin tämän päivän ennuste.",
           "em_ai_load_entities": "Energianhallinnan suuret kuormat ovat jo mukana. Lisää kytkimiä tai muita kuormia, joille suunnitelma voi ehdottaa käyntiaikoja.",
           "em_ai_import_limit_w": "Verkkolataus pysyy tämän oton alla, esimerkiksi pääsulakkeen. Tyhjä: vain latausteho rajoittaa.",

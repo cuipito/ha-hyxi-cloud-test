@@ -291,6 +291,7 @@
         "description": "Con qué frecuencia y con cuánta antelación se planifica, y qué tiene en cuenta el plan. Los precios vienen de los precios dinámicos configurados antes.",
         "data": {
           "em_ai_interval_min": "Planificar cada",
+          "em_ai_runs_per_day": "Planes de IA por día",
           "em_ai_horizon_h": "Planificar con antelación",
           "em_ai_solar_forecast_entity": "Sensor de previsión solar (opcional)",
           "em_ai_weather_entity": "Previsión meteorológica (opcional)",
@@ -301,6 +302,8 @@
           "go_back": "Volver a la página anterior"
         },
         "data_description": {
+          "em_ai_interval_min": "Tiempo entre planes programados. Si los planes por día no caben, se reparten de forma uniforme a lo largo del día.",
+          "em_ai_runs_per_day": "Como máximo tantos planes automáticos en cualquier periodo de 24 horas, incluidas renovaciones y reintentos tras un error. Replanificar ahora no cuenta.",
           "em_ai_solar_forecast_entity": "Déjalo vacío para usar la previsión solar del panel de Energía. Un sensor con una previsión por horas en sus atributos, como la previsión de hoy de Solcast.",
           "em_ai_load_entities": "Las cargas grandes del gestor de energía ya están incluidas. Añade interruptores u otras cargas para las que el plan pueda sugerir horarios.",
           "em_ai_import_limit_w": "La carga desde la red se queda por debajo de esta importación, por ejemplo su fusible principal. Vacío: solo limita la potencia de carga.",

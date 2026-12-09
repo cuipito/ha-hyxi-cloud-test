@@ -291,6 +291,7 @@
         "description": "Hvor ofte og hvor langt frem det planlegges, og hva planen tar hensyn til. Prisene kommer fra de dynamiske prisene satt opp tidligere.",
         "data": {
           "em_ai_interval_min": "Planlegg hvert",
+          "em_ai_runs_per_day": "AI-planer per dag",
           "em_ai_horizon_h": "Planlegg fremover",
           "em_ai_solar_forecast_entity": "Solprognosesensor (valgfritt)",
           "em_ai_weather_entity": "Værvarsel (valgfritt)",
@@ -301,6 +302,8 @@
           "go_back": "Tilbake til forrige side"
         },
         "data_description": {
+          "em_ai_interval_min": "Tid mellom planlagte planer. Hvis planene per dag ikke får plass, fordeles de i stedet jevnt over døgnet.",
+          "em_ai_runs_per_day": "Høyst så mange automatiske planer i løpet av 24 timer, inkludert fornyelser og nye forsøk etter en feil. Planlegg på nytt nå telles ikke.",
           "em_ai_solar_forecast_entity": "La stå tomt for å bruke Energi-dashbordets solprognose. En sensor med timeprognose i attributtene, for eksempel Solcasts prognose for i dag.",
           "em_ai_load_entities": "Energistyringens store forbrukere er allerede med. Legg til brytere eller andre forbrukere som planen kan foreslå driftstider for.",
           "em_ai_import_limit_w": "Nettlading holder seg under denne importen, for eksempel hovedsikringen. Tomt: bare ladeeffekten begrenser.",
