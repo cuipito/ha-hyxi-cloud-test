@@ -66,6 +66,7 @@ class ComfortPreviewSensor(SensorEntity):
         self._usage_model: comfort_preview.UsageModel | None = None
         self._outdoor_forecast: dict[datetime, float] = {}
         self._usage_loaded: datetime | None = None
+        self._unwatch: Any = None
 
     def _setting_entity(self, key: str) -> str | None:
         """The entity_id of one of the Energy Manager's number entities."""
@@ -79,12 +80,33 @@ class ComfortPreviewSensor(SensorEntity):
         tariff.register_update_callback(self._refresh)
         self.async_on_remove(lambda: tariff.unregister_update_callback(self._refresh))
         planner = planner_of(self._coordinator)
-        watched: list[str | None] = []
         if planner is not None:
             planner.register_update_callback(self._refresh)
             self.async_on_remove(
                 lambda: planner.unregister_update_callback(self._refresh)
             )
+        self._watch()
+        # The settings' number entities are added after this sensor on a
+        # first setup; follow them once they are registered.
+        self.async_on_remove(
+            self.hass.bus.async_listen(
+                er.EVENT_ENTITY_REGISTRY_UPDATED, self._registry_updated
+            )
+        )
+        self.async_on_remove(self._stop_watching)
+        self.async_on_remove(async_track_time_interval(self.hass, self._tick, REFRESH))
+        await self._async_load_usage()
+        self._update_preview()
+        entity_id = self.entity_id
+        await card.async_show_panel(self.hass, entity_id)
+        self.async_on_remove(lambda: card.hide_panel(self.hass, entity_id))
+
+    def _watch(self) -> None:
+        """Follow the thermostat, the car and the settings' entities."""
+        self._stop_watching()
+        planner = planner_of(self._coordinator)
+        watched: list[str | None] = []
+        if planner is not None:
             watched += [
                 planner.climate_entity,
                 self._setting_entity("ai_target_temperature"),
@@ -93,17 +115,25 @@ class ComfortPreviewSensor(SensorEntity):
         if ev is not None and ev.config.car_soc_entity:
             watched += [ev.config.car_soc_entity, self._setting_entity("ev_target_soc")]
         if entity_ids := [entity_id for entity_id in watched if entity_id]:
-            self.async_on_remove(
-                async_track_state_change_event(
-                    self.hass, entity_ids, self._state_changed
-                )
+            self._unwatch = async_track_state_change_event(
+                self.hass, entity_ids, self._state_changed
             )
-        self.async_on_remove(async_track_time_interval(self.hass, self._tick, REFRESH))
-        await self._async_load_usage()
-        self._update_preview()
-        entity_id = self.entity_id
-        await card.async_show_panel(self.hass, entity_id)
-        self.async_on_remove(lambda: card.hide_panel(self.hass, entity_id))
+
+    @callback
+    def _stop_watching(self) -> None:
+        if self._unwatch is not None:
+            self._unwatch()
+            self._unwatch = None
+
+    @callback
+    def _registry_updated(
+        self, event: Event[er.EventEntityRegistryUpdatedData]
+    ) -> None:
+        if event.data["action"] == "create" and event.data["entity_id"].startswith(
+            "number."
+        ):
+            self._watch()
+            self._refresh()
 
     @callback
     def _state_changed(self, _event: Event[EventStateChangedData]) -> None:
