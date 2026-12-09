@@ -698,29 +698,23 @@ class AIPlanner:
         self, now: datetime, starts: list[datetime]
     ) -> joint_plan.CarSpec | None:
         """The car's charge for the plan, when the plan places it: EV
-        steering on, a charge level from 1 to 9 and the car's charge level
-        known. Its ready time is the next time the clock reaches the EV
-        ready-by hour."""
+        steering on, a charge level from 1 to 9 (or 0 with Charge by ready
+        time on), the car's charge level known and no car connected entity
+        saying it is unplugged. Its ready time is the next time the clock
+        reaches the EV ready-by hour."""
         ev = getattr(self._engine, "ev", None)
         self.plans_car = False
-        if ev is None or not ev.steering:
+        if ev is None or not ev.steering or ev.connected() is False:
             return None
-        if not 0 < ev.charge_level < 10:
+        level = ev.charge_level
+        if level >= 10 or (level == 0 and not ev.ready_by_enabled):
             return None
         car = ev.car()
         if car is None:
             return None
         self.plans_car = True
         config = ev.config
-        local = dt_util.as_local(now)
-        ready = local.replace(
-            hour=int(self._engine.em_param("ev_ready_by")) % 24,
-            minute=0,
-            second=0,
-            microsecond=0,
-        )
-        if ready <= local:
-            ready += timedelta(days=1)
+        ready = ev.ready_time(now)
         return joint_plan.CarSpec(
             entity_id=config.switch_entity,
             need_wh=car.need_kwh / comfort_preview.EV_CHARGE_EFFICIENCY * 1000,

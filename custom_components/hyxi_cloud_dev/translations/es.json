@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Corriente de red por fase (opcional)",
           "em_ev_car_soc_entity": "Nivel de carga del coche (opcional)",
           "em_ev_car_capacity_kwh": "Capacidad de la batería del coche (opcional)",
+          "em_ev_connected_entity": "Coche conectado (opcional)",
+          "em_ev_connected_states": "Estados de conectado (opcional)",
           "go_back": "Volver a la página anterior"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Con los sensores de corriente de red de abajo, el cargador se limita para que ninguna fase supere el 90 % del fusible. Sin ellos, la corriente máxima queda por debajo.",
           "em_ev_phase_current_entities": "Los sensores de corriente de tu contador, en el orden L1, L2, L3. Un cargador monofásico se supone en L1.",
           "em_ev_car_soc_entity": "El estado de carga del coche desde su propia integración: un sensor en % o en kWh (Wh también sirve). Con la capacidad de la batería, la página del Energy Manager calcula lo que necesita el coche para llegar al nivel de carga objetivo del VE y lo que cuesta cargarlo.",
-          "em_ev_car_capacity_kwh": "Capacidad útil de la batería del coche. Necesaria con el nivel de carga."
+          "em_ev_car_capacity_kwh": "Capacidad útil de la batería del coche. Necesaria con el nivel de carga.",
+          "em_ev_connected_entity": "Indica si hay un coche enchufado: un sensor binario o interruptor (encendido = conectado), o un sensor de estado del cargador o del coche. Mientras no haya un coche conectado, el Energy Manager mantiene el cargador apagado y no planifica ninguna carga.",
+          "em_ev_connected_states": "Para un sensor de estado: los estados que significan que hay un coche enchufado, separados por comas, como Connected, Charging. Si se deja vacío, cuentan estados habituales como connected, charging, preparing, suspended y finishing. Mayúsculas y espacios no importan."
         }
       },
       "em_tariff_source": {
@@ -1200,6 +1204,9 @@
       },
       "em_ev_fast_charge": {
         "name": "Carga rápida de VE"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "VE: cargar antes de la hora lista"
       }
     },
     "button": {

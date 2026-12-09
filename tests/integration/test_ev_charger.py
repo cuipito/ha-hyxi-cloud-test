@@ -15,6 +15,8 @@ from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_ENABLED,
     CONF_EM_EV_CAR_CAPACITY,
     CONF_EM_EV_CAR_SOC_ENTITY,
+    CONF_EM_EV_CONNECTED_ENTITY,
+    CONF_EM_EV_CONNECTED_STATES,
     CONF_EM_EV_CURRENT_ENTITY,
     CONF_EM_EV_ENABLED,
     CONF_EM_EV_MAIN_FUSE,
@@ -783,6 +785,8 @@ async def test_the_charger_is_set_up_in_the_options(hass: HomeAssistant, client)
             CONF_EM_EV_VOLTAGE: 230,
             CONF_EM_EV_CAR_SOC_ENTITY: "sensor.car_soc",
             CONF_EM_EV_CAR_CAPACITY: 64,
+            CONF_EM_EV_CONNECTED_ENTITY: "sensor.wallbox_status",
+            CONF_EM_EV_CONNECTED_STATES: "Occupied",
         },
     )
     await hass.async_block_till_done()
@@ -790,11 +794,14 @@ async def test_the_charger_is_set_up_in_the_options(hass: HomeAssistant, client)
     assert entry.options[CONF_EM_EV_PHASES] == 1
     assert entry.options[CONF_EM_EV_CAR_SOC_ENTITY] == "sensor.car_soc"
     assert entry.options[CONF_EM_EV_CAR_CAPACITY] == 64
+    assert entry.options[CONF_EM_EV_CONNECTED_ENTITY] == "sensor.wallbox_status"
+    assert entry.options[CONF_EM_EV_CONNECTED_STATES] == "Occupied"
     assert entry.options[CONF_EM_EV_SWITCH_ENTITY] == SWITCH
     assert CONF_EM_EV_MAIN_FUSE not in entry.options
 
     engine = entry.runtime_data.engine
     assert engine.ev.config.phases == 1
+    assert engine.ev.config.connected_states == ("occupied",)
     assert engine._big_load_entities == ("sensor.heat_pump_power", POWER)
     for platform, key in (
         ("switch", "em_ev_steering"),
@@ -802,6 +809,8 @@ async def test_the_charger_is_set_up_in_the_options(hass: HomeAssistant, client)
         ("number", "em_ev_battery_first_soc"),
         ("number", "em_ev_charge_level"),
         ("number", "em_ev_target_soc"),
+        ("number", "em_ev_ready_by"),
+        ("switch", "em_ev_ready_by_enabled"),
         ("sensor", "em_ev_charger"),
     ):
         assert lookup_entity_id(hass, entry, platform, "SN_HYB", key), key
@@ -827,6 +836,7 @@ async def test_the_charger_is_set_up_in_the_options(hass: HomeAssistant, client)
         for key in form["data_schema"].schema
     }
     assert suggested[CONF_EM_EV_SWITCH_ENTITY] == SWITCH
+    assert suggested[CONF_EM_EV_CONNECTED_ENTITY] == "sensor.wallbox_status"
     hass.config_entries.options.async_abort(form["flow_id"])
 
     form = await _open_energy_manager(hass, entry, ev=False)

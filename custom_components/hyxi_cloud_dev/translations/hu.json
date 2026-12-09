@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Hálózati áram fázisonként (opcionális)",
           "em_ev_car_soc_entity": "Az autó töltöttségi szintje (opcionális)",
           "em_ev_car_capacity_kwh": "Az autó akkumulátorkapacitása (opcionális)",
+          "em_ev_connected_entity": "Autó csatlakoztatva (opcionális)",
+          "em_ev_connected_states": "Csatlakoztatott állapotok (opcionális)",
           "go_back": "Vissza az előző oldalra"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Az alábbi hálózati áramszenzorokkal a töltőt visszafogja, hogy egyik fázis se lépje túl a biztosíték 90%-át. Nélkülük a maximális áram alatta marad.",
           "em_ev_phase_current_entities": "A mérőóra áramszenzorai L1, L2, L3 sorrendben. Az egyfázisú töltőt L1-en feltételezi.",
           "em_ev_car_soc_entity": "Az autó töltöttségi állapota a saját integrációjából: szenzor %-ban vagy kWh-ban (Wh is jó). Az akkumulátorkapacitással az Energy Manager oldal kiszámolja, mennyi kell az autónak az EV cél töltöttségi szintjéhez, és mennyibe kerül a töltés.",
-          "em_ev_car_capacity_kwh": "Az autó akkumulátorának hasznos kapacitása. A töltöttségi szinthez szükséges."
+          "em_ev_car_capacity_kwh": "Az autó akkumulátorának hasznos kapacitása. A töltöttségi szinthez szükséges.",
+          "em_ev_connected_entity": "Jelzi, hogy be van-e dugva autó: bináris érzékelő vagy kapcsoló (be = csatlakoztatva), vagy a töltő vagy az autó állapotérzékelője. Amíg nincs autó csatlakoztatva, az Energy Manager kikapcsolva tartja a töltőt, és nem tervez töltést.",
+          "em_ev_connected_states": "Állapotérzékelőhöz: azok az állapotok, amelyek bedugott autót jelentenek, vesszővel elválasztva, például Connected, Charging. Üresen a szokásos állapotok számítanak, mint connected, charging, preparing, suspended és finishing. A kis- és nagybetű, valamint a szóköz nem számít."
         }
       },
       "em_tariff_source": {
@@ -1200,6 +1204,9 @@
       },
       "em_ev_fast_charge": {
         "name": "EV gyorstöltés"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "EV töltés kész-időpontig"
       }
     },
     "button": {

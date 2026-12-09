@@ -49,6 +49,8 @@ from .const import (
     CONF_EM_ENABLED,
     CONF_EM_EV_CAR_CAPACITY,
     CONF_EM_EV_CAR_SOC_ENTITY,
+    CONF_EM_EV_CONNECTED_ENTITY,
+    CONF_EM_EV_CONNECTED_STATES,
     CONF_EM_EV_CURRENT_ENTITY,
     CONF_EM_EV_ENABLED,
     CONF_EM_EV_MAIN_FUSE,
@@ -552,6 +554,18 @@ def _build_ev_charger_schema(options: Mapping[str, Any]) -> vol.Schema:
                     mode=selector.NumberSelectorMode.BOX,
                 )
             ),
+            **_optional_entity(
+                CONF_EM_EV_CONNECTED_ENTITY,
+                [
+                    "binary_sensor",
+                    "sensor",
+                    "input_boolean",
+                    "switch",
+                    "select",
+                    "input_select",
+                ],
+            ),
+            vol.Optional(CONF_EM_EV_CONNECTED_STATES): selector.TextSelector(),
         }
     )
 
@@ -1918,6 +1932,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                     CONF_EM_EV_PHASE_CURRENT_ENTITIES,
                     CONF_EM_EV_CAR_SOC_ENTITY,
                     CONF_EM_EV_CAR_CAPACITY,
+                    CONF_EM_EV_CONNECTED_ENTITY,
+                    CONF_EM_EV_CONNECTED_STATES,
                 ):
                     self._set_or_drop(key, user_input)
                 for key in (
@@ -1939,6 +1955,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 CONF_EM_EV_PHASE_CURRENT_ENTITIES,
                 CONF_EM_EV_CAR_SOC_ENTITY,
                 CONF_EM_EV_CAR_CAPACITY,
+                CONF_EM_EV_CONNECTED_ENTITY,
+                CONF_EM_EV_CONNECTED_STATES,
             )
             if key in options
         }

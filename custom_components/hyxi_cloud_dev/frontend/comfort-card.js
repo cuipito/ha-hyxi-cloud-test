@@ -119,6 +119,18 @@ const TEXT = {
     car_full: "at its {target}% target",
     car_note: "The car's charge is worked out from its {capacity} kWh battery up to the EV target charge level ({target}%), with about 10% charging losses, spread evenly over the hours.",
     car_no_fit: "It doesn't fit in the coming hours at the charger's top power.",
+    ready_by: "Ready by",
+    ready_toggle: "Charge by ready time ({time})",
+    ready_unplugged: "no car connected",
+    ready_no_car: "car's charge level unknown",
+    ready_now: "charging now to make it",
+    ready_on_track: "on track · {n} h charging",
+    ready_short: "{kwh} kWh short",
+    ready_hour: "Charging hour",
+    ready_planned: "planned with the battery and heat pump",
+    ready_note_prices: "Charge by ready time is on: the car charges at full power in the cheapest hours before the ready time until it reaches its target, and on solar surplus in the others. Hours without a price yet count at the average price. If the time left gets short, it charges straight away.",
+    ready_note_plan: "Charge by ready time is on: the built-in planner places the car's charge before the ready time, together with the battery and heat pump. If the time left gets short, it charges straight away.",
+    ready_note_off: "Turn on Charge by ready time to have the car at its target by a set hour, charged in the cheapest hours.",
     plan: "Plan",
     plan_cost: "Plan cost",
     plan_hours: "{n} h ahead",
@@ -232,6 +244,18 @@ const TEXT = {
     car_full: "op het doel van {target}%",
     car_note: "De laadbeurt is berekend met de accu van {capacity} kWh tot het EV-doellaadniveau ({target}%), met ongeveer 10% laadverlies, gelijk verdeeld over de uren.",
     car_no_fit: "Op het volle laadvermogen past het niet in de komende uren.",
+    ready_by: "Klaar om",
+    ready_toggle: "Laden vóór klaar-tijd ({time})",
+    ready_unplugged: "geen auto aangesloten",
+    ready_no_car: "laadniveau van de auto onbekend",
+    ready_now: "laadt nu om het te halen",
+    ready_on_track: "op schema · {n} u laden",
+    ready_short: "{kwh} kWh tekort",
+    ready_hour: "Laaduur",
+    ready_planned: "gepland samen met de accu en warmtepomp",
+    ready_note_prices: "Laden vóór klaar-tijd staat aan: de auto laadt op vol vermogen in de goedkoopste uren vóór de klaar-tijd tot hij zijn doel haalt, en op zonne-overschot in de andere uren. Uren zonder prijs tellen met de gemiddelde prijs. Wordt de tijd krap, dan laadt hij meteen.",
+    ready_note_plan: "Laden vóór klaar-tijd staat aan: de ingebouwde planner plant de laadbeurt vóór de klaar-tijd, samen met de accu en de warmtepomp. Wordt de tijd krap, dan laadt hij meteen.",
+    ready_note_off: "Zet Laden vóór klaar-tijd aan om de auto op een vast uur op zijn doel te hebben, geladen in de goedkoopste uren.",
     plan: "Plan",
     plan_cost: "Kosten plan",
     plan_hours: "{n} uur vooruit",
@@ -406,6 +430,10 @@ class HyxiComfortCard extends HTMLElement {
     this.shadowRoot.querySelector(".extra").addEventListener("click", (event) => {
       const chip = event.target.closest(".chip");
       if (!chip) return;
+      if (chip.dataset.toggle) {
+        this._hass.callService("switch", "toggle", { entity_id: chip.dataset.toggle });
+        return;
+      }
       this._evHours = Number(chip.dataset.hours);
       this._update();
     });
@@ -568,6 +596,11 @@ class HyxiComfortCard extends HTMLElement {
     root.querySelector(".right").textContent = this._t("charge_now");
     root.querySelector("input").classList.add("reverse");
     const car = section.car;
+    const ready = section.ready_by;
+    if (ready && ready.enabled) {
+      this._readyBy(root, section, ready, hours, car);
+      return;
+    }
     const best = car ? car.window : this._bestWindow(section);
     root.querySelector(".tiles").innerHTML = [
       car
@@ -599,6 +632,7 @@ class HyxiComfortCard extends HTMLElement {
           )
           .join("")}`
       : "";
+    root.querySelector(".extra").innerHTML += this._readyToggle(ready);
     root.querySelector(".saving").innerHTML =
       best && best.now_cost !== undefined
         ? this._saving(
@@ -616,8 +650,73 @@ class HyxiComfortCard extends HTMLElement {
         }`
       : "";
     root.querySelector(".note").textContent = hours.length
-      ? `${this._t("best_note")}${carNote} ${this._t("saving_note_ev")} ${this._t("ev_note")}`
+      ? `${this._t("best_note")}${carNote} ${this._t("saving_note_ev")} ${this._t("ev_note")}${
+          ready && ready.switch_entity ? ` ${this._t("ready_note_off")}` : ""
+        }`
       : this._t("no_prices");
+  }
+
+  _readyToggle(ready) {
+    if (!ready || !ready.switch_entity) return "";
+    const when = this._clock().format(new Date(ready.ready));
+    return `<button class="chip${ready.enabled ? " active" : ""}" data-toggle="${escape(ready.switch_entity)}">${this._t("ready_toggle", { time: when })}</button>`;
+  }
+
+  _readyBy(root, section, ready, hours, car) {
+    const schedule = ready.schedule;
+    const on = hours.map((_, index) => (ready.charge_hours.includes(index) ? 1 : 0));
+    const kwh = (value) => this._number(value, 1);
+    let status;
+    if (ready.connected === false) status = this._t("ready_unplugged");
+    else if (!schedule || !car) status = this._t("ready_no_car");
+    else if (schedule.done) status = this._t("car_full", { target: car.target });
+    else if (schedule.must_charge_now) status = this._t("ready_now");
+    else if (schedule.short_kwh > 0) status = this._t("ready_short", { kwh: kwh(schedule.short_kwh) });
+    else status = this._t("ready_on_track", { n: ready.charge_hours.length });
+    const tiles = [];
+    if (car) {
+      tiles.push(
+        this._tile(
+          this._t("car"),
+          `${car.soc}%`,
+          car.need_kwh > 0
+            ? this._t("car_needs", { kwh: kwh(car.need_kwh), target: car.target })
+            : this._t("car_full", { target: car.target })
+        )
+      );
+    }
+    tiles.push(this._tile(this._t("ready_by"), this._clock().format(new Date(ready.ready)), status));
+    if (schedule && !schedule.done && ready.connected !== false) {
+      tiles.push(
+        ready.source === "plan"
+          ? this._tile(this._t("plan_car"), `${kwh(schedule.need_kwh)} kWh`, this._t("ready_planned"))
+          : this._tile(
+              this._t("charge_cost"),
+              this._euro(schedule.cost),
+              `${kwh(schedule.planned_kwh)} kWh`
+            )
+      );
+    }
+    root.querySelector(".tiles").innerHTML = tiles.join("");
+    root.querySelector(".chart").innerHTML = this._chart(hours, on, on, null);
+    root.querySelector(".legend").innerHTML = `<span><i class="sw on"></i>${this._t("ready_hour")}</span>
+      <span><i class="sw off"></i>${this._t("surplus_hour")}</span>`;
+    root.querySelector(".extra").innerHTML = this._readyToggle(ready);
+    root.querySelector(".saving").innerHTML = "";
+    root.querySelector(".band").innerHTML = "";
+    root.querySelector(".note").textContent = hours.length
+      ? this._t(ready.source === "plan" ? "ready_note_plan" : "ready_note_prices")
+      : this._t("no_prices");
+  }
+
+  _clock() {
+    const config = this._hass.config || {};
+    const locale = this._hass.locale || {};
+    return new Intl.DateTimeFormat(locale.language || "en", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: locale.time_zone === "local" ? undefined : config.time_zone,
+    });
   }
 
   _battery(root, section, hours) {

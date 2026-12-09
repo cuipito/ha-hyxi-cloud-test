@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Verkkovirta vaihetta kohden (valinnainen)",
           "em_ev_car_soc_entity": "Auton varaustaso (valinnainen)",
           "em_ev_car_capacity_kwh": "Auton akun kapasiteetti (valinnainen)",
+          "em_ev_connected_entity": "Auto kytketty (valinnainen)",
+          "em_ev_connected_states": "Kytketty-tilat (valinnainen)",
           "go_back": "Palaa edelliselle sivulle"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Alla olevien verkkovirta-anturien kanssa laturia rajoitetaan, ettei mikään vaihe ylitä 90 % sulakkeesta. Ilman niitä suurin virta pysyy sen alla.",
           "em_ev_phase_current_entities": "Sähkömittarisi virta-anturit järjestyksessä L1, L2, L3. Yksivaiheisen laturin oletetaan olevan L1:ssä.",
           "em_ev_car_soc_entity": "Auton varaustila sen omasta integraatiosta: anturi prosentteina tai kWh:na (myös Wh käy). Akun kapasiteetin avulla Energy Manager -sivu laskee, mitä auto tarvitsee sähköauton tavoitevaraustasoon ja mitä lataus maksaa.",
-          "em_ev_car_capacity_kwh": "Auton akun käytettävissä oleva kapasiteetti. Tarvitaan varaustason kanssa."
+          "em_ev_car_capacity_kwh": "Auton akun käytettävissä oleva kapasiteetti. Tarvitaan varaustason kanssa.",
+          "em_ev_connected_entity": "Kertoo, onko auto kytketty: binäärisensori tai kytkin (päällä = kytketty) tai laturin tai auton tilasensori. Niin kauan kuin autoa ei ole kytketty, Energy Manager pitää laturin pois päältä eikä suunnittele latausta.",
+          "em_ev_connected_states": "Tilasensorille: tilat, jotka tarkoittavat kytkettyä autoa, pilkuilla erotettuina, esim. Connected, Charging. Tyhjänä lasketaan yleiset tilat kuten connected, charging, preparing, suspended ja finishing. Kirjainkoolla ja välilyönneillä ei ole väliä."
         }
       },
       "em_tariff_source": {
@@ -1200,6 +1204,9 @@
       },
       "em_ev_fast_charge": {
         "name": "Sähköauton pikalataus"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "Sähköauto: lataa valmisaikaan"
       }
     },
     "button": {

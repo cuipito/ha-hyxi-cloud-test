@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Courant réseau par phase (facultatif)",
           "em_ev_car_soc_entity": "Niveau de charge de la voiture (facultatif)",
           "em_ev_car_capacity_kwh": "Capacité de la batterie de la voiture (facultatif)",
+          "em_ev_connected_entity": "Voiture branchée (facultatif)",
+          "em_ev_connected_states": "États « branchée » (facultatif)",
           "go_back": "Revenir à la page précédente"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Avec les capteurs de courant réseau ci-dessous, la borne est bridée pour qu'aucune phase ne dépasse 90 % du fusible. Sans eux, le courant maximal reste en dessous.",
           "em_ev_phase_current_entities": "Les capteurs de courant de votre compteur, dans l'ordre L1, L2, L3. Une borne monophasée est supposée sur L1.",
           "em_ev_car_soc_entity": "L'état de charge de la voiture depuis sa propre intégration : un capteur en % ou en kWh (Wh fonctionne aussi). Avec la capacité de la batterie, la page Energy Manager calcule ce qu'il faut à la voiture pour atteindre le niveau de charge cible VE et ce que coûte la recharge.",
-          "em_ev_car_capacity_kwh": "Capacité utile de la batterie de la voiture. Nécessaire avec le niveau de charge."
+          "em_ev_car_capacity_kwh": "Capacité utile de la batterie de la voiture. Nécessaire avec le niveau de charge.",
+          "em_ev_connected_entity": "Indique si une voiture est branchée : un capteur binaire ou un interrupteur (activé = branchée), ou un capteur d'état de votre borne ou de votre voiture. Tant qu'aucune voiture n'est branchée, l'Energy Manager laisse la borne éteinte et ne planifie aucune charge.",
+          "em_ev_connected_states": "Pour un capteur d'état : les états qui signifient qu'une voiture est branchée, séparés par des virgules, par exemple Connected, Charging. Laissé vide, les états courants comme connected, charging, preparing, suspended et finishing comptent. Majuscules et espaces n'ont pas d'importance."
         }
       },
       "em_tariff_source": {
@@ -1200,6 +1204,9 @@
       },
       "em_ev_fast_charge": {
         "name": "Charge rapide VE"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "VE : charger avant l'heure prévue"
       }
     },
     "button": {

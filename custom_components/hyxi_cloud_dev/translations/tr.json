@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Faz başına şebeke akımı (isteğe bağlı)",
           "em_ev_car_soc_entity": "Aracın şarj seviyesi (isteğe bağlı)",
           "em_ev_car_capacity_kwh": "Aracın batarya kapasitesi (isteğe bağlı)",
+          "em_ev_connected_entity": "Araç bağlı (isteğe bağlı)",
+          "em_ev_connected_states": "Bağlı durumları (isteğe bağlı)",
           "go_back": "Önceki sayfaya dön"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Aşağıdaki şebeke akımı sensörleriyle şarj cihazı, hiçbir faz sigortanın %90'ını aşmayacak şekilde kısılır. Onlar olmadan en yüksek akım bunun altında kalır.",
           "em_ev_phase_current_entities": "Sayacınızın akım sensörleri, L1, L2, L3 sırasıyla. Tek fazlı şarj cihazının L1'de olduğu varsayılır.",
           "em_ev_car_soc_entity": "Aracın kendi entegrasyonundan şarj durumu: % veya kWh cinsinden bir sensör (Wh de olur). Batarya kapasitesiyle Energy Manager sayfası, aracın EV hedef şarj seviyesine ulaşması için gerekeni ve şarjın maliyetini hesaplar.",
-          "em_ev_car_capacity_kwh": "Aracın bataryasının kullanılabilir kapasitesi. Şarj seviyesiyle birlikte gerekir."
+          "em_ev_car_capacity_kwh": "Aracın bataryasının kullanılabilir kapasitesi. Şarj seviyesiyle birlikte gerekir.",
+          "em_ev_connected_entity": "Bir aracın takılı olup olmadığını gösterir: ikili sensör veya anahtar (açık = bağlı) ya da şarj cihazınızın veya aracınızın durum sensörü. Hiçbir araç bağlı değilken Energy Manager şarj cihazını kapalı tutar ve şarj planlamaz.",
+          "em_ev_connected_states": "Durum sensörü için: aracın takılı olduğunu belirten durumlar, virgülle ayrılmış, örneğin Connected, Charging. Boş bırakılırsa connected, charging, preparing, suspended ve finishing gibi yaygın durumlar sayılır. Büyük/küçük harf ve boşluklar önemli değildir."
         }
       },
       "em_tariff_source": {
@@ -1200,6 +1204,9 @@
       },
       "em_ev_fast_charge": {
         "name": "EV hızlı şarj"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "EV hazır saatine kadar şarj"
       }
     },
     "button": {

@@ -25,6 +25,17 @@ built-in planner, joint_plan.py), levels 1 to 9 follow the plan instead:
 the top current, as at level 10, in the plan's charging hours, and solar
 surplus only, as at level 0, in the others.
 
+With "Charge by ready time" on, the car has to reach the EV target charge
+level by the EV ready-by hour, at every level below 10 (level 0 too: the
+ready time wins over solar only). The followed plan places that charge;
+without one the controller picks the cheapest hours before the ready time
+itself (ev_schedule.py) and charges at the top current there. Either way,
+once the time left is no more than the charge takes, it charges now. Once
+the car is at its target, the level applies as usual.
+
+With a car connected entity, nothing charges while no car is plugged in:
+the charger is switched off and the planner leaves the car out.
+
 All levels respect the main fuse when phase current sensors are set. The
 battery doesn't discharge into the charger: its power counts as a large
 load.
@@ -43,6 +54,7 @@ import math
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
+from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, NamedTuple, TypeIs
 
@@ -57,10 +69,12 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util
 
-from . import comfort_preview, grid_limits
+from . import comfort_preview, ev_schedule, grid_limits
 from .const import (
     CONF_EM_EV_CAR_CAPACITY,
     CONF_EM_EV_CAR_SOC_ENTITY,
+    CONF_EM_EV_CONNECTED_ENTITY,
+    CONF_EM_EV_CONNECTED_STATES,
     CONF_EM_EV_CURRENT_ENTITY,
     CONF_EM_EV_MAIN_FUSE,
     CONF_EM_EV_MAX_CURRENT,
@@ -71,6 +85,7 @@ from .const import (
     CONF_EM_EV_SWITCH_ENTITY,
     CONF_EM_EV_VOLTAGE,
     CONF_EM_LOOP_INTERVAL,
+    EM_EV_DEFAULT_CONNECTED_STATES,
     EM_EV_DEFAULT_MAX_CURRENT,
     EM_EV_DEFAULT_MIN_CURRENT,
     EM_EV_DEFAULT_PHASES,
@@ -133,7 +148,12 @@ EV_TRACE_KEYS = (
     "commands",
     "dry_run",
     "plan",
+    "connected",
+    "ready_by",
 )
+
+# Entity domains whose on state means a car is plugged in.
+ON_OFF_DOMAINS = frozenset({"binary_sensor", "input_boolean", "switch"})
 
 
 class EVStatus(StrEnum):
@@ -144,6 +164,7 @@ class EVStatus(StrEnum):
     PAUSED = "paused"
     FAIL_SAFE = "fail_safe"
     ERROR = "error"
+    DISCONNECTED = "disconnected"
 
 
 # Why the charger is in each state, filled in from the tick's figures.
@@ -159,6 +180,7 @@ _REASONS: dict[str, str] = {
     ),
     EVStatus.FAIL_SAFE: "{why}: {outcome}",
     EVStatus.ERROR: "Steering the charger failed; the log has the details",
+    EVStatus.DISCONNECTED: "No car is connected ({entity} is {state}): not charging",
     LoadState.RUNNING: (
         "Charging at {target_a} A ({power_w} W): the surplus is {budget_w} W, "
         "the battery keeps {battery_w} W of it, and charge level {level} adds "
@@ -210,6 +232,8 @@ class EVChargerConfig:
     phase_current_entities: tuple[str, ...] = ()
     car_soc_entity: str | None = None
     car_capacity_kwh: float | None = None
+    connected_entity: str | None = None
+    connected_states: tuple[str, ...] = ()
 
     @classmethod
     def from_options(cls, options: Mapping[str, Any]) -> EVChargerConfig | None:
@@ -234,6 +258,15 @@ class EVChargerConfig:
             )[:3],
             car_soc_entity=options.get(CONF_EM_EV_CAR_SOC_ENTITY) or None,
             car_capacity_kwh=float(capacity) if capacity else None,
+            connected_entity=options.get(CONF_EM_EV_CONNECTED_ENTITY) or None,
+            connected_states=tuple(
+                _state_key(part)
+                for part in str(options.get(CONF_EM_EV_CONNECTED_STATES) or "").split(
+                    ","
+                )
+                if _state_key(part)
+            )
+            or tuple(_state_key(part) for part in EM_EV_DEFAULT_CONNECTED_STATES),
         )
 
     @property
@@ -275,13 +308,23 @@ class EVChargerConfig:
 
 class _Step(NamedTuple):
     """One step's load, its runtime before the step, the allocator's input,
-    its decision and the charge level."""
+    its decision and the charge level; what the followed plan says, what
+    forces charging (when something does) and the ready-by charge."""
 
     load: ManagedLoad
     runtime: LoadRuntime
     tick: TickInput
     allocation: Allocation
     level: int
+    plan: str | None = None
+    forced_by: str | None = None
+    ready: ev_schedule.ReadySchedule | None = None
+
+
+def _state_key(text: str) -> str:
+    """A state as the connected states are compared: lower case, without
+    spaces, hyphens or underscores."""
+    return "".join(ch for ch in text.lower() if ch not in " -_\t")
 
 
 def _usable(state: State | None) -> TypeIs[State]:
@@ -358,12 +401,65 @@ class EVChargerController:
         target = float(self._engine._get_param("ev_target_soc"))
         return comfort_preview.CarBattery(capacity, level, target)
 
+    @property
+    def ready_by_enabled(self) -> bool:
+        """Whether the Charge by ready time switch is on."""
+        return bool(self._engine._get_param("ev_ready_by_enabled"))
+
+    def connected(self) -> bool | None:
+        """Whether a car is plugged in, by the car connected entity: on for
+        an on/off entity, else one of the connected states. None without
+        that entity or while it has no state: the charger is then steered
+        as if a car is plugged in."""
+        state = self._connected_state()
+        if state is None:
+            return None
+        if state.domain in ON_OFF_DOMAINS:
+            return state.state == STATE_ON
+        return _state_key(state.state) in self.config.connected_states
+
+    def _connected_state(self) -> State | None:
+        """The car connected entity's state, when it has one."""
+        entity_id = self.config.connected_entity
+        state = self._hass.states.get(entity_id) if entity_id else None
+        return state if _usable(state) else None
+
+    def ready_time(self, now: datetime) -> datetime:
+        """The next time the local clock reaches the EV ready-by hour."""
+        hour = int(self._engine._get_param("ev_ready_by"))
+        return ev_schedule.next_ready(dt_util.as_local(now), hour)
+
+    def ready_schedule(self, now: datetime) -> ev_schedule.ReadySchedule | None:
+        """When the car charges to reach its target by the ready time, from
+        the import prices: while Charge by ready time is on, the car's need
+        is known and no car connected entity says it is unplugged."""
+        if not self.ready_by_enabled or self.connected() is False:
+            return None
+        car = self.car()
+        if car is None:
+            return None
+        tariff = getattr(self._engine._coordinator, "tariff", None)
+        slots = tariff.import_slots if tariff is not None else []
+        prices = [
+            ev_schedule.PriceHour(slot.start, slot.end, slot.price)
+            for slot in slots
+            if slot.end > now
+        ]
+        return ev_schedule.schedule(
+            prices,
+            now,
+            self.ready_time(now),
+            car.need_kwh / comfort_preview.EV_CHARGE_EFFICIENCY * 1000,
+            self.config.watts(self.config.top_current_a),
+        )
+
     def plan_level(self, level: int) -> tuple[int, str | None]:
         """The charge level a followed plan gives for now: at levels 1 to 9,
         10 in one of its charging hours for the car and 0 outside them, when
         the plan places the car's charge. Also what the plan says, for the
-        trace; None when no plan steers the charger."""
-        if not 0 < level < MAX_CHARGE_LEVEL:
+        trace; None when no plan steers the charger. With Charge by ready
+        time on, level 0 follows the plan too."""
+        if level >= MAX_CHARGE_LEVEL or (level == 0 and not self.ready_by_enabled):
             return level, None
         engine = self._engine
         planner = getattr(engine._coordinator, "ai_planner", None)
@@ -441,7 +537,26 @@ class EVChargerController:
         if config.current_entity and not _usable(current_state):
             self._set(EVStatus.UNAVAILABLE, entity=config.current_entity)
             return
+        plug = self._connected_state()
+        if plug is not None and self.connected() is False:
+            await self._stop_unplugged(switch, plug)
+            return
         level, plan = self.plan_level(self.charge_level)
+        forced_by = "The plan's charging hour" if plan else None
+        ready = (
+            self.ready_schedule(dt_util.utcnow())
+            if self.charge_level < MAX_CHARGE_LEVEL
+            else None
+        )
+        if ready is not None and not ready.done:
+            when = dt_util.as_local(ready.ready).strftime("%H:%M")
+            if ready.must_charge_now:
+                level = MAX_CHARGE_LEVEL
+                forced_by = f"Ready by {when}: the time left needs charging now"
+            elif plan is None:
+                charging = ready.charging_at(dt_util.utcnow())
+                level = MAX_CHARGE_LEVEL if charging else 0
+                forced_by = f"Ready by {when}: one of the cheapest hours before it"
         full = level >= MAX_CHARGE_LEVEL
         if not full and not _usable(self._hass.states.get(self._engine._p1_entity)):
             await self.async_fail_safe("The grid meter is unavailable")
@@ -460,7 +575,20 @@ class EVChargerController:
             allocation.actions[EV_LOAD_KEY], runtime, current_state
         )
         self._runtime = commit({EV_LOAD_KEY: runtime}, allocation, now)[EV_LOAD_KEY]
-        self._record(s, _Step(load, runtime, tick, allocation, level), commands, plan)
+        self._record(
+            s,
+            _Step(load, runtime, tick, allocation, level, plan, forced_by, ready),
+            commands,
+        )
+
+    async def _stop_unplugged(self, switch: State, state: State) -> None:
+        """No car is plugged in (state, the car connected entity's): switch
+        the charger off."""
+        if switch.state == STATE_ON:
+            await self._call(self.config.switch_entity, SERVICE_TURN_OFF)
+        self._runtime = LoadRuntime()
+        self._set(EVStatus.DISCONNECTED, entity=state.entity_id, state=state.state)
+        self._trace.update({"connected": False, "dry_run": self._engine.dry_run})
 
     def _sync_runtime(self, switch: State, current_state: State | None) -> LoadRuntime:
         """The runtime with the charger's actual state; in dry run the
@@ -596,11 +724,10 @@ class EVChargerController:
         s: DecisionState,
         step: _Step,
         commands: list[str],
-        plan: str | None = None,
     ) -> None:
         """Keep the step's state, reason and figures for the trace."""
         config = self.config
-        load, runtime, tick, allocation, level = step
+        load, runtime, tick, allocation, level, plan, forced_by, ready = step
         action = allocation.actions[EV_LOAD_KEY]
         battery = min(
             battery_share_w(tick, allocation.budget_w), max(allocation.budget_w, 0.0)
@@ -613,9 +740,7 @@ class EVChargerController:
         values = {
             "forced_by": "Fast charge is on"
             if self.fast_charge
-            else "The plan's charging hour"
-            if plan
-            else "Charge level 10",
+            else forced_by or "Charge level 10",
             "level": level,
             "allowance_w": round(tick.grid_allowance_w),
             "target_a": target_a,
@@ -658,6 +783,8 @@ class EVChargerController:
                 "commands": commands,
                 "dry_run": self._engine.dry_run,
                 "plan": plan,
+                "connected": self.connected(),
+                "ready_by": ready.as_dict() if ready is not None else None,
             }
         )
         _LOGGER.debug("EM EV charger: %s %s", state, self._trace)

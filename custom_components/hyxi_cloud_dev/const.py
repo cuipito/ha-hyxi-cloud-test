@@ -967,6 +967,25 @@ CONF_EM_EV_PHASE_CURRENT_ENTITIES = "em_ev_phase_current_entities"
 # usable capacity in kWh, for the charge the car needs.
 CONF_EM_EV_CAR_SOC_ENTITY = "em_ev_car_soc_entity"
 CONF_EM_EV_CAR_CAPACITY = "em_ev_car_capacity_kwh"
+# Whether a car is plugged in: an on/off entity (on = connected), or any
+# entity whose state is one of the connected states (a comma-separated
+# list; EM_EV_DEFAULT_CONNECTED_STATES when empty).
+CONF_EM_EV_CONNECTED_ENTITY = "em_ev_connected_entity"
+CONF_EM_EV_CONNECTED_STATES = "em_ev_connected_states"
+# Charger states that mean a car is plugged in, compared without case,
+# spaces, hyphens or underscores: common words and the OCPP states.
+EM_EV_DEFAULT_CONNECTED_STATES = (
+    "connected",
+    "plugged in",
+    "charging",
+    "preparing",
+    "suspended",
+    "suspendedev",
+    "suspendedevse",
+    "finishing",
+    "complete",
+    "charged",
+)
 EM_EV_DEFAULT_MIN_CURRENT = 6
 EM_EV_DEFAULT_MAX_CURRENT = 16
 # Three phases is the safe default: a single-phase charger taken for a
@@ -986,6 +1005,8 @@ EM_EV_OPTION_KEYS = (
     CONF_EM_EV_PHASE_CURRENT_ENTITIES,
     CONF_EM_EV_CAR_SOC_ENTITY,
     CONF_EM_EV_CAR_CAPACITY,
+    CONF_EM_EV_CONNECTED_ENTITY,
+    CONF_EM_EV_CONNECTED_STATES,
 )
 # Read only by the 2.2 migration, which removes it from entries' options.
 CONF_EM_FORECAST_POWER_ENTITY = "em_forecast_power_entity"

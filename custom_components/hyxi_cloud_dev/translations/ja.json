@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "相ごとの系統電流（任意）",
           "em_ev_car_soc_entity": "車の充電レベル（任意）",
           "em_ev_car_capacity_kwh": "車のバッテリー容量（任意）",
+          "em_ev_connected_entity": "車の接続（任意）",
+          "em_ev_connected_states": "接続中とみなす状態（任意）",
           "go_back": "前のページに戻る"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "下の系統電流センサーがあれば、どの相もブレーカーの90%を超えないよう充電器を抑えます。なければ最大電流をその下に保ちます。",
           "em_ev_phase_current_entities": "電力メーターの電流センサーをL1、L2、L3の順に。単相の充電器はL1にあるものとします。",
           "em_ev_car_soc_entity": "車自体の統合から取得する充電状態：%またはkWhのセンサー（Whも可）。バッテリー容量と合わせて、Energy Managerのページは車がEV目標充電レベルに達するまでに必要な量と充電費用を計算します。",
-          "em_ev_car_capacity_kwh": "車のバッテリーの使用可能容量。充電レベルと一緒に必要です。"
+          "em_ev_car_capacity_kwh": "車のバッテリーの使用可能容量。充電レベルと一緒に必要です。",
+          "em_ev_connected_entity": "車が接続されているかを示します: バイナリセンサーまたはスイッチ（オン = 接続中）、または充電器や車の状態センサー。車が接続されていない間、Energy Manager は充電器をオフにし、充電を計画しません。",
+          "em_ev_connected_states": "状態センサーの場合: 車が接続されていることを示す状態をカンマ区切りで指定します（例: Connected, Charging）。空欄の場合は connected、charging、preparing、suspended、finishing などの一般的な状態が使われます。大文字小文字と空白は区別しません。"
         }
       },
       "em_tariff_source": {
@@ -1200,6 +1204,9 @@
       },
       "em_ev_fast_charge": {
         "name": "EV急速充電"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "EV 準備時刻までに充電"
       }
     },
     "button": {

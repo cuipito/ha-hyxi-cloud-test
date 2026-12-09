@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Corrente di rete per fase (facoltativo)",
           "em_ev_car_soc_entity": "Livello di carica dell'auto (facoltativo)",
           "em_ev_car_capacity_kwh": "Capacità della batteria dell'auto (facoltativo)",
+          "em_ev_connected_entity": "Auto collegata (facoltativo)",
+          "em_ev_connected_states": "Stati di collegamento (facoltativo)",
           "go_back": "Torna alla pagina precedente"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Con i sensori di corrente di rete qui sotto, la wallbox viene limitata così che nessuna fase superi il 90% del fusibile. Senza, la corrente massima resta sotto.",
           "em_ev_phase_current_entities": "I sensori di corrente del tuo contatore, nell'ordine L1, L2, L3. Una wallbox monofase si suppone su L1.",
           "em_ev_car_soc_entity": "Lo stato di carica dell'auto dalla sua integrazione: un sensore in % o in kWh (va bene anche Wh). Con la capacità della batteria, la pagina Energy Manager calcola quanto serve all'auto per raggiungere il livello di carica obiettivo VE e quanto costa caricarla.",
-          "em_ev_car_capacity_kwh": "Capacità utile della batteria dell'auto. Necessaria con il livello di carica."
+          "em_ev_car_capacity_kwh": "Capacità utile della batteria dell'auto. Necessaria con il livello di carica.",
+          "em_ev_connected_entity": "Indica se un'auto è collegata: un sensore binario o un interruttore (acceso = collegata), oppure un sensore di stato del caricatore o dell'auto. Finché nessuna auto è collegata, l'Energy Manager tiene spento il caricatore e non pianifica alcuna ricarica.",
+          "em_ev_connected_states": "Per un sensore di stato: gli stati che indicano un'auto collegata, separati da virgole, ad esempio Connected, Charging. Se vuoto, contano stati comuni come connected, charging, preparing, suspended e finishing. Maiuscole e spazi non contano."
         }
       },
       "em_tariff_source": {
@@ -1200,6 +1204,9 @@
       },
       "em_ev_fast_charge": {
         "name": "Ricarica rapida VE"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "VE: carica entro l'orario pronto"
       }
     },
     "button": {

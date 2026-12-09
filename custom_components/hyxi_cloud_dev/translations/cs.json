@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Proud ze sítě na fázi (volitelné)",
           "em_ev_car_soc_entity": "Stav nabití auta (volitelné)",
           "em_ev_car_capacity_kwh": "Kapacita baterie auta (volitelné)",
+          "em_ev_connected_entity": "Auto připojeno (volitelné)",
+          "em_ev_connected_states": "Stavy připojení (volitelné)",
           "go_back": "Zpět na předchozí stránku"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Se senzory proudu ze sítě níže se nabíječka omezí, aby žádná fáze nepřekročila 90 % jističe. Bez nich zůstává maximální proud pod ním.",
           "em_ev_phase_current_entities": "Proudové senzory vašeho elektroměru v pořadí L1, L2, L3. Jednofázová nabíječka se předpokládá na L1.",
           "em_ev_car_soc_entity": "Stav nabití auta z jeho vlastní integrace: senzor v % nebo v kWh (funguje i Wh). S kapacitou baterie stránka Energy Manager spočítá, co auto potřebuje k dosažení cílového stavu nabití EV a kolik nabíjení stojí.",
-          "em_ev_car_capacity_kwh": "Využitelná kapacita baterie auta. Potřebná spolu se stavem nabití."
+          "em_ev_car_capacity_kwh": "Využitelná kapacita baterie auta. Potřebná spolu se stavem nabití.",
+          "em_ev_connected_entity": "Udává, zda je auto zapojené: binární senzor nebo spínač (zapnuto = připojeno), nebo stavový senzor nabíječky či auta. Dokud není připojeno žádné auto, Energy Manager nechává nabíječku vypnutou a neplánuje nabíjení.",
+          "em_ev_connected_states": "Pro stavový senzor: stavy, které znamenají zapojené auto, oddělené čárkami, např. Connected, Charging. Když zůstane prázdné, platí běžné stavy jako connected, charging, preparing, suspended a finishing. Na velikosti písmen a mezerách nezáleží."
         }
       },
       "em_tariff_source": {
@@ -1200,6 +1204,9 @@
       },
       "em_ev_fast_charge": {
         "name": "Rychlé nabíjení EV"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "EV: nabít do času připravenosti"
       }
     },
     "button": {

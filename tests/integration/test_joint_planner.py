@@ -41,6 +41,7 @@ from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_ENABLED,
     CONF_EM_EV_CAR_CAPACITY,
     CONF_EM_EV_CAR_SOC_ENTITY,
+    CONF_EM_EV_CONNECTED_ENTITY,
     CONF_EM_EV_CURRENT_ENTITY,
     CONF_EM_EV_ENABLED,
     CONF_EM_EV_MAIN_FUSE,
@@ -335,6 +336,18 @@ async def test_battery_car_and_heat_pump_are_planned_together(
     assert ev.plan_level(0) == (0, None)
     assert ev.plan_level(10) == (10, None)
 
+    # The card shows the plan's charging hours for the ready time.
+    await _switch(hass, entry, "ev_ready_by_enabled")
+    await hass.async_block_till_done()
+    preview = hass.states.get(_entity(hass, entry, "sensor", "comfort_preview"))
+    ready = preview.attributes["ev"]["ready_by"]
+    assert ready["source"] == "plan"
+    assert ready["enabled"] is True
+    assert len(ready["charge_hours"]) == len(
+        [hour for hour in joint["hours"] if hour["car_kwh"] > 0]
+    )
+    await _switch(hass, entry, "ev_ready_by_enabled", False)
+
     # In a charging hour the charger is forced to its top current.
     start = windows[0].start + timedelta(minutes=5)
     with patch.object(dt_util, "utcnow", return_value=start):
@@ -453,6 +466,35 @@ async def test_the_car_is_planned_only_when_its_need_is_known(
     assert planner._site_import_limit() == 25 * 230 * 3
     planner._import_limit_w = 9000
     assert planner._site_import_limit() == 9000
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_charge_by_ready_time_plans_the_car_at_level_0_unless_unplugged(
+    hass: HomeAssistant, client, house
+):
+    """With Charge by ready time on the car is planned at charge level 0
+    too; never at level 10 or while the car connected sensor is off."""
+    entry = await _setup(
+        hass,
+        client,
+        {**PRICES, **PLANNER, **EV, CONF_EM_EV_CONNECTED_ENTITY: "binary_sensor.car"},
+    )
+    planner = entry.runtime_data.ai_planner
+    starts = [HOUR + timedelta(hours=i) for i in range(24)]
+    hass.states.async_set("binary_sensor.car", "on")
+    await _switch(hass, entry, "ev_steering")
+
+    assert planner._car_spec(NOW, starts) is None
+    await _switch(hass, entry, "ev_ready_by_enabled")
+    assert planner._car_spec(NOW, starts).ready_index == 17
+    await _number(hass, entry, "ev_charge_level", 10)
+    assert planner._car_spec(NOW, starts) is None
+    await _number(hass, entry, "ev_charge_level", 4)
+    assert planner._car_spec(NOW, starts) is not None
+    hass.states.async_set("binary_sensor.car", "off")
+    assert planner._car_spec(NOW, starts) is None
+    assert not planner.plans_car
 
 
 @pytest.mark.asyncio
