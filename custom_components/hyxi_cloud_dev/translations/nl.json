@@ -304,7 +304,6 @@
           "em_ai_solar_forecast_entity": "Sensor zonneverwachting (optioneel)",
           "em_ai_weather_entity": "Weersverwachting (optioneel)",
           "em_ai_outdoor_temp_entity": "Sensor buitentemperatuur (optioneel)",
-          "em_ai_load_entities": "Overige verbruikers (optioneel)",
           "em_ai_import_limit_w": "Maximale netafname tijdens laden (optioneel)",
           "em_ai_notes": "Notities voor de AI (optioneel)",
           "go_back": "Terug naar de vorige pagina"
@@ -313,7 +312,6 @@
           "em_ai_interval_min": "Tijd tussen geplande plannen. Passen de plannen per dag er niet in, dan worden ze gelijkmatig over de dag verdeeld.",
           "em_ai_runs_per_day": "Hoogstens zoveel automatische plannen in elke 24 uur, vernieuwingen en nieuwe pogingen na een fout meegerekend. Nu opnieuw plannen telt niet mee.",
           "em_ai_solar_forecast_entity": "Laat leeg om de zonnevoorspelling van het Energie-dashboard te gebruiken. Een sensor met een verwachting per uur in zijn attributen, zoals de verwachting voor vandaag van Solcast.",
-          "em_ai_load_entities": "De grote verbruikers van Energiebeheer zijn al meegenomen. Voeg schakelaars of andere verbruikers toe waarvoor het plan looptijden mag voorstellen.",
           "em_ai_import_limit_w": "Laden van het net blijft onder deze afname, bijvoorbeeld je hoofdzekering. Leeg: alleen het laadvermogen begrenst.",
           "em_ai_notes": "Alles wat het model moet weten, zoals: de auto moet om 07:00 geladen zijn."
         }

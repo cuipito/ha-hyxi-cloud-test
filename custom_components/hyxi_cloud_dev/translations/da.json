@@ -304,7 +304,6 @@
           "em_ai_solar_forecast_entity": "Solprognosesensor (valgfri)",
           "em_ai_weather_entity": "Vejrudsigt (valgfri)",
           "em_ai_outdoor_temp_entity": "Udetemperatursensor (valgfri)",
-          "em_ai_load_entities": "Andre forbrugere (valgfrit)",
           "em_ai_import_limit_w": "Grænse for netimport under opladning (valgfri)",
           "em_ai_notes": "Noter til AI'en (valgfri)",
           "go_back": "Tilbage til forrige side"
@@ -313,7 +312,6 @@
           "em_ai_interval_min": "Tid mellem planlagte planer. Hvis planerne pr. dag ikke passer, fordeles de i stedet jævnt over dagen.",
           "em_ai_runs_per_day": "Højst så mange automatiske planer på 24 timer, inklusive fornyelser og nye forsøg efter en fejl. Planlæg igen nu tæller ikke med.",
           "em_ai_solar_forecast_entity": "Lad stå tomt for at bruge Energi-dashboardets solprognose. En sensor med en timeprognose i sine attributter, f.eks. Solcasts prognose for i dag.",
-          "em_ai_load_entities": "Energistyringens store forbrugere er allerede med. Tilføj kontakter eller andre forbrugere, som planen må foreslå driftstider for.",
           "em_ai_import_limit_w": "Netopladning holder sig under denne import, f.eks. din hovedsikring. Tom: kun ladeeffekten begrænser.",
           "em_ai_notes": "Alt modellen bør vide, f.eks.: bilen skal være ladet kl. 07:00."
         }

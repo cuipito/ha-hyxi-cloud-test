@@ -31,7 +31,6 @@ from .const import (
     CONF_EM_AI_IMPORT_LIMIT,
     CONF_EM_AI_INDOOR_ENTITY,
     CONF_EM_AI_INTERVAL,
-    CONF_EM_AI_LOAD_ENTITIES,
     CONF_EM_AI_MIN_TEMP,
     CONF_EM_AI_MODEL,
     CONF_EM_AI_NOTES,
@@ -583,7 +582,6 @@ AI_INPUT_ENTITY_KEYS = (
     CONF_EM_AI_SOLAR_ENTITY,
     CONF_EM_AI_WEATHER_ENTITY,
     CONF_EM_AI_OUTDOOR_ENTITY,
-    CONF_EM_AI_LOAD_ENTITIES,
 )
 AI_HEATING_ENTITY_KEYS = (
     CONF_EM_AI_CLIMATE_ENTITY,
@@ -633,11 +631,6 @@ def _build_ai_inputs_schema(options: Mapping[str, Any]) -> vol.Schema:
         **_optional_entity(CONF_EM_AI_SOLAR_ENTITY, "sensor"),
         **_optional_entity(CONF_EM_AI_WEATHER_ENTITY, "weather"),
         **_optional_entity(CONF_EM_AI_OUTDOOR_ENTITY, "sensor"),
-        **_optional_entity(
-            CONF_EM_AI_LOAD_ENTITIES,
-            ["sensor", "switch", "number", "select"],
-            multiple=True,
-        ),
         vol.Optional(CONF_EM_AI_IMPORT_LIMIT): _price_number(0, 50000, 100, "W"),
     }
     if model_only:
@@ -2234,12 +2227,6 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 if key in user_input:
                     self._options[key] = int(user_input[key])
             self._options[CONF_EM_AI_HORIZON] = int(user_input[CONF_EM_AI_HORIZON])
-            large_loads = set(self._options.get(CONF_EM_BIG_LOAD_ENTITIES, ()))
-            user_input[CONF_EM_AI_LOAD_ENTITIES] = [
-                entity_id
-                for entity_id in user_input.get(CONF_EM_AI_LOAD_ENTITIES, [])
-                if entity_id not in large_loads
-            ]
             for key in (
                 *AI_INPUT_ENTITY_KEYS,
                 CONF_EM_AI_IMPORT_LIMIT,

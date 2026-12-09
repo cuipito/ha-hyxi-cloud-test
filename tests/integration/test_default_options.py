@@ -36,7 +36,7 @@ async def test_migration_adds_the_missing_default_options(hass: HomeAssistant, c
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert (entry.version, entry.minor_version) == (2, 3)
+    assert (entry.version, entry.minor_version) == (2, 4)
     assert entry.options == {
         **default_entry_options(modbus=False),
         CONF_ENABLE_PUSH: True,

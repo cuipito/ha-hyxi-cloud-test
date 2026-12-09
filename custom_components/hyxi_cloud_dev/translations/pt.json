@@ -304,7 +304,6 @@
           "em_ai_solar_forecast_entity": "Sensor de previsão solar (opcional)",
           "em_ai_weather_entity": "Previsão meteorológica (opcional)",
           "em_ai_outdoor_temp_entity": "Sensor de temperatura exterior (opcional)",
-          "em_ai_load_entities": "Outras cargas (opcional)",
           "em_ai_import_limit_w": "Limite de consumo da rede ao carregar (opcional)",
           "em_ai_notes": "Notas para a IA (opcional)",
           "go_back": "Voltar à página anterior"
@@ -313,7 +312,6 @@
           "em_ai_interval_min": "Tempo entre planos agendados. Se os planos por dia não couberem, são distribuídos de forma uniforme ao longo do dia.",
           "em_ai_runs_per_day": "No máximo este número de planos automáticos em quaisquer 24 horas, incluindo renovações e novas tentativas após um erro. Replanear agora não conta.",
           "em_ai_solar_forecast_entity": "Deixe vazio para usar a previsão solar do painel de Energia. Um sensor com previsão horária nos atributos, como a previsão de hoje do Solcast.",
-          "em_ai_load_entities": "As grandes cargas do gestor de energia já estão incluídas. Adicione interruptores ou outras cargas para as quais o plano pode sugerir horários.",
           "em_ai_import_limit_w": "O carregamento pela rede fica abaixo deste consumo, por exemplo o fusível principal. Vazio: só a potência de carga limita.",
           "em_ai_notes": "O que o modelo deve saber, por exemplo: o carro tem de estar carregado às 07:00."
         }

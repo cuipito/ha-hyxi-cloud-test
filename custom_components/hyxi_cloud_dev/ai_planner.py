@@ -54,7 +54,6 @@ from .const import (
     CONF_EM_AI_IMPORT_LIMIT,
     CONF_EM_AI_INDOOR_ENTITY,
     CONF_EM_AI_INTERVAL,
-    CONF_EM_AI_LOAD_ENTITIES,
     CONF_EM_AI_MIN_TEMP,
     CONF_EM_AI_MODEL,
     CONF_EM_AI_NOTES,
@@ -203,15 +202,8 @@ class AIPlanner:
         self._house_hours = float(
             options.get(CONF_EM_AI_HOUSE_HOURS, EM_AI_DEFAULT_HOUSE_HOURS)
         )
-        # The Energy Manager's large loads, then the planner's other loads.
-        self._load_entities: list[str] = list(
-            dict.fromkeys(
-                [
-                    *large_load_entities(options),
-                    *options.get(CONF_EM_AI_LOAD_ENTITIES, []),
-                ]
-            )
-        )
+        # The Energy Manager's large loads.
+        self._load_entities: list[str] = large_load_entities(options)
         self._notes: str = options.get(CONF_EM_AI_NOTES, "")
         self._grid_charge = bool(options.get(CONF_EM_TARIFF_GRID_CHARGE, False))
         self._export = bool(options.get(CONF_EM_TARIFF_EXPORT, False))

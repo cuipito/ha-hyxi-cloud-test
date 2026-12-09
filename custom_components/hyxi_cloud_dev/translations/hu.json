@@ -304,7 +304,6 @@
           "em_ai_solar_forecast_entity": "Napelem-előrejelzés szenzor (opcionális)",
           "em_ai_weather_entity": "Időjárás-előrejelzés (opcionális)",
           "em_ai_outdoor_temp_entity": "Külső hőmérséklet szenzor (opcionális)",
-          "em_ai_load_entities": "Egyéb fogyasztók (opcionális)",
           "em_ai_import_limit_w": "Hálózati vételi korlát töltéskor (opcionális)",
           "em_ai_notes": "Megjegyzések az MI-nek (opcionális)",
           "go_back": "Vissza az előző oldalra"
@@ -313,7 +312,6 @@
           "em_ai_interval_min": "Az ütemezett tervek közötti idő. Ha a napi tervek nem férnek bele, egyenletesen oszlanak el a napon.",
           "em_ai_runs_per_day": "Legfeljebb ennyi automatikus terv bármely 24 órában, a megújításokkal és a hiba utáni újrapróbálkozásokkal együtt. Az Újratervezés most nem számít bele.",
           "em_ai_solar_forecast_entity": "Hagyd üresen az Energia irányítópult napelem-előrejelzésének használatához. Olyan szenzor, amelynek attribútumaiban óránkénti előrejelzés van, például a Solcast mai előrejelzése.",
-          "em_ai_load_entities": "Az energiakezelő nagy fogyasztói már szerepelnek. Adj hozzá kapcsolókat vagy más fogyasztókat, amelyekhez a terv futási időket javasolhat.",
           "em_ai_import_limit_w": "A hálózati töltés e vétel alatt marad, például a főbiztosíték alatt. Üres: csak a töltőteljesítmény korlátoz.",
           "em_ai_notes": "Bármi, amit a modellnek tudnia kell, például: az autónak 07:00-ra fel kell töltődnie."
         }

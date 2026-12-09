@@ -89,7 +89,7 @@ AI_TASK = {
     CONF_EM_AI_SOLAR_ENTITY: "sensor.solcast_today",
     CONF_EM_AI_WEATHER_ENTITY: "weather.home",
     CONF_EM_AI_OUTDOOR_ENTITY: "sensor.outdoor",
-    CONF_EM_AI_LOAD_ENTITIES: ["switch.ev_charger", "switch.gone"],
+    CONF_EM_BIG_LOAD_ENTITIES: ["sensor.ev_charger", "sensor.gone"],
     CONF_EM_AI_NOTES: "Car full by 07:00",
     **HEATING,
 }
@@ -112,7 +112,7 @@ def _plan(battery: str = "charge", heating: str | None = "preheat", **extra) -> 
         ],
         "loads": [
             {
-                "entity_id": "switch.ev_charger",
+                "entity_id": "sensor.ev_charger",
                 "start": _iso(0),
                 "end": _iso(2),
                 "source": "solar",
@@ -170,7 +170,7 @@ def thermostat(hass: HomeAssistant):
     hass.states.async_set("sensor.hp_power", "850")
     hass.states.async_set("sensor.hp_cop", "3.4")
     hass.states.async_set("sensor.outdoor", "4.5")
-    hass.states.async_set("switch.ev_charger", "off", {"friendly_name": "EV"})
+    hass.states.async_set("sensor.ev_charger", "off", {"friendly_name": "EV"})
     hass.states.async_set(
         "sensor.solcast_today",
         "12.5",
@@ -251,9 +251,9 @@ async def _energy_manager_page(
 @pytest.mark.usefixtures("cloud_battery_control")
 async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, client):
     """Turning the planner on asks for the model, the data and the heat
-    pump; an AI task entity drops an earlier endpoint's settings. Loads
-    already listed as large loads aren't saved again, and the heat pump's
-    power sensor counts as a large load."""
+    pump; an AI task entity drops an earlier endpoint's settings. The data
+    page asks for no loads of its own, and the heat pump's power sensor
+    counts as a large load."""
     entry = await _setup(hass, client, {CONF_EM_AI_URL: "http://old", "x": 1})
     menu = await _energy_manager_page(
         hass, entry, ai=True, large_loads=["sensor.ev_power"]
@@ -279,7 +279,6 @@ async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, clie
             CONF_EM_AI_INTERVAL: 480,
             CONF_EM_AI_RUNS_PER_DAY: 6,
             CONF_EM_AI_HORIZON: 12,
-            CONF_EM_AI_LOAD_ENTITIES: ["sensor.ev_power", "switch.ev_charger"],
             CONF_EM_AI_IMPORT_LIMIT: 5000,
         },
     )
@@ -305,7 +304,7 @@ async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, clie
     assert CONF_EM_AI_SOLAR_ENTITY not in options
     assert options[CONF_EM_AI_CLIMATE_ENTITY] == "climate.heat_pump"
     assert CONF_EM_AI_HP_RATED_W not in options
-    assert options[CONF_EM_AI_LOAD_ENTITIES] == ["switch.ev_charger"]
+    assert CONF_EM_AI_LOAD_ENTITIES not in options
     assert entry.runtime_data.engine._big_load_entities == (
         "sensor.ev_power",
         "sensor.hp_power",
@@ -438,17 +437,16 @@ async def test_ai_task_plan_fills_the_entities(
     assert data["heating"]["comfort_floor_c"] == 18.0
     assert data["heating"]["max_heating_price_eur_kwh"] is None
     assert data["heating"]["heat_pump_cop"] == 3.4
-    # The heat pump's power sensor counts as a large load, ahead of the
-    # planner's other loads.
+    # The heat pump's power sensor counts as a large load too.
     assert [load["entity_id"] for load in data["loads"]] == [
+        "sensor.ev_charger",
+        "sensor.gone",
         "sensor.hp_power",
-        "switch.ev_charger",
-        "switch.gone",
     ]
-    assert data["loads"][1]["name"] == "EV"
-    assert data["loads"][2] == {
-        "entity_id": "switch.gone",
-        "name": "switch.gone",
+    assert data["loads"][0]["name"] == "EV"
+    assert data["loads"][1] == {
+        "entity_id": "sensor.gone",
+        "name": "sensor.gone",
         "state": None,
         "unit": None,
     }
@@ -458,7 +456,7 @@ async def test_ai_task_plan_fills_the_entities(
     assert plan.state == "ok"
     assert plan.attributes["backend"] == "ai_task"
     assert plan.attributes["slots"][0]["battery"] == "charge"
-    assert plan.attributes["loads"][0]["entity_id"] == "switch.ev_charger"
+    assert plan.attributes["loads"][0]["entity_id"] == "sensor.ev_charger"
     battery = _state(hass, entry, "sensor", "ai_battery_action")
     assert battery.state == "charge"
     assert battery.attributes == battery.attributes | {"power_w": 2000, "note": ""}
@@ -1121,7 +1119,6 @@ async def test_without_a_forecast_sensor_the_energy_dashboard_forecast_is_used(
         {
             CONF_EM_AI_ENABLED: True,
             CONF_EM_BIG_LOAD_ENTITIES: ["sensor.ev_power"],
-            CONF_EM_AI_LOAD_ENTITIES: ["sensor.ev_power", "switch.dryer"],
         },
     )
     planner = entry.runtime_data.ai_planner
@@ -1138,7 +1135,6 @@ async def test_without_a_forecast_sensor_the_energy_dashboard_forecast_is_used(
     ]
     assert [load["entity_id"] for load in data["loads"]] == [
         "sensor.ev_power",
-        "switch.dryer",
     ]
 
 

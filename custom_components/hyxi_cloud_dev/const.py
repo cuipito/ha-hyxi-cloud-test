@@ -306,7 +306,7 @@ def default_entry_options(*, modbus: bool) -> dict[str, Any]:
 # onto their own unique_id prefix, which earlier versions don't read.
 CONFIG_VERSION = 2
 # Their minor version; async_migrate_entry says what each step changes.
-CONFIG_MINOR_VERSION = 3
+CONFIG_MINOR_VERSION = 4
 
 
 UNIQUE_ID_PREFIX = "hyxi_"
@@ -914,7 +914,6 @@ CONF_EM_AI_HP_RATED_W = "em_ai_heat_pump_rated_w"
 CONF_EM_AI_PREHEAT_OFFSET = "em_ai_preheat_offset"
 CONF_EM_AI_MIN_TEMP = "em_ai_min_temp"
 CONF_EM_AI_HOUSE_HOURS = "em_ai_house_time_constant_h"
-CONF_EM_AI_LOAD_ENTITIES = "em_ai_load_entities"
 CONF_EM_AI_IMPORT_LIMIT = "em_ai_import_limit_w"
 CONF_EM_AI_NOTES = "em_ai_notes"
 # Minutes between scheduled plans, and automatic plans in any 24 hours;
@@ -948,7 +947,6 @@ EM_AI_OPTION_KEYS = (
     CONF_EM_AI_PREHEAT_OFFSET,
     CONF_EM_AI_MIN_TEMP,
     CONF_EM_AI_HOUSE_HOURS,
-    CONF_EM_AI_LOAD_ENTITIES,
     CONF_EM_AI_IMPORT_LIMIT,
     CONF_EM_AI_NOTES,
 )
@@ -989,6 +987,9 @@ EM_EV_OPTION_KEYS = (
 )
 # Read only by the 2.2 migration, which removes it from entries' options.
 CONF_EM_FORECAST_POWER_ENTITY = "em_forecast_power_entity"
+# The AI planner's former "Other loads" list, read only by the 2.4
+# migration, which moves its sensors into the large loads.
+CONF_EM_AI_LOAD_ENTITIES = "em_ai_load_entities"
 # Every Energy Manager option, dropped together when it's turned off.
 EM_OPTION_KEYS = (
     CONF_EM_ENABLED,
