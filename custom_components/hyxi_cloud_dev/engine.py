@@ -41,7 +41,7 @@ from homeassistant.util.unit_conversion import PowerConverter
 from hyxi_cloud_api import HyxiApiClient
 
 from . import control_verify, em_debug
-from .ai_plan import SiteNow, battery_command
+from .ai_plan import PlanSlot, SiteNow, battery_command
 from .const import (
     AVG_NIGHT_CONSUMPTION_MAX,
     AVG_NIGHT_CONSUMPTION_MIN,
@@ -185,6 +185,9 @@ class NightTarget:
     # Where capacity_wh came from: override, batCap, batNominalCapacity,
     # batCapacityAh or fallback.
     capacity_source: str
+    # Whether the night reserve is kept now. While the Energy Manager follows
+    # a plan that covers now, the plan decides the battery and soc is soc_min.
+    applies: bool = True
 
 
 @dataclass
@@ -1172,7 +1175,10 @@ class EnergyManagerEngine:
 
         The energy the house uses until an hour after sunrise (at most
         NIGHT_HOURS_MAX hours), plus the night buffer, as a share of the
-        battery, on top of soc_min; never above soc_max.
+        battery, on top of soc_min; never above soc_max. The night reserve is
+        the fallback for running without a plan: while a plan that covers now
+        is followed, the target is soc_min, so nothing holds charge back
+        against the plan.
         """
         avg_load = self._get_param("avg_night_consumption")
         hours = min(self._hours_until_sunrise() + 1.0, NIGHT_HOURS_MAX)
@@ -1185,8 +1191,9 @@ class EnergyManagerEngine:
         soc_max = self._get_protection_param("soc_max", 90)
         wh_needed = avg_load * hours * (1 + buffer_pct / 100)
         unclamped = soc_min + wh_needed / capacity * 100
+        applies = self._followed_slot() is None
         return NightTarget(
-            soc=max(soc_min, min(unclamped, soc_max)),
+            soc=max(soc_min, min(unclamped, soc_max)) if applies else soc_min,
             unclamped_soc=unclamped,
             wh_needed=wh_needed,
             avg_load_w=avg_load,
@@ -1194,11 +1201,12 @@ class EnergyManagerEngine:
             buffer_pct=buffer_pct,
             capacity_wh=capacity,
             capacity_source=capacity_source,
+            applies=applies,
         )
 
     def _soc_needed_for_night(self) -> float:
-        """The SOC the battery needs to get through the night, between
-        soc_min and soc_max."""
+        """The SOC the battery keeps for the night, between soc_min and
+        soc_max; soc_min while a plan is followed."""
         return self._night_target().soc
 
     # ── Solar forecast helpers ──────────────────────────────────────────
@@ -1474,14 +1482,20 @@ class EnergyManagerEngine:
 
         return False
 
+    def _followed_slot(self) -> PlanSlot | None:
+        """The plan's slot for now while Follow AI plan is on; None without a
+        planner, with the switch off or without a plan that covers now."""
+        planner = getattr(self._coordinator, "ai_planner", None)
+        if planner is None or not self._get_param("ai_follow_plan"):
+            return None
+        slot: PlanSlot | None = planner.current_slot()
+        return slot
+
     async def _check_ai_plan(self, s: DecisionState) -> bool:
         """PRIORITY 2c: carry out the AI plan's battery action for now, within
         the safety limits, while Follow AI plan is on and the plan covers
         now. Returns True if handled; otherwise the rules below decide."""
-        planner = getattr(self._coordinator, "ai_planner", None)
-        if planner is None or not self._get_param("ai_follow_plan"):
-            return False
-        slot = planner.current_slot()
+        slot = self._followed_slot()
         if slot is None:
             return False
         options = self._coordinator.entry.options

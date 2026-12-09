@@ -229,6 +229,7 @@ def decision_trace(engine: EnergyManagerEngine) -> dict[str, Any]:
             "max_discharge_w": round(s.max_discharge),
         },
         "night_target": {
+            "applies": night.applies,
             "soc": round(night.soc, 1),
             "unclamped_soc": round(night.unclamped_soc, 1),
             "wh_needed": round(night.wh_needed),
