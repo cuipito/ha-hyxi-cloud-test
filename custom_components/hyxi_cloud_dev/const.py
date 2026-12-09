@@ -891,6 +891,7 @@ CONF_EM_AI_URL = "em_ai_url"
 CONF_EM_AI_MODEL = "em_ai_model"
 CONF_EM_AI_API_KEY = "em_ai_api_key"
 CONF_EM_AI_INTERVAL = "em_ai_interval_min"
+CONF_EM_AI_RUNS_PER_DAY = "em_ai_runs_per_day"
 CONF_EM_AI_HORIZON = "em_ai_horizon_h"
 CONF_EM_AI_SOLAR_ENTITY = "em_ai_solar_forecast_entity"
 CONF_EM_AI_WEATHER_ENTITY = "em_ai_weather_entity"
@@ -905,7 +906,10 @@ CONF_EM_AI_MIN_TEMP = "em_ai_min_temp"
 CONF_EM_AI_LOAD_ENTITIES = "em_ai_load_entities"
 CONF_EM_AI_IMPORT_LIMIT = "em_ai_import_limit_w"
 CONF_EM_AI_NOTES = "em_ai_notes"
-EM_AI_DEFAULT_INTERVAL = 60
+# Minutes between scheduled plans, and automatic plans in any 24 hours;
+# Replan now comes on top.
+EM_AI_DEFAULT_INTERVAL = 360
+EM_AI_DEFAULT_RUNS_PER_DAY = 4
 EM_AI_DEFAULT_HORIZON = 24
 EM_AI_DEFAULT_PREHEAT_OFFSET = 1.5
 EM_AI_DEFAULT_MIN_TEMP = 16.0
@@ -917,6 +921,7 @@ EM_AI_OPTION_KEYS = (
     CONF_EM_AI_MODEL,
     CONF_EM_AI_API_KEY,
     CONF_EM_AI_INTERVAL,
+    CONF_EM_AI_RUNS_PER_DAY,
     CONF_EM_AI_HORIZON,
     CONF_EM_AI_SOLAR_ENTITY,
     CONF_EM_AI_WEATHER_ENTITY,

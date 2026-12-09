@@ -597,6 +597,9 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """
     ir.async_delete_issue(hass, DOMAIN, _cloud_battery_control_issue_id(entry))
     await async_delete_entry_cloudhooks(hass, entry)
+    from .ai_planner import async_remove_store
+
+    await async_remove_store(hass, entry.entry_id)
 
     codes = entry_subscription_codes(entry)
     if not codes:
@@ -663,7 +666,7 @@ def _async_setup_energy_manager(
         from .ai_planner import AIPlanner
 
         coordinator.ai_planner = AIPlanner(
-            hass, entry.options, engine, coordinator.tariff
+            hass, entry.options, engine, coordinator.tariff, entry.entry_id
         )
 
     # Register EM virtual device under its inverter. The link is left out

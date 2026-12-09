@@ -291,6 +291,7 @@
         "description": "Hoe gereeld en hoe ver vooruit beplan word, en waarmee die plan rekening hou. Pryse kom van die dinamiese pryse wat vroeër opgestel is.",
         "data": {
           "em_ai_interval_min": "Beplan elke",
+          "em_ai_runs_per_day": "KI-planne per dag",
           "em_ai_horizon_h": "Beplan vooruit",
           "em_ai_solar_forecast_entity": "Sonvoorspellingsensor (opsioneel)",
           "em_ai_weather_entity": "Weervoorspelling (opsioneel)",
@@ -301,6 +302,8 @@
           "go_back": "Gaan terug na die vorige bladsy"
         },
         "data_description": {
+          "em_ai_interval_min": "Tyd tussen geskeduleerde planne. As die planne per dag nie inpas nie, word hulle eerder eweredig oor die dag versprei.",
+          "em_ai_runs_per_day": "Hoogstens soveel outomatiese planne in enige 24 uur, hernuwings en herpogings na 'n fout ingesluit. Herbeplan nou tel nie mee nie.",
           "em_ai_solar_forecast_entity": "Laat leeg om die Energie-paneelbord se sonvoorspelling te gebruik. 'n Sensor met 'n uurlikse voorspelling in sy eienskappe, soos Solcast se voorspelling vir vandag.",
           "em_ai_load_entities": "Die energiebestuurder se groot verbruikers is reeds ingesluit. Voeg skakelaars of ander verbruikers by waarvoor die plan looptye mag voorstel.",
           "em_ai_import_limit_w": "Netlaai bly onder hierdie invoer, byvoorbeeld jou hoofsekering. Leeg: net die laaikrag beperk dit.",

@@ -43,6 +43,7 @@ from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_AI_NOTES,
     CONF_EM_AI_OUTDOOR_ENTITY,
     CONF_EM_AI_PREHEAT_OFFSET,
+    CONF_EM_AI_RUNS_PER_DAY,
     CONF_EM_AI_SOLAR_ENTITY,
     CONF_EM_AI_TASK_ENTITY,
     CONF_EM_AI_URL,
@@ -270,7 +271,8 @@ async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, clie
     form = await hass.config_entries.options.async_configure(
         form["flow_id"],
         {
-            CONF_EM_AI_INTERVAL: 30,
+            CONF_EM_AI_INTERVAL: 480,
+            CONF_EM_AI_RUNS_PER_DAY: 6,
             CONF_EM_AI_HORIZON: 12,
             CONF_EM_AI_LOAD_ENTITIES: ["sensor.ev_power", "switch.ev_charger"],
             CONF_EM_AI_IMPORT_LIMIT: 5000,
@@ -292,7 +294,8 @@ async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, clie
     assert options[CONF_EM_AI_BACKEND] == Backend.AI_TASK
     assert options[CONF_EM_AI_TASK_ENTITY] == "ai_task.claude"
     assert CONF_EM_AI_URL not in options
-    assert options[CONF_EM_AI_INTERVAL] == 30
+    assert options[CONF_EM_AI_INTERVAL] == 480
+    assert options[CONF_EM_AI_RUNS_PER_DAY] == 6
     assert options[CONF_EM_AI_IMPORT_LIMIT] == 5000
     assert CONF_EM_AI_SOLAR_ENTITY not in options
     assert options[CONF_EM_AI_CLIMATE_ENTITY] == "climate.heat_pump"
@@ -303,6 +306,9 @@ async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, clie
         "sensor.hp_power",
     )
     planner = entry.runtime_data.ai_planner
+    assert planner.runs_per_day == 6
+    # Six runs would fit every four hours; the interval asks for eight.
+    assert planner._interval == timedelta(hours=8)
     assert planner.has_heat_pump
     assert _state(hass, entry, "number", "ai_target_temperature") is not None
     assert _state(hass, entry, "switch", "ai_steer_heating") is not None
@@ -339,7 +345,7 @@ async def test_openai_page_checks_the_url_and_keeps_the_key(
         },
     )
     form = await hass.config_entries.options.async_configure(
-        form["flow_id"], {CONF_EM_AI_INTERVAL: 60, CONF_EM_AI_HORIZON: 24}
+        form["flow_id"], {CONF_EM_AI_RUNS_PER_DAY: 4, CONF_EM_AI_HORIZON: 24}
     )
     await hass.config_entries.options.async_configure(
         form["flow_id"],
@@ -373,7 +379,7 @@ async def test_openai_page_checks_the_url_and_keeps_the_key(
         form["flow_id"], {CONF_EM_AI_URL: "https://llm.example", CONF_EM_AI_MODEL: "m"}
     )
     form = await hass.config_entries.options.async_configure(
-        form["flow_id"], {CONF_EM_AI_INTERVAL: 60, CONF_EM_AI_HORIZON: 24}
+        form["flow_id"], {CONF_EM_AI_RUNS_PER_DAY: 4, CONF_EM_AI_HORIZON: 24}
     )
     await hass.config_entries.options.async_configure(
         form["flow_id"], {CONF_EM_AI_PREHEAT_OFFSET: 1.5, CONF_EM_AI_MIN_TEMP: 16}
@@ -705,8 +711,8 @@ async def test_the_tick_plans_renews_retries_and_drops_an_old_plan(
     hass: HomeAssistant, client, ai_task, freezer
 ):
     """The planner waits a minute after starting, then plans; it asks again
-    after its interval or when the plan runs out, waits after a failure,
-    and drops a plan that has ended."""
+    after its interval (6 hours by default) or when the plan runs out, waits
+    after a failure, and drops a plan that has ended."""
     answers, calls = ai_task
     entry = await _setup(hass, client, {CONF_EM_AI_ENABLED: True})
     planner = entry.runtime_data.ai_planner
@@ -735,8 +741,8 @@ async def test_the_tick_plans_renews_retries_and_drops_an_old_plan(
         created=NOW,
         slots=(PlanSlot(HOUR, HOUR + timedelta(hours=12), BatteryAction.HOLD),),
     )
-    assert not planner._run_due(planner.last_run + timedelta(minutes=30))
-    assert planner._run_due(planner.last_run + timedelta(minutes=60))
+    assert not planner._run_due(planner.last_run + timedelta(hours=5))
+    assert planner._run_due(planner.last_run + timedelta(hours=6))
 
     # After a failure it waits before asking again.
     planner.status = ai_planner.STATUS_FAILED
@@ -752,6 +758,122 @@ async def test_the_tick_plans_renews_retries_and_drops_an_old_plan(
     assert planner.current_slot() is None
     planner._running = False
     await hass.async_block_till_done(wait_background_tasks=True)
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_runs_per_day_caps_automatic_runs_but_not_replan_now(
+    hass: HomeAssistant, client, ai_task, freezer
+):
+    """Scheduled runs, renewals and retries together stay within the runs
+    per day in any 24 hours; Replan now still asks and isn't counted. An
+    interval too short for the runs per day is stretched to spread them over
+    the day."""
+    answers, calls = ai_task
+    entry = await _setup(
+        hass,
+        client,
+        {
+            CONF_EM_AI_ENABLED: True,
+            CONF_EM_AI_INTERVAL: 60,
+            CONF_EM_AI_RUNS_PER_DAY: 2,
+        },
+    )
+    planner = entry.runtime_data.ai_planner
+    assert planner._interval == timedelta(hours=12)
+
+    async def tick(minutes: float) -> None:
+        freezer.move_to(NOW + timedelta(minutes=minutes))
+        planner._tick(dt_util.utcnow())
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    answers.append(_plan(heating=None))
+    await tick(2)
+    # The plan ends within two hours: renew, which fails.
+    answers.append(HomeAssistantError("busy"))
+    await tick(20)
+    assert planner.status == "failed"
+    assert len(calls) == 2
+    # The retry would be due, but both runs of the day are used.
+    await tick(40)
+    assert len(calls) == 2
+    plan = _state(hass, entry, "sensor", "ai_plan")
+    assert plan.attributes["runs_per_day"] == 2
+    assert plan.attributes["runs_last_24h"] == 2
+
+    answers.append(_plan(heating=None))
+    await _press_replan(hass, entry)
+    assert len(calls) == 3
+    assert planner.status == "ok"
+    assert planner.runs_in_window(dt_util.utcnow()) == 2
+
+    # Once the first run is a day old, the planner may ask again.
+    answers.append(_plan(heating=None))
+    await tick(24 * 60 + 3)
+    assert len(calls) == 4
+    assert planner.runs_in_window(dt_util.utcnow()) == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_runs_and_plan_are_kept_across_a_reload(
+    hass: HomeAssistant, client, ai_task, freezer, hass_storage
+):
+    """A reload, such as after saving the options, keeps the runs and the
+    plan instead of asking again; a saved plan that no longer checks out is
+    dropped, and removing the entry deletes what was saved."""
+    answers, calls = ai_task
+    entry = await _setup(hass, client, {CONF_EM_AI_ENABLED: True})
+    planner = entry.runtime_data.ai_planner
+    answers.append(
+        _plan(
+            heating=None,
+            slots=[
+                {"start": _iso(0), "battery": "hold"},
+                {"start": _iso(10), "battery": "hold"},
+            ],
+        )
+    )
+    freezer.move_to(NOW + timedelta(minutes=2))
+    planner._tick(dt_util.utcnow())
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert planner.status == "ok"
+    key = ai_planner.run_store_key(entry.entry_id)
+    assert hass_storage[key]["data"]["runs"] == [dt_util.utcnow().isoformat()]
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    reloaded = entry.runtime_data.ai_planner
+    assert reloaded is not planner
+    assert reloaded.status == "ok"
+    assert reloaded.plan is not None
+    assert reloaded.plan.created == planner.plan.created
+    assert reloaded.plan.end == HOUR + timedelta(hours=11)
+    assert reloaded.last_run == planner.last_run
+    assert reloaded.runs_in_window(dt_util.utcnow()) == 1
+    assert not reloaded._run_due(dt_util.utcnow() + timedelta(minutes=2))
+    assert len(calls) == 1
+
+    # A saved plan that no longer checks out is dropped; the runs stay.
+    hass_storage[key]["data"]["answer"] = {"slots": []}
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    reloaded = entry.runtime_data.ai_planner
+    assert reloaded.plan is None
+    assert reloaded.status == "waiting"
+    assert reloaded.runs_in_window(dt_util.utcnow()) == 1
+
+    # Unreadable runs are skipped.
+    hass_storage[key]["data"] = {"runs": ["soon"]}
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    reloaded = entry.runtime_data.ai_planner
+    assert reloaded.last_run is None
+    assert reloaded.plan is None
+
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert key not in hass_storage
 
 
 # ── The engine and the thermostat follow the plan ────────────────────────
@@ -1044,12 +1166,12 @@ async def test_the_planner_pages_go_back(hass: HomeAssistant, client):
     assert inputs["step_id"] == "em_ai_inputs"
     form = await configure(
         inputs["flow_id"],
-        {CONF_EM_AI_INTERVAL: 60, CONF_EM_AI_HORIZON: 24, "go_back": True},
+        {CONF_EM_AI_RUNS_PER_DAY: 4, CONF_EM_AI_HORIZON: 24, "go_back": True},
     )
     assert form["step_id"] == "em_ai_ai_task"
     inputs = await configure(form["flow_id"], {})
     heating = await configure(
-        inputs["flow_id"], {CONF_EM_AI_INTERVAL: 60, CONF_EM_AI_HORIZON: 24}
+        inputs["flow_id"], {CONF_EM_AI_RUNS_PER_DAY: 4, CONF_EM_AI_HORIZON: 24}
     )
     inputs = await configure(
         heating["flow_id"],

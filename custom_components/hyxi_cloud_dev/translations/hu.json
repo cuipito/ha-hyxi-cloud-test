@@ -291,6 +291,7 @@
         "description": "Milyen gyakran és mennyire előre tervezzen, és mit vegyen figyelembe a terv. Az árak a korábban beállított dinamikus árakból jönnek.",
         "data": {
           "em_ai_interval_min": "Tervezés gyakorisága",
+          "em_ai_runs_per_day": "MI-tervek naponta",
           "em_ai_horizon_h": "Tervezési időtáv",
           "em_ai_solar_forecast_entity": "Napelem-előrejelzés szenzor (opcionális)",
           "em_ai_weather_entity": "Időjárás-előrejelzés (opcionális)",
@@ -301,6 +302,8 @@
           "go_back": "Vissza az előző oldalra"
         },
         "data_description": {
+          "em_ai_interval_min": "Az ütemezett tervek közötti idő. Ha a napi tervek nem férnek bele, egyenletesen oszlanak el a napon.",
+          "em_ai_runs_per_day": "Legfeljebb ennyi automatikus terv bármely 24 órában, a megújításokkal és a hiba utáni újrapróbálkozásokkal együtt. Az Újratervezés most nem számít bele.",
           "em_ai_solar_forecast_entity": "Hagyd üresen az Energia irányítópult napelem-előrejelzésének használatához. Olyan szenzor, amelynek attribútumaiban óránkénti előrejelzés van, például a Solcast mai előrejelzése.",
           "em_ai_load_entities": "Az energiakezelő nagy fogyasztói már szerepelnek. Adj hozzá kapcsolókat vagy más fogyasztókat, amelyekhez a terv futási időket javasolhat.",
           "em_ai_import_limit_w": "A hálózati töltés e vétel alatt marad, például a főbiztosíték alatt. Üres: csak a töltőteljesítmény korlátoz.",

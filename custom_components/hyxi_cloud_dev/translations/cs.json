@@ -291,6 +291,7 @@
         "description": "Jak často a jak daleko dopředu plánovat a co plán zohledňuje. Ceny pocházejí z dříve nastavených dynamických cen.",
         "data": {
           "em_ai_interval_min": "Plánovat každých",
+          "em_ai_runs_per_day": "AI plánů za den",
           "em_ai_horizon_h": "Plánovat dopředu",
           "em_ai_solar_forecast_entity": "Senzor solární předpovědi (volitelné)",
           "em_ai_weather_entity": "Předpověď počasí (volitelné)",
@@ -301,6 +302,8 @@
           "go_back": "Zpět na předchozí stránku"
         },
         "data_description": {
+          "em_ai_interval_min": "Doba mezi plánovanými plány. Pokud se plány za den nevejdou, rozloží se místo toho rovnoměrně přes den.",
+          "em_ai_runs_per_day": "Nejvýše tolik automatických plánů za libovolných 24 hodin, včetně obnovení a opakování po chybě. Přeplánovat nyní se nepočítá.",
           "em_ai_solar_forecast_entity": "Ponechte prázdné, chcete-li použít solární předpověď z energetického panelu. Senzor s hodinovou předpovědí v atributech, například dnešní předpověď ze Solcastu.",
           "em_ai_load_entities": "Velké spotřebiče energetického manažera jsou již zahrnuty. Přidejte spínače nebo další spotřebiče, pro které může plán navrhnout dobu běhu.",
           "em_ai_import_limit_w": "Nabíjení ze sítě zůstane pod tímto odběrem, například hlavním jističem. Prázdné: omezuje jen nabíjecí výkon.",
