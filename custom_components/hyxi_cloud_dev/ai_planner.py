@@ -1,4 +1,4 @@
-"""The optional AI energy planner of the Energy Manager.
+"""The optional energy planner of the Energy Manager: built in, or an AI.
 
 AIPlanner gathers what the plan depends on (prices from the TariffManager,
 the battery, solar forecast, outdoor and indoor temperatures, the heat pump
@@ -9,7 +9,11 @@ carries out the heating part while Steer heating is on, through the
 thermostat's setpoint. Without a plan for now, both fall back to the
 Energy Manager's own rules and the user's own thermostat target.
 
-Two ways to reach a model:
+The built-in planner (joint_plan.py) needs no model: it plans the battery,
+the EV charger and the heat pump together from the same data, every
+OPTIMIZER_INTERVAL, on this machine.
+
+Two ways to reach a model instead:
 
 - A Home Assistant AI Task entity: whichever AI integration the user set up
   in Home Assistant (OpenAI, Google Gemini, Anthropic, Ollama, OpenRouter,
@@ -36,16 +40,18 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import ai_plan, energy_dashboard
+from . import ai_plan, comfort_preview, energy_dashboard, joint_plan
 from .ai_plan import Backend, HeatingAction, Plan, PlanError, PlanLimits, PlanSlot
 from .const import (
     CONF_EM_AI_API_KEY,
     CONF_EM_AI_BACKEND,
     CONF_EM_AI_CLIMATE_ENTITY,
     CONF_EM_AI_HORIZON,
+    CONF_EM_AI_HOUSE_HOURS,
     CONF_EM_AI_HP_COP_ENTITY,
     CONF_EM_AI_HP_POWER_ENTITY,
     CONF_EM_AI_HP_RATED_W,
+    CONF_EM_AI_IMPORT_LIMIT,
     CONF_EM_AI_INDOOR_ENTITY,
     CONF_EM_AI_INTERVAL,
     CONF_EM_AI_LOAD_ENTITIES,
@@ -63,12 +69,14 @@ from .const import (
     CONF_EM_TARIFF_GRID_CHARGE,
     DOMAIN,
     EM_AI_DEFAULT_HORIZON,
+    EM_AI_DEFAULT_HOUSE_HOURS,
     EM_AI_DEFAULT_INTERVAL,
     EM_AI_DEFAULT_MIN_TEMP,
     EM_AI_DEFAULT_PREHEAT_OFFSET,
     EM_AI_DEFAULT_RUNS_PER_DAY,
     large_load_entities,
 )
+from .heat_usage import HeatPumpUsage
 from .tariff import to_float
 
 _LOGGER = logging.getLogger(__name__)
@@ -86,6 +94,8 @@ RETRY_AFTER = timedelta(minutes=15)
 RENEW_BEFORE = timedelta(hours=2)
 # The first run waits for the entities and the first prices.
 FIRST_RUN_AFTER = timedelta(minutes=1)
+# How often the built-in planner plans again, from what is known then.
+OPTIMIZER_INTERVAL = timedelta(minutes=15)
 TASK_NAME = "HYXI Energy Manager plan"
 # The heat pump's draw when its rated power isn't set, for telling whether
 # the solar surplus covers it.
@@ -190,6 +200,9 @@ class AIPlanner:
             options.get(CONF_EM_AI_PREHEAT_OFFSET, EM_AI_DEFAULT_PREHEAT_OFFSET)
         )
         self._min_temp = float(options.get(CONF_EM_AI_MIN_TEMP, EM_AI_DEFAULT_MIN_TEMP))
+        self._house_hours = float(
+            options.get(CONF_EM_AI_HOUSE_HOURS, EM_AI_DEFAULT_HOUSE_HOURS)
+        )
         # The Energy Manager's large loads, then the planner's other loads.
         self._load_entities: list[str] = list(
             dict.fromkeys(
@@ -202,6 +215,13 @@ class AIPlanner:
         self._notes: str = options.get(CONF_EM_AI_NOTES, "")
         self._grid_charge = bool(options.get(CONF_EM_TARIFF_GRID_CHARGE, False))
         self._export = bool(options.get(CONF_EM_TARIFF_EXPORT, False))
+        limit = to_float(options.get(CONF_EM_AI_IMPORT_LIMIT))
+        self._import_limit_w = limit if limit else None
+        self.usage = HeatPumpUsage(hass, self)
+        # The built-in planner's last plan with its figures, and whether it
+        # placed the car's charge.
+        self.joint: joint_plan.JointPlan | None = None
+        self.plans_car = False
 
         self.status = STATUS_WAITING
         self.error: str | None = None
@@ -224,6 +244,11 @@ class AIPlanner:
         self._store: Store[dict[str, Any]] = Store(
             hass, STORE_VERSION, run_store_key(entry_id)
         )
+
+    @property
+    def built_in(self) -> bool:
+        """Whether the built-in planner makes the plans, not a model."""
+        return self.backend is Backend.OPTIMIZER
 
     @property
     def has_heat_pump(self) -> bool:
@@ -293,7 +318,7 @@ class AIPlanner:
             self.last_run = self._auto_runs[-1]
         answer = data.get("answer")
         created = dt_util.parse_datetime(str(data.get("created")))
-        if not isinstance(answer, dict) or created is None:
+        if self.built_in or not isinstance(answer, dict) or created is None:
             return
         try:
             plan = ai_plan.validate_plan(
@@ -372,6 +397,22 @@ class AIPlanner:
             "expected_cost": plan.expected_cost if plan else None,
             "slots": [slot.as_dict() for slot in plan.slots] if plan else [],
             "loads": [load.as_dict() for load in plan.loads] if plan else [],
+            "joint": self.joint_attributes(),
+        }
+
+    def joint_attributes(self) -> dict[str, Any] | None:
+        """The built-in planner's figures for its plan; None without one."""
+        joint = self.joint if self.plan is not None else None
+        if joint is None:
+            return None
+        return {
+            "cost": round(joint.cost, 2),
+            "unmanaged_cost": round(joint.unmanaged_cost, 2),
+            "saving": round(joint.saving, 2),
+            "car_planned_kwh": round(joint.car_planned_wh / 1000, 1),
+            "car_short_kwh": round(joint.car_short_wh / 1000, 1),
+            "plans_car": self.plans_car,
+            "hours": [hour.as_dict() for hour in joint.hours],
         }
 
     # ── Tick ─────────────────────────────────────────────────────────────
@@ -395,6 +436,8 @@ class AIPlanner:
     def _run_due(self, now: datetime) -> bool:
         if self._started is not None and now - self._started < FIRST_RUN_AFTER:
             return False
+        if self.built_in:
+            return self.last_run is None or now - self.last_run >= OPTIMIZER_INTERVAL
         if self.runs_in_window(now) >= self.runs_per_day:
             return False
         if self.last_run is None:
@@ -429,15 +472,19 @@ class AIPlanner:
         """Ask the model for a plan and keep it when it checks out."""
         now = dt_util.utcnow()
         self.last_run = now
-        if automatic:
+        if automatic and not self.built_in:
             self._auto_runs.append(now)
             await self._async_save()
+        answer: dict[str, Any]
         try:
-            plan, answer = await self._async_plan(now)
+            if self.built_in:
+                plan, answer = await self._async_joint_plan(now), {}
+            else:
+                plan, answer = await self._async_plan(now)
         except PlanError as err:
             self.status = STATUS_INVALID
             self.error = str(err)
-            _LOGGER.warning("Energy Manager: the AI plan was refused: %s", err)
+            _LOGGER.warning("Energy Manager: the plan was refused: %s", err)
         except Exception as err:  # pylint: disable=broad-exception-caught
             self.status = STATUS_FAILED
             self.error = describe_error(err)
@@ -448,9 +495,10 @@ class AIPlanner:
                 _LOGGER.debug("The AI planner's error", exc_info=err)
         else:
             self.plan = plan
-            self._plan_answer = answer
+            self._plan_answer = answer or None
             self.status = STATUS_OK
-            await self._async_save()
+            if not self.built_in:
+                await self._async_save()
             self.error = None
             _LOGGER.debug(
                 "Energy Manager: new AI plan, %d slot(s) until %s",
@@ -498,6 +546,199 @@ class AIPlanner:
             self._limits(),
         )
         return plan, dict(raw)
+
+    # ── Built-in planner ─────────────────────────────────────────────────
+
+    async def _async_joint_plan(self, now: datetime) -> Plan:
+        """A plan for the battery, the EV charger and the heat pump together
+        (joint_plan.py), worked out in the executor."""
+        inputs = await self._async_joint_inputs(now)
+        joint = await self._hass.async_add_executor_job(joint_plan.solve, inputs)
+        self.joint = joint
+        _LOGGER.debug(
+            "Energy Manager: built-in plan for %d hour(s), cost %.2f EUR, "
+            "without steering %.2f EUR",
+            len(joint.hours),
+            joint.cost,
+            joint.unmanaged_cost,
+        )
+        return joint.as_plan(now)
+
+    async def _async_joint_inputs(self, now: datetime) -> joint_plan.PlanInputs:
+        """The coming hours with their prices, solar, house use and the heat
+        pump's use, the battery, the car and the import limit."""
+        if self._tariff is None:
+            raise PlanError("the built-in planner needs the dynamic prices")
+        rows = ai_plan.hourly_prices(
+            self._tariff.import_slots, self._tariff.export_slots, now, self._horizon
+        )
+        self.price_hours = len(rows)
+        if not rows:
+            raise PlanError("no electricity prices for the coming hours")
+        tz = dt_util.get_default_time_zone()
+        solar = {
+            datetime.fromisoformat(row["start"]): float(row["solar_w"])
+            for row in await self._async_solar_forecast(tz, now)
+        }
+        starts = [datetime.fromisoformat(row["start"]) for row in rows]
+        heat = await self._async_heat_use(now, starts)
+        thermal = self._thermal(starts)
+        battery = self._engine.battery_view()
+        econ = self._tariff.economics
+        hours: list[joint_plan.Hour] = []
+        for index, (row, start) in enumerate(zip(rows, starts, strict=True)):
+            begin = max(start, now)
+            length = (start + ai_plan.SLOT - begin).total_seconds() / 3600
+            floor_w, target_w, preheat_w = heat[index]
+            hours.append(
+                joint_plan.Hour(
+                    start=begin,
+                    end=start + ai_plan.SLOT,
+                    import_price=row["import"],
+                    export_price=row["export"] if row["export"] is not None else 0.0,
+                    solar_wh=solar.get(start, 0.0) * length,
+                    base_wh=battery.load_w * length,
+                    heat_floor_wh=floor_w * length,
+                    heat_target_wh=target_w * length,
+                    heat_preheat_wh=preheat_w * length,
+                )
+            )
+        heat_spec = (
+            joint_plan.HeatSpec(self._comfort(), self._preheat_offset > 0, thermal)
+            if self.heating_preview_inputs() is not None
+            else None
+        )
+        return joint_plan.PlanInputs(
+            hours=tuple(hours),
+            battery=joint_plan.BatterySpec(
+                capacity_wh=battery.capacity_wh,
+                soc=battery.soc,
+                soc_min=battery.soc_min,
+                soc_max=battery.soc_max,
+                max_charge_w=battery.max_charge_w,
+                max_discharge_w=battery.max_discharge_w,
+                efficiency=econ.efficiency,
+                wear_cost=econ.wear_cost,
+                grid_charge=self._grid_charge,
+                export=self._export,
+            ),
+            car=self._car_spec(now, starts),
+            heat=heat_spec,
+            import_limit_w=self._site_import_limit(),
+        )
+
+    async def _async_heat_use(
+        self, now: datetime, starts: list[datetime]
+    ) -> list[tuple[float, float, float]]:
+        """The heat pump's power (W) per coming hour at the comfort floor, at
+        the target and when preheating: by the temperature model with the
+        outdoor temperature of every hour; else its typical use at that hour
+        of the day, else its rated power, for heating to the target (and
+        nothing at the floor). Zeros without a heat pump or a target."""
+        inputs = self.heating_preview_inputs()
+        if inputs is None:
+            return [(0.0, 0.0, 0.0)] * len(starts)
+        target, minimum, rated_w = inputs
+        await self.usage.async_refresh(now)
+        local = [dt_util.as_local(start) for start in starts]
+        outdoor = self.usage.outdoor(local)
+        model = self.usage.model
+        if model is not None and outdoor is not None:
+            floor = ai_plan.comfort_floor(target, minimum, self._comfort())
+            return [
+                (
+                    model.kwh(floor, temp) * 1000,
+                    model.kwh(target, temp) * 1000,
+                    model.kwh(target + self._preheat_offset, temp) * 1000,
+                )
+                for temp in outdoor
+            ]
+        usage = comfort_preview.guessed_usage(local, self.usage.profile)
+        watts = [kwh * 1000 for kwh in usage] if usage else [rated_w] * len(starts)
+        return [(0.0, w, w) for w in watts]
+
+    def _thermal(self, starts: list[datetime]) -> joint_plan.ThermalSpec | None:
+        """The house as a heat battery, when there is a heat pump, the
+        temperature model fitted on its history, the outdoor temperature of
+        every hour and the indoor temperature now. Its heat demand line is
+        the heat loss and, times the house's time constant, its capacity;
+        without a COP line the model counts electricity as heat (COP 1)."""
+        inputs = self.heating_preview_inputs()
+        model = self.usage.model
+        if inputs is None or model is None:
+            return None
+        outdoor = self.usage.outdoor([dt_util.as_local(start) for start in starts])
+        indoor = self.indoor_now()
+        if outdoor is None or indoor is None:
+            return None
+        target, minimum, rated_w = inputs
+        slope = model.demand.slope
+        cops = tuple(model.cop_at(temp) or 1.0 for temp in outdoor)
+        return joint_plan.ThermalSpec(
+            indoor=indoor,
+            target=target,
+            floor=ai_plan.comfort_floor(target, minimum, self._comfort()),
+            top=target + self._preheat_offset,
+            loss_base_w=model.demand.base,
+            loss_w_per_c=slope,
+            capacity_wh_per_c=slope * self._house_hours,
+            max_heat_w=rated_w * min(cops),
+            outdoor=tuple(outdoor),
+            cop=cops,
+        )
+
+    def indoor_now(self) -> float | None:
+        """The indoor temperature now: its sensor, else the thermostat's."""
+        indoor = self._number(self._indoor_entity)
+        if indoor is None:
+            indoor = self._number(self.climate_entity, "current_temperature")
+        return indoor
+
+    def _car_spec(
+        self, now: datetime, starts: list[datetime]
+    ) -> joint_plan.CarSpec | None:
+        """The car's charge for the plan, when the plan places it: EV
+        steering on, a charge level from 1 to 9 and the car's charge level
+        known. Its ready time is the next time the clock reaches the EV
+        ready-by hour."""
+        ev = getattr(self._engine, "ev", None)
+        self.plans_car = False
+        if ev is None or not ev.steering:
+            return None
+        if not 0 < ev.charge_level < 10:
+            return None
+        car = ev.car()
+        if car is None:
+            return None
+        self.plans_car = True
+        config = ev.config
+        local = dt_util.as_local(now)
+        ready = local.replace(
+            hour=int(self._engine.em_param("ev_ready_by")) % 24,
+            minute=0,
+            second=0,
+            microsecond=0,
+        )
+        if ready <= local:
+            ready += timedelta(days=1)
+        return joint_plan.CarSpec(
+            entity_id=config.switch_entity,
+            need_wh=car.need_kwh / comfort_preview.EV_CHARGE_EFFICIENCY * 1000,
+            top_w=config.watts(config.top_current_a),
+            min_w=config.watts(config.min_current_a),
+            ready_index=sum(1 for start in starts if start < ready),
+        )
+
+    def _site_import_limit(self) -> float | None:
+        """The most the site may import: the planner's import limit, else
+        the EV charger's main fuse on its phases."""
+        if self._import_limit_w is not None:
+            return self._import_limit_w
+        ev = getattr(self._engine, "ev", None)
+        if ev is not None and ev.config.main_fuse_a:
+            config = ev.config
+            return config.main_fuse_a * config.voltage * config.phases
+        return None
 
     # ── Model ────────────────────────────────────────────────────────────
 
@@ -660,9 +901,7 @@ class AIPlanner:
 
     def _heating_inputs(self, now: datetime) -> dict[str, Any]:
         climate = self._hass.states.get(self.climate_entity or "")
-        indoor = self._number(self._indoor_entity)
-        if indoor is None:
-            indoor = self._number(self.climate_entity, "current_temperature")
+        indoor = self.indoor_now()
         target = self.target_temperature()
         return {
             "indoor_temp_c": indoor,
@@ -734,7 +973,11 @@ class AIPlanner:
 
     def worth_heating(self, now: datetime) -> bool:
         """Whether now is an hour to heat to the target in, by the comfort
-        setting: free energy, or a price within its limit."""
+        setting: free energy, or a price within its limit. The built-in
+        planner has weighed that already: its plan's normal and preheat
+        hours."""
+        if self.built_in and (slot := self.current_slot(now)) is not None:
+            return slot.heating in (HeatingAction.NORMAL, HeatingAction.PREHEAT)
         price = self._tariff.current_price(now) if self._tariff is not None else None
         return ai_plan.heating_affordable(
             price, self._max_heating_price(now), self._energy_free(now)
@@ -756,15 +999,25 @@ class AIPlanner:
                     await self._async_set_setpoint(own)
             return
         target = float(self._engine.em_param("ai_target_temperature"))
-        action = self.heating_action(now) or HeatingAction.NORMAL
-        self.worth_heating_now = self.worth_heating(now)
-        setpoint = ai_plan.heating_setpoint(
-            action,
-            ai_plan.HeatingSettings(
-                target, self._min_temp, self._comfort(), self._preheat_offset
-            ),
-            self.worth_heating_now,
+        settings = ai_plan.HeatingSettings(
+            target, self._min_temp, self._comfort(), self._preheat_offset
         )
+        slot = self.current_slot(now)
+        action = (slot.heating if slot else None) or HeatingAction.NORMAL
+        self.worth_heating_now = self.worth_heating(now)
+        if slot is not None and slot.setpoint_c is not None:
+            # The house as a heat battery: the plan's setpoint, kept within
+            # the comfort floor and the top of the band.
+            setpoint = round(
+                min(
+                    max(slot.setpoint_c, settings.floor), target + self._preheat_offset
+                ),
+                1,
+            )
+        else:
+            setpoint = ai_plan.heating_setpoint(
+                action, settings, self.worth_heating_now
+            )
         if setpoint == self._sent_setpoint:
             return
         if await self._async_set_setpoint(setpoint):

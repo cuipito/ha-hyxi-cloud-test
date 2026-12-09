@@ -1,6 +1,34 @@
-# AI energy planner
+# Energy planner
 
-The Energy Manager can ask a language model for an energy plan. It is off by default: turn on **AI energy planner** on the Energy Manager's options page.
+The Energy Manager can plan the battery, the EV charger and the heat pump ahead. It is off by default: turn on **Energy planner** on the Energy Manager's options page, then pick a planner:
+
+- **Built-in planner** (recommended): plans all three together on your own machine, without any AI, every 15 minutes. See [Built-in planner](#built-in-planner).
+- **AI model**: asks a language model for the plan, a few times a day. See [Which model](#which-model).
+
+## Built-in planner
+
+The built-in planner simulates the coming hours (up to the planning horizon, as far as prices are known) and searches for the cheapest plan, the way Predbat and EMHASS do. It needs the dynamic prices ([dynamic-tariffs.md](dynamic-tariffs.md)); it uses the feed-in prices, the battery's round-trip efficiency and wear cost from the price settings, the solar forecast, the house's use and, when set up, the car and the heat pump.
+
+It decides the three together, so they don't compete:
+
+- **Battery:** for every hour whether to charge (from solar or, when allowed, the grid), discharge, sell, hold or self-consume, by dynamic programming over its charge level. A kWh is only stored when a later hour pays for it after the losses and the wear. A self-consume hour can come with a discharge cap, so the battery covers the house but not a big load the grid covers more cheaply.
+- **Car** (EV steering on, a charge level from 1 to 9, and the car's charge level known, see [ev-charger.md](ev-charger.md)): the charge it needs to reach the EV target charge level, placed in the cheapest hours before **EV ready by** (07:00 by default), solar the battery would otherwise sell first, within the import limit (the planner's, else the main fuse).
+- **Heat pump** (a thermostat set up): the house is used as a **heat battery**, see below.
+
+Each hour gets a marginal price: what one more kWh costs then, given what the battery does (the import price, a lower feed-in price when solar is sold, or the value of the battery's stored energy). The car and the heat pump are placed by those prices and the battery is planned again around them, for a few rounds until nothing moves.
+
+The plan is executed like any other plan, while **Follow AI plan** is on, through the same safety rules (see [Safety](#safety)). The plan sensor's `joint` attribute and the card's **Plan** tab show it hour by hour, with what it costs against not steering at all (the battery self-consuming, the car charging straight away and the thermostat at the target).
+
+### The house as a heat battery
+
+With the heat pump's temperature model (an outdoor temperature sensor with history, see [dashboard-card.md](dashboard-card.md)), the indoor temperature and the outdoor temperature forecast, the planner follows the indoor temperature hour by hour:
+
+- The model's heat demand line is the house's heat loss: base plus watts per degree between indoor and outdoor. With a COP sensor the heat pump's COP follows the outdoor temperature; without it, electricity counts as heat.
+- **House cooling time** (heat pump page, 40 h by default) is how long the house takes to lose about two thirds of its warmth above the outdoor temperature with the heating off. Times the heat loss per degree it gives how much heat the house stores per degree. Use a higher value for a well-insulated or heavy house.
+- The temperature may move between the comfort floor and the target plus the **preheat offset**. The planner searches for the cheapest path: heat put in early, in cheap or solar hours, is stored in the house and spends itself in the dear ones, while the heat pump rests. Hours below the target cost comfort, weighted by the **Comfort vs cost** setting: at comfort first the house stays at the target; at cost first it may cool to the floor.
+- Every hour gets a thermostat setpoint, which the Energy Manager gives the thermostat while **Steer heating** is on, never below the floor or above the target plus the preheat offset.
+
+Without the temperature model the heat pump heats to the target in free hours (solar sold, or a price of zero or less, preheating there) and in the hours the comfort setting allows by marginal price, and keeps the floor in the others.
 
 ## Which model
 

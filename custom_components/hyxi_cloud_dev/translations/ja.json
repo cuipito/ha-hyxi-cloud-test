@@ -163,7 +163,7 @@
           "em_dry_run": "ドライラン モード (API呼び出しなし)",
           "em_tariff_supplier": "電力会社（変動料金）",
           "em_ev_enabled": "EV充電器（任意）",
-          "em_ai_enabled": "AI エネルギープランナー（任意）",
+          "em_ai_enabled": "エネルギープランナー (任意)",
           "go_back": "前のページに戻る"
         },
         "data_description": {
@@ -171,7 +171,7 @@
           "em_big_load_entities": "EV充電器やヒートポンプなど大型負荷の電力センサー。エネルギーマネージャーはこれらにバッテリーを放電しません。いずれかが稼働中で太陽光で賄えない間、バッテリーは家のその他の負荷だけを賄い、高負荷バッテリーアシストもこれらを除外します。数秒ごとに更新されるセンサーを使用してください。エネルギーダッシュボードから提案：過去30日間に1時間以内で1 kWh以上を使用したデバイス。電気ケトルのような短いピークや冷蔵庫のような小さな常時負荷は除外されます。",
           "em_tariff_supplier": "Energy Manager が変動電気料金を読み取れるように電力会社を選択してください。固定料金の契約では \"No dynamic prices\" のままにします。",
           "em_ev_enabled": "Energy ManagerがEV充電器をオン/オフし、太陽光の余剰に合わせて充電電流を設定します。設定は次のページにあります。",
-          "em_ai_enabled": "AI モデルが料金、太陽光予測、気温をもとにバッテリー、ヒートポンプ、大型負荷を計画します。データは次に選ぶモデルに送られます。"
+          "em_ai_enabled": "価格、太陽光予測、気温からバッテリー、ヒートポンプ、EV 充電器、大型負荷を計画します: 内蔵プランナー、または次に選ぶ AI モデルで (その場合データはそのモデルに送られます)。"
         }
       },
       "em_ev_charger": {
@@ -267,10 +267,11 @@
         }
       },
       "em_ai_backend": {
-        "title": "AI モデル",
-        "description": "Energy Manager はどの方法でモデルに接続しますか？ AI タスクは Home Assistant に設定された AI 統合（OpenAI、Google Gemini、Anthropic Claude、Ollama など）を使います。ローカルの llama.cpp、LM Studio、vLLM サーバーには OpenAI 互換エンドポイントを使います。",
+        "title": "プランナー",
+        "description": "エネルギー計画を作るプランナーはどれですか? 内蔵プランナーは AI を使わずに、このマシン上で 15 分ごとにバッテリー、EV 充電器、ヒートポンプをまとめて計画します。または AI モデルに計画させます: AI タスクは Home Assistant に設定された AI 統合 (OpenAI、Google Gemini、Anthropic Claude、Ollama など) を使用します。ローカルの llama.cpp、LM Studio、vLLM サーバーには OpenAI 互換エンドポイントを使用してください。",
         "menu_options": {
-          "em_ai_ai_task": "Home Assistant の AI 統合の AI タスク（推奨）",
+          "em_ai_optimizer": "内蔵プランナー、AI なし (推奨)",
+          "em_ai_ai_task": "Home Assistant AI 統合の AI タスク",
           "em_ai_openai": "OpenAI 互換エンドポイント（llama.cpp、LM Studio、vLLM など）",
           "go_back": "前のページに戻る"
         }
@@ -328,13 +329,15 @@
           "em_ai_heat_pump_rated_w": "ヒートポンプ定格電力（任意）",
           "em_ai_preheat_offset": "予熱幅",
           "em_ai_min_temp": "最低室温",
+          "em_ai_house_time_constant_h": "住宅の冷却時間",
           "go_back": "前のページに戻る"
         },
         "data_description": {
           "em_ai_preheat_offset": "計画が目標より上に予熱できる幅、およびエコ時間に下げられる幅。",
           "em_ai_min_temp": "家はこれより冷えません。快適度 10 では目標を維持します。",
           "em_ai_indoor_temp_entity": "空欄にするとサーモスタット自身の温度を使用します。",
-          "em_ai_heat_pump_power_entity": "大きな負荷としても数えられるため、そちらに追加する必要はありません。"
+          "em_ai_heat_pump_power_entity": "大きな負荷としても数えられるため、そちらに追加する必要はありません。",
+          "em_ai_house_time_constant_h": "暖房を止めたときに住宅がどれだけゆっくり冷えるか: 外気温を上回る熱の約 3 分の 2 を失うまでの時間です。一般的な断熱住宅は 40 時間、高断熱または重量構造の住宅はそれ以上です。内蔵プランナーはこれを使って安い時間帯に住宅へ熱を蓄えます。"
         }
       }
     },
@@ -1150,6 +1153,9 @@
       },
       "em_ev_target_soc": {
         "name": "EV目標充電レベル"
+      },
+      "em_ev_ready_by": {
+        "name": "EV 完了時刻"
       }
     },
     "switch": {

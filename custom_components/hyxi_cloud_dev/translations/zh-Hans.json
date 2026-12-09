@@ -163,7 +163,7 @@
           "em_dry_run": "演练模式（不调用 API）",
           "em_tariff_supplier": "电力供应商（动态电价）",
           "em_ev_enabled": "电动车充电桩（可选）",
-          "em_ai_enabled": "AI 能源规划器（可选）",
+          "em_ai_enabled": "能源规划器（可选）",
           "go_back": "返回上一页"
         },
         "data_description": {
@@ -171,7 +171,7 @@
           "em_big_load_entities": "电动汽车充电桩或热泵等大功率负载的功率传感器。能源管理器不会让电池向它们放电：当其中之一运行且太阳能无法覆盖时，电池只供应房屋其余部分，高负载电池辅助也会将其排除。请使用每隔几秒更新一次的传感器。根据能源仪表板建议：过去 30 天内在一小时内用电 1 kWh 或以上的设备。电水壶这类短时峰值和冰箱这类小的持续负载不包括在内。",
           "em_tariff_supplier": "选择你的供应商，让 Energy Manager 能读取你的动态电价。固定电价合同请保留 \"No dynamic prices\"。",
           "em_ev_enabled": "让 Energy Manager 开关电动车充电桩，并按光伏余电设置充电电流。设置在下一页。",
-          "em_ai_enabled": "让 AI 模型根据电价、光伏预测和温度规划电池、热泵和大功率负载。数据会发送到下一步选择的模型。"
+          "em_ai_enabled": "根据电价、光伏预测和温度规划电池、热泵、电动车充电桩和大功率负载：使用内置规划器，或使用接下来选择的 AI 模型（数据将发送给该模型）。"
         }
       },
       "em_ev_charger": {
@@ -267,10 +267,11 @@
         }
       },
       "em_ai_backend": {
-        "title": "AI 模型",
-        "description": "Energy Manager 如何访问模型？AI 任务使用 Home Assistant 中已设置的 AI 集成（OpenAI、Google Gemini、Anthropic Claude、Ollama 等）。本地 llama.cpp、LM Studio 或 vLLM 服务器请使用 OpenAI 兼容端点。",
+        "title": "规划器",
+        "description": "由哪个规划器制定能源计划？内置规划器每 15 分钟在本机上一起规划电池、电动车充电桩和热泵，不使用 AI。也可以让 AI 模型规划：AI 任务使用 Home Assistant 中设置的 AI 集成（OpenAI、Google Gemini、Anthropic Claude、Ollama 等）；本地 llama.cpp、LM Studio 或 vLLM 服务器请使用 OpenAI 兼容端点。",
         "menu_options": {
-          "em_ai_ai_task": "Home Assistant AI 集成的 AI 任务（推荐）",
+          "em_ai_optimizer": "内置规划器，无 AI（推荐）",
+          "em_ai_ai_task": "Home Assistant AI 集成的 AI 任务",
           "em_ai_openai": "OpenAI 兼容端点（llama.cpp、LM Studio、vLLM 等）",
           "go_back": "返回上一页"
         }
@@ -328,13 +329,15 @@
           "em_ai_heat_pump_rated_w": "热泵额定功率（可选）",
           "em_ai_preheat_offset": "预热幅度",
           "em_ai_min_temp": "最低室内温度",
+          "em_ai_house_time_constant_h": "房屋冷却时间",
           "go_back": "返回上一页"
         },
         "data_description": {
           "em_ai_preheat_offset": "计划可高于目标预热的幅度，以及在节能时段低于目标的幅度。",
           "em_ai_min_temp": "房屋温度不会低于此值。舒适度为 10 时保持目标温度。",
           "em_ai_indoor_temp_entity": "留空则使用恒温器自身的温度。",
-          "em_ai_heat_pump_power_entity": "也计为大负载，无需在那里再添加。"
+          "em_ai_heat_pump_power_entity": "也计为大负载，无需在那里再添加。",
+          "em_ai_house_time_constant_h": "关闭供暖时房屋冷却的快慢：失去高于室外温度部分约三分之二热量所需的小时数。普通保温房屋约 40 小时；保温好或结构厚重的房屋更高。内置规划器用它在便宜时段把热量储存在房屋中。"
         }
       }
     },
@@ -1150,6 +1153,9 @@
       },
       "em_ev_target_soc": {
         "name": "电动车目标电量"
+      },
+      "em_ev_ready_by": {
+        "name": "电动车就绪时间"
       }
     },
     "switch": {

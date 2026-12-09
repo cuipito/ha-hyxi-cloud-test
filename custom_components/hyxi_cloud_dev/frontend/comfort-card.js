@@ -9,7 +9,7 @@
  *
  *   type: custom:hyxi-dev-comfort-card
  *   entity: sensor.<energy manager>_comfort_and_cost_preview
- *   show: heat_pump      # optional: heat_pump, ev or battery, else all with tabs
+ *   show: heat_pump      # optional: plan, heat_pump, ev or battery, else all with tabs
  *   title: Comfort & cost  # optional
  *
  * The same file defines the sidebar's Energy Manager page (PANEL), which shows
@@ -17,12 +17,17 @@
  *
  * The battery tab has no slider: it shows the hours the battery charges from
  * the grid and sells to it, with the kWh, the cost and the earnings.
+ *
+ * The plan tab, there with the built-in planner, shows its joint plan hour by
+ * hour: the battery, the car's charge and the heat pump with its setpoint
+ * and the indoor temperature the house is planned to reach, what each hour
+ * costs, and the plan's cost against not steering.
  */
 
 const CARD = "hyxi-dev-comfort-card";
 const PANEL = "hyxi-dev-energy-panel";
 const BLUE = "#165EFF";
-const MODES = ["heat_pump", "ev", "battery"];
+const MODES = ["plan", "heat_pump", "ev", "battery"];
 
 const TEXT = {
   en: {
@@ -114,6 +119,29 @@ const TEXT = {
     car_full: "at its {target}% target",
     car_note: "The car's charge is worked out from its {capacity} kWh battery up to the EV target charge level ({target}%), with about 10% charging losses, spread evenly over the hours.",
     car_no_fit: "It doesn't fit in the coming hours at the charger's top power.",
+    plan: "Plan",
+    plan_cost: "Plan cost",
+    plan_hours: "{n} h ahead",
+    plan_car: "Car",
+    plan_car_sub: "planned",
+    plan_car_short: "{kwh} kWh short",
+    plan_this: "This plan",
+    plan_time: "Time",
+    plan_price: "Price",
+    plan_battery: "Battery",
+    plan_heat: "Heat pump",
+    plan_cost_col: "Cost",
+    plan_follow: "The Energy Manager follows this plan.",
+    plan_not_followed: "Only a preview: turn on Follow AI plan to let the Energy Manager carry it out.",
+    plan_note: "The built-in planner plans the battery, the car and the heat pump together every 15 minutes, using the house as a heat battery: heat stored in cheap hours spends itself in the dear ones.",
+    b_charge: "charge",
+    b_discharge: "discharge",
+    b_self_consume: "self-use",
+    b_hold: "hold",
+    h_off: "rest",
+    h_eco: "eco",
+    h_normal: "target",
+    h_preheat: "preheat",
   },
   nl: {
     title: "Comfort & kosten",
@@ -204,6 +232,29 @@ const TEXT = {
     car_full: "op het doel van {target}%",
     car_note: "De laadbeurt is berekend met de accu van {capacity} kWh tot het EV-doellaadniveau ({target}%), met ongeveer 10% laadverlies, gelijk verdeeld over de uren.",
     car_no_fit: "Op het volle laadvermogen past het niet in de komende uren.",
+    plan: "Plan",
+    plan_cost: "Kosten plan",
+    plan_hours: "{n} uur vooruit",
+    plan_car: "Auto",
+    plan_car_sub: "gepland",
+    plan_car_short: "{kwh} kWh tekort",
+    plan_this: "Dit plan",
+    plan_time: "Tijd",
+    plan_price: "Prijs",
+    plan_battery: "Batterij",
+    plan_heat: "Warmtepomp",
+    plan_cost_col: "Kosten",
+    plan_follow: "Het energiebeheer volgt dit plan.",
+    plan_not_followed: "Alleen een voorbeeld: zet AI-plan volgen aan om het energiebeheer het te laten uitvoeren.",
+    plan_note: "De ingebouwde planner plant de batterij, de auto en de warmtepomp samen, elke 15 minuten, en gebruikt het huis als warmtebatterij: warmte die in goedkope uren is opgeslagen, wordt in de dure uren verbruikt.",
+    b_charge: "laden",
+    b_discharge: "ontladen",
+    b_self_consume: "eigen gebruik",
+    b_hold: "vasthouden",
+    h_off: "rust",
+    h_eco: "eco",
+    h_normal: "doel",
+    h_preheat: "voorverwarmen",
   },
 };
 
@@ -383,7 +434,11 @@ class HyxiComfortCard extends HTMLElement {
       tab.classList.toggle("active", tab.dataset.mode === this._mode)
     );
     const hours = this._stateObj.attributes.hours || [];
-    root.querySelector(".slider").hidden = this._mode === "battery";
+    root.querySelector(".slider").hidden = this._mode === "battery" || this._mode === "plan";
+    if (this._mode === "plan") {
+      this._plan(root, section);
+      return;
+    }
     if (this._mode === "battery") {
       this._battery(root, section, hours);
       return;
@@ -602,6 +657,83 @@ class HyxiComfortCard extends HTMLElement {
     root.querySelector(".note").textContent = hours.length
       ? notes.join(" ")
       : this._t("no_prices");
+  }
+
+  _plan(root, plan) {
+    const hours = plan.hours || [];
+    const kwh = (value) => `${this._number(value, 1)}\u00a0kWh`;
+    const tiles = [
+      this._tile(this._t("plan_cost"), this._euro(plan.cost), this._t("plan_hours", { n: hours.length })),
+    ];
+    if (plan.plans_car) {
+      tiles.push(
+        this._tile(
+          this._t("plan_car"),
+          kwh(plan.car_planned_kwh),
+          plan.car_short_kwh > 0
+            ? this._t("plan_car_short", { kwh: this._number(plan.car_short_kwh, 1) })
+            : this._t("plan_car_sub")
+        )
+      );
+    }
+    root.querySelector(".tiles").innerHTML = tiles.join("");
+    root.querySelector(".saving").innerHTML = this._saving(
+      this._t("without_steering"),
+      plan.unmanaged_cost,
+      this._t("plan_this"),
+      plan.cost,
+      plan.saving
+    );
+    root.querySelector(".chart").innerHTML = "";
+    root.querySelector(".legend").innerHTML = "";
+    root.querySelector(".band").innerHTML = "";
+    root.querySelector(".extra").innerHTML = hours.length ? this._planTable(hours, plan.plans_car) : "";
+    root.querySelector(".note").textContent = hours.length
+      ? `${this._t(plan.follow ? "plan_follow" : "plan_not_followed")} ${this._t("plan_note")}`
+      : this._t("no_prices");
+  }
+
+  _planTable(hours, car) {
+    const config = this._hass.config || {};
+    const locale = this._hass.locale || {};
+    const clock = new Intl.DateTimeFormat(locale.language || "en", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: locale.time_zone === "local" ? undefined : config.time_zone,
+    });
+    const heat = hours.some((hour) => hour.heating);
+    const head = [
+      this._t("plan_time"),
+      this._t("plan_price"),
+      this._t("plan_battery"),
+      car ? this._t("plan_car") : null,
+      heat ? this._t("plan_heat") : null,
+      this._t("plan_cost_col"),
+    ].filter((cell) => cell !== null);
+    const rows = hours.map((hour) => {
+      const battery = `${this._t(`b_${hour.battery}`)} · ${this._number(hour.soc, 0)}%`;
+      const cells = [
+        clock.format(new Date(hour.start)),
+        this._euro(hour.marginal_price, 2),
+        escape(battery),
+      ];
+      if (car) cells.push(hour.car_kwh > 0 ? `${this._number(hour.car_kwh, 1)}\u00a0kWh` : "");
+      if (heat) {
+        // The indoor temperature the house reaches, the setpoint on hover.
+        const known = (value) => value !== null && value !== undefined;
+        const indoor = known(hour.indoor) ? ` → ${this._number(hour.indoor, 1)}\u00a0°C` : "";
+        const title = known(hour.setpoint)
+          ? ` title="${this._number(hour.setpoint, 1)} °C"`
+          : "";
+        cells.push(hour.heating ? `<span${title}>${this._t(`h_${hour.heating}`)}${indoor}</span>` : "");
+      }
+      cells.push(this._euro(hour.cost));
+      return `<tr class="${hour.battery}">${cells.map((cell) => `<td>${cell}</td>`).join("")}</tr>`;
+    });
+    return `<div class="plan-table"><table>
+        <thead><tr>${head.map((cell) => `<th>${cell}</th>`).join("")}</tr></thead>
+        <tbody>${rows.join("")}</tbody>
+      </table></div>`;
   }
 
   _batteryRows(section, hours) {
@@ -944,6 +1076,14 @@ const STYLE = `
   .row.charge .amount { color: var(--primary-text-color); }
   .row.export .amount { color: #128a5c; }
   .rows-empty { font-size: 0.8rem; color: var(--secondary-text-color); }
+  .plan-table { width: 100%; max-height: 320px; overflow: auto; border-radius: 10px; background: var(--hyxi-soft); }
+  .plan-table table { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+  .plan-table th { position: sticky; top: 0; background: var(--card-background-color, #fff); text-align: left; font-weight: 600;
+    color: var(--secondary-text-color); padding: 4px 6px; }
+  .plan-table td { padding: 3px 6px; white-space: nowrap; border-top: 1px solid var(--divider-color, #e0e0e0); }
+  .plan-table td:last-child, .plan-table th:last-child { text-align: right; }
+  .plan-table tr.charge td:nth-child(3) { color: var(--hyxi-blue); font-weight: 600; }
+  .plan-table tr.discharge td:nth-child(3) { color: #128a5c; font-weight: 600; }
 `;
 
 if (!customElements.get(PANEL)) {

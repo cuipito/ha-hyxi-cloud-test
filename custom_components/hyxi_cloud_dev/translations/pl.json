@@ -163,7 +163,7 @@
           "em_dry_run": "Tryb próbny (bez wywołań API)",
           "em_tariff_supplier": "Sprzedawca energii (ceny dynamiczne)",
           "em_ev_enabled": "Ładowarka EV (opcjonalnie)",
-          "em_ai_enabled": "Planer energii AI (opcjonalnie)",
+          "em_ai_enabled": "Planista energii (opcjonalnie)",
           "go_back": "Wróć do poprzedniej strony"
         },
         "data_description": {
@@ -171,7 +171,7 @@
           "em_big_load_entities": "Czujniki mocy dużych odbiorników, takich jak ładowarka samochodu elektrycznego lub pompa ciepła. Menedżer energii nie rozładowuje do nich baterii: gdy któryś działa, a słońce go nie pokrywa, bateria pokrywa tylko resztę domu, a wsparcie baterii przy dużym obciążeniu je pomija. Używaj czujników aktualizowanych co kilka sekund. Sugerowane z panelu Energia: urządzenia, które w ciągu ostatnich 30 dni zużyły 1 kWh lub więcej w ciągu jednej godziny. Krótkie szczyty, jak czajnik, i małe stałe odbiorniki, jak lodówka, są pomijane.",
           "em_tariff_supplier": "Wybierz sprzedawcę, aby Energy Manager mógł odczytywać Twoje dynamiczne ceny energii. Przy umowie ze stałą ceną zostaw \"No dynamic prices\".",
           "em_ev_enabled": "Pozwól Energy Managerowi włączać ładowarkę EV i ustawiać jej prąd według nadwyżki słonecznej. Ustawienia są na następnej stronie.",
-          "em_ai_enabled": "Model AI planuje baterię, pompę ciepła i duże odbiorniki na podstawie cen, prognozy PV i temperatur. Dane trafiają do modelu wybranego w następnym kroku."
+          "em_ai_enabled": "Planuj baterię, pompę ciepła, ładowarkę EV i duże odbiorniki na podstawie cen, prognozy słonecznej i temperatur: wbudowanym planistą lub modelem AI wybranym dalej (dane trafiają wtedy do tego modelu)."
         }
       },
       "em_ev_charger": {
@@ -267,10 +267,11 @@
         }
       },
       "em_ai_backend": {
-        "title": "Model AI",
-        "description": "Jak Energy Manager ma łączyć się z modelem? Zadania AI korzystają z integracji AI skonfigurowanych w Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama i inne). Dla lokalnego serwera llama.cpp, LM Studio lub vLLM użyj endpointu zgodnego z OpenAI.",
+        "title": "Planista",
+        "description": "Który planista tworzy plan energetyczny? Wbudowany planista planuje razem baterię, ładowarkę EV i pompę ciepła co 15 minut na tej maszynie, bez AI. Albo pozwól planować modelowi AI: zadania AI używają integracji AI skonfigurowanych w Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama i inne); dla lokalnego serwera llama.cpp, LM Studio lub vLLM użyj endpointu zgodnego z OpenAI.",
         "menu_options": {
-          "em_ai_ai_task": "Zadanie AI z integracji AI Home Assistant (zalecane)",
+          "em_ai_optimizer": "Wbudowany planista, bez AI (zalecane)",
+          "em_ai_ai_task": "Zadanie AI integracji AI Home Assistant",
           "em_ai_openai": "Endpoint zgodny z OpenAI (llama.cpp, LM Studio, vLLM, ...)",
           "go_back": "Wróć do poprzedniej strony"
         }
@@ -328,13 +329,15 @@
           "em_ai_heat_pump_rated_w": "Moc znamionowa pompy ciepła (opcjonalnie)",
           "em_ai_preheat_offset": "Zakres podgrzewania",
           "em_ai_min_temp": "Minimalna temperatura wewnętrzna",
+          "em_ai_house_time_constant_h": "Czas wychładzania domu",
           "go_back": "Wróć do poprzedniej strony"
         },
         "data_description": {
           "em_ai_preheat_offset": "O ile powyżej celu plan może podgrzać i o ile zejść poniżej w godzinach eco.",
           "em_ai_min_temp": "Dom nigdy nie wychłodzi się poniżej tej wartości. Przy komforcie 10 pozostaje na celu.",
           "em_ai_indoor_temp_entity": "Pozostaw puste, aby użyć temperatury samego termostatu.",
-          "em_ai_heat_pump_power_entity": "Liczy się też jako duży odbiornik, więc nie trzeba go tam dodawać."
+          "em_ai_heat_pump_power_entity": "Liczy się też jako duży odbiornik, więc nie trzeba go tam dodawać.",
+          "em_ai_house_time_constant_h": "Jak wolno dom się wychładza przy wyłączonym ogrzewaniu: godziny, w których traci około dwóch trzecich ciepła ponad temperaturę zewnętrzną. 40 h pasuje do typowo ocieplonego domu; więcej dla dobrze ocieplonego lub masywnego domu. Wbudowany planista używa tego, by magazynować ciepło w domu w tanich godzinach."
         }
       }
     },
@@ -1150,6 +1153,9 @@
       },
       "em_ev_target_soc": {
         "name": "EV: docelowy poziom naładowania"
+      },
+      "em_ev_ready_by": {
+        "name": "EV gotowy o"
       }
     },
     "switch": {

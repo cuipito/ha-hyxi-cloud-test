@@ -35,10 +35,6 @@ _LOGGER = logging.getLogger(__name__)
 
 # How often the preview moves on with the clock, besides price updates.
 REFRESH = timedelta(minutes=5)
-# How much of the heat pump's power history its usage guess is made from,
-# and how often that guess is made again.
-USAGE_HISTORY = timedelta(days=7)
-USAGE_RELOAD = timedelta(hours=1)
 
 
 class ComfortPreviewSensor(SensorEntity):
@@ -50,7 +46,7 @@ class ComfortPreviewSensor(SensorEntity):
     _attr_icon = "mdi:tune-variant"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_native_unit_of_measurement = UnitOfTime.HOURS
-    _unrecorded_attributes = frozenset({"hours", "heat_pump", "ev"})
+    _unrecorded_attributes = frozenset({"hours", "heat_pump", "ev", "plan"})
 
     def __init__(self, coordinator, sn: str, device_info: DeviceInfo) -> None:
         """Initialize."""
@@ -62,10 +58,6 @@ class ComfortPreviewSensor(SensorEntity):
         self._attr_translation_key = "em_comfort_preview"
         self._attr_device_info = device_info
         self._preview: dict[str, Any] = {}
-        self._usage_profile: dict[int, float] = {}
-        self._usage_model: comfort_preview.UsageModel | None = None
-        self._outdoor_forecast: dict[datetime, float] = {}
-        self._usage_loaded: datetime | None = None
         self._unwatch: Any = None
 
     def _setting_entity(self, key: str) -> str | None:
@@ -95,7 +87,7 @@ class ComfortPreviewSensor(SensorEntity):
         )
         self.async_on_remove(self._stop_watching)
         self.async_on_remove(async_track_time_interval(self.hass, self._tick, REFRESH))
-        await self._async_load_usage()
+        await self._async_load_usage(dt_util.utcnow())
         self._update_preview()
         entity_id = self.entity_id
         await card.async_show_panel(self.hass, entity_id)
@@ -140,87 +132,16 @@ class ComfortPreviewSensor(SensorEntity):
         self._refresh()
 
     async def _tick(self, now: datetime) -> None:
-        if self._usage_loaded is None or now - self._usage_loaded >= USAGE_RELOAD:
-            await self._async_load_usage()
+        planner = planner_of(self._coordinator)
+        if planner is not None:
+            await planner.usage.async_refresh(now)
         self._refresh()
 
-    async def _async_load_usage(self) -> None:
-        """Make the heat pump's usage guess from its history over
-        USAGE_HISTORY: its hourly mean power per hour of the day, and, with
-        an outdoor temperature sensor, how its power follows the gap between
-        indoor and outdoor temperature (comfort_preview.fit_usage), with the
-        weather forecast to apply that to."""
-        now = dt_util.utcnow()
-        self._usage_loaded = now
+    async def _async_load_usage(self, now: datetime) -> None:
+        """Make the heat pump's usage guess (heat_usage.py)."""
         planner = planner_of(self._coordinator)
-        power = planner.heat_pump_power_entity if planner is not None else None
-        if planner is None or not power:
-            return
-        self._outdoor_forecast = await planner.async_outdoor_forecast(now)
-        outdoor, indoor = planner.outdoor_entity, planner.indoor_entity
-        cop = planner.heat_pump_cop_entity
-        history = await self._async_hourly_means(
-            now, {power: "W", outdoor: "°C", indoor: "°C", cop: ""}
-        )
-        self._usage_profile = comfort_preview.usage_profile(
-            (dt_util.as_local(start), mean) for start, mean in history[power].items()
-        )
-        target = planner.heating_preview_inputs()
-        # Without indoor history the house is taken to have been at its
-        # target.
-        indoor_history = history[indoor] if indoor else {}
-        self._usage_model = comfort_preview.fit_usage(
-            (
-                mean,
-                indoor_history.get(start, target[0] if target else 0.0),
-                history[outdoor][start],
-                history[cop].get(start) if cop else None,
-            )
-            for start, mean in history[power].items()
-            if outdoor
-            and start in history[outdoor]
-            and (target or start in indoor_history)
-        )
-
-    async def _async_hourly_means(
-        self, now: datetime, units: dict[str | None, str]
-    ) -> dict[str | None, dict[datetime, float]]:
-        """The recorder's hourly means of the given entities, by hour start
-        (UTC); empty for an entity without history or when it can't be
-        read."""
-        entities = {entity_id: unit for entity_id, unit in units.items() if entity_id}
-        means: dict[str | None, dict[datetime, float]] = {
-            entity_id: {} for entity_id in units
-        }
-        # Imported here: the recorder isn't loaded where Home Assistant runs
-        # without it.
-        from homeassistant.components.recorder import get_instance
-        from homeassistant.components.recorder.statistics import (
-            statistics_during_period,
-        )
-
-        try:
-            rows = await get_instance(self.hass).async_add_executor_job(
-                statistics_during_period,
-                self.hass,
-                now - USAGE_HISTORY,
-                None,
-                set(entities),
-                "hour",
-                {"power": "W", "temperature": "°C"},
-                {"mean"},
-            )
-        # The guess is only a convenience: any failure means no guess.
-        except Exception:  # pylint: disable=broad-exception-caught
-            _LOGGER.debug("Heat pump history unavailable", exc_info=True)
-            return means
-        for entity_id, hours in rows.items():
-            means[entity_id] = {
-                dt_util.utc_from_timestamp(row["start"]): mean
-                for row in hours
-                if (mean := row.get("mean")) is not None
-            }
-        return means
+        if planner is not None:
+            await planner.usage.async_load(now)
 
     @callback
     def _refresh(self) -> None:
@@ -252,9 +173,10 @@ class ComfortPreviewSensor(SensorEntity):
         inputs = planner.heating_preview_inputs() if planner is not None else None
         if inputs is not None:
             target, minimum, rated_w = inputs
-            usage = comfort_preview.guessed_usage(starts, self._usage_profile)
-            outdoor = self._outdoor(planner, starts)
-            model = self._usage_model if outdoor is not None else None
+            heat_usage = planner.usage
+            usage = comfort_preview.guessed_usage(starts, heat_usage.profile)
+            outdoor = heat_usage.outdoor(starts)
+            model = heat_usage.model if outdoor is not None else None
             preview["heat_pump"] = {
                 "setting_entity": self._setting_entity("ai_comfort"),
                 "comfort_end": "low"
@@ -272,7 +194,8 @@ class ComfortPreviewSensor(SensorEntity):
                 "model": model.as_dict() if model is not None else None,
                 "outdoor": outdoor if model is not None else None,
                 "outdoor_source": "forecast"
-                if starts and all(start in self._outdoor_forecast for start in starts)
+                if starts
+                and all(start in heat_usage.outdoor_forecast for start in starts)
                 else "now",
                 "levels": comfort_preview.heating_levels(
                     prices,
@@ -290,12 +213,17 @@ class ComfortPreviewSensor(SensorEntity):
                 "levels": comfort_preview.ev_levels(prices, top_w, ev.grid_allowance_w),
                 "best": comfort_preview.best_windows(prices, top_w),
             }
-            if (car := self._car(ev.config)) is not None:
+            if (car := ev.car()) is not None:
                 preview["ev"]["car"] = {
                     "target_entity": self._setting_entity("ev_target_soc"),
                     **comfort_preview.car_charge(prices, top_w, car),
                 }
         preview["battery"] = self._battery(planner, starts, rows, now)
+        if planner is not None and (joint := planner.joint_attributes()) is not None:
+            preview["plan"] = {
+                **joint,
+                "follow": bool(self._coordinator.engine.em_param("ai_follow_plan")),
+            }
         self._preview = preview
 
     def _battery(
@@ -357,34 +285,6 @@ class ComfortPreviewSensor(SensorEntity):
             kwh = min(slot.power_w or top_w, top_w) * hours / 1000
             entries.append((slot.start, action, kwh, price))
         return entries
-
-    def _outdoor(self, planner, starts: list[datetime]) -> list[float] | None:
-        """The outdoor temperature of each coming hour: the forecast's, else
-        the outdoor sensor's now; None when one is missing."""
-        now = planner.outdoor_now()
-        temps = [self._outdoor_forecast.get(start, now) for start in starts]
-        if not temps or any(temp is None for temp in temps):
-            return None
-        return [float(temp) for temp in temps if temp is not None]
-
-    def _car(self, config) -> comfort_preview.CarBattery | None:
-        """The car's battery, from its charge level sensor, its capacity and
-        the target charge level; None without them."""
-        capacity = config.car_capacity_kwh
-        state = (
-            self.hass.states.get(config.car_soc_entity)
-            if config.car_soc_entity and capacity
-            else None
-        )
-        if state is None:
-            return None
-        level = comfort_preview.car_level_kwh(
-            state.state, state.attributes.get("unit_of_measurement"), capacity
-        )
-        if level is None:
-            return None
-        target = self._coordinator.engine.em_param("ev_target_soc")
-        return comfort_preview.CarBattery(capacity, level, float(target))
 
     def _ev(self):
         engine = self._coordinator.engine

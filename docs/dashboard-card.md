@@ -31,6 +31,13 @@ After an update of the integration, reload the browser page once to get the new 
 
 ## What it shows
 
+**Plan** (with the built-in planner, see [ai-planner.md](ai-planner.md#built-in-planner)). No slider: the joint plan hour by hour.
+
+- Tiles: what the plan costs over its hours and, when it places the car's charge, how many kWh it plans for the car (or how many don't fit).
+- Saving: the cost **without steering** (the battery self-consuming, the car charging straight away, the thermostat at the target) next to the plan's.
+- Table: per hour the marginal price, what the battery does with its charge level, the car's kWh, the heat pump's action with the indoor temperature the house is planned to reach (hover it for the setpoint), and the hour's cost.
+- The note says whether the Energy Manager follows the plan (**Follow AI plan**).
+
 **Heat pump.** The slider is the **Comfort vs cost** setting: 0 puts comfort first, 10 puts cost first.
 
 - Tiles: how many of the coming hours heat to the target, how far the house may cool in the other hours (the comfort floor), and the expected cost of heating in those hours.
@@ -40,7 +47,7 @@ After an update of the integration, reload the browser page once to get the new 
   2. **Hour-of-day history**: the heat pump's average power at that hour over the last 7 days, costed in the hours that heat to the target.
   3. **Rated power**: the most it can cost, the heat pump at full power the whole hour.
 
-  The sensors need a state class (measurement) so the recorder keeps hourly statistics. Not taken into account yet: solar gain through the windows, and the house warming up or cooling down slowly (thermal mass), so preheating isn't modelled.
+  The sensors need a state class (measurement) so the recorder keeps hourly statistics. Not taken into account yet: solar gain through the windows, and the house warming up or cooling down slowly (thermal mass), so the card doesn't model preheating. The built-in planner does: see [the house as a heat battery](ai-planner.md#the-house-as-a-heat-battery).
 - Saving (with the temperature model): what heating costs **without steering**, the thermostat holding the target every hour, next to what it costs at this setting, and the difference. Comfort first saves nothing; the further you move towards cost first, the more it saves. Without the temperature model there's no fair "without steering" figure, so it isn't shown.
 - Temperature band: the minimum temperature, the floor for this setting and the target.
 

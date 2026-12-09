@@ -163,7 +163,7 @@
           "em_dry_run": "Próbafuttatás mód (API-hívások nélkül)",
           "em_tariff_supplier": "Energiaszolgáltató (dinamikus árak)",
           "em_ev_enabled": "EV-töltő (opcionális)",
-          "em_ai_enabled": "MI energiatervező (opcionális)",
+          "em_ai_enabled": "Energiatervező (opcionális)",
           "go_back": "Vissza az előző oldalra"
         },
         "data_description": {
@@ -171,7 +171,7 @@
           "em_big_load_entities": "Nagy fogyasztók, például elektromosautó-töltő vagy hőszivattyú teljesítményérzékelői. Az energiakezelő nem süti ki beléjük az akkumulátort: amíg valamelyik működik és a napenergia nem fedezi, az akkumulátor csak a ház többi részét fedezi, és a nagy terhelésű akkumulátortámogatás nem veszi őket figyelembe. Használjon néhány másodpercenként frissülő érzékelőket. Javaslat az Energia irányítópultról: azok az eszközök, amelyek az elmúlt 30 napban egy órán belül 1 kWh-t vagy többet fogyasztottak. A rövid csúcsok, mint egy vízforraló, és a kis állandó fogyasztók, mint egy hűtő, kimaradnak.",
           "em_tariff_supplier": "Válaszd ki a szolgáltatódat, hogy az Energy Manager olvashassa a dinamikus áramáraidat. Fix áras szerződésnél hagyd a \"No dynamic prices\" értéket.",
           "em_ev_enabled": "Hagyja, hogy az Energy Manager kapcsoljon egy EV-töltőt, és a napelemes többlet szerint állítsa a töltőáramot. A beállítások a következő oldalon jönnek.",
-          "em_ai_enabled": "Egy MI-modell tervezi az akkumulátort, a hőszivattyút és a nagy fogyasztókat az árak, a napelem-előrejelzés és a hőmérsékletek alapján. Az adatok a következőként választott modellhez kerülnek."
+          "em_ai_enabled": "Tervezze az akkumulátort, hőszivattyút, EV-töltőt és nagy fogyasztókat árak, napelem-előrejelzés és hőmérséklet alapján: a beépített tervezővel, vagy egy ezután választott MI-modellel (az adatok ekkor ahhoz a modellhez kerülnek)."
         }
       },
       "em_ev_charger": {
@@ -267,10 +267,11 @@
         }
       },
       "em_ai_backend": {
-        "title": "MI-modell",
-        "description": "Hogyan éri el az Energy Manager a modellt? Az MI-feladatok a Home Assistantben beállított MI-integrációkat használják (OpenAI, Google Gemini, Anthropic Claude, Ollama és mások). Helyi llama.cpp-, LM Studio- vagy vLLM-szerverhez használjon OpenAI-kompatibilis végpontot.",
+        "title": "Tervező",
+        "description": "Melyik tervező készítse az energiatervet? A beépített tervező az akkumulátort, az EV-töltőt és a hőszivattyút együtt tervezi 15 percenként ezen a gépen, MI nélkül. Vagy tervezzen egy MI-modell: az MI-feladatok a Home Assistantban beállított MI-integrációkat használják (OpenAI, Google Gemini, Anthropic Claude, Ollama és mások); helyi llama.cpp, LM Studio vagy vLLM szerverhez használjon OpenAI-kompatibilis végpontot.",
         "menu_options": {
-          "em_ai_ai_task": "Home Assistant MI-integráció MI-feladata (ajánlott)",
+          "em_ai_optimizer": "Beépített tervező, MI nélkül (ajánlott)",
+          "em_ai_ai_task": "Home Assistant MI-integráció MI-feladata",
           "em_ai_openai": "OpenAI-kompatibilis végpont (llama.cpp, LM Studio, vLLM, ...)",
           "go_back": "Vissza az előző oldalra"
         }
@@ -328,13 +329,15 @@
           "em_ai_heat_pump_rated_w": "Hőszivattyú névleges teljesítménye (opcionális)",
           "em_ai_preheat_offset": "Előfűtési tartomány",
           "em_ai_min_temp": "Minimális belső hőmérséklet",
+          "em_ai_house_time_constant_h": "A ház kihűlési ideje",
           "go_back": "Vissza az előző oldalra"
         },
         "data_description": {
           "em_ai_preheat_offset": "Mennyivel a cél fölé fűthet elő a terv, és mennyivel mehet alá eco órákban.",
           "em_ai_min_temp": "A ház soha nem hűl ez alá. 10-es komfortnál a célon marad.",
           "em_ai_indoor_temp_entity": "Hagyd üresen a termosztát saját hőmérsékletének használatához.",
-          "em_ai_heat_pump_power_entity": "Nagy fogyasztónak is számít, így nem kell ott hozzáadni."
+          "em_ai_heat_pump_power_entity": "Nagy fogyasztónak is számít, így nem kell ott hozzáadni.",
+          "em_ai_house_time_constant_h": "Milyen lassan hűl ki a ház kikapcsolt fűtésnél: az órák, amíg a kültéri hőmérséklet feletti hőjének kb. kétharmadát elveszíti. 40 óra egy átlagosan szigetelt házhoz illik; több egy jól szigetelt vagy nehéz szerkezetű házhoz. A beépített tervező ezzel tárol hőt a házban az olcsó órákban."
         }
       }
     },
@@ -1150,6 +1153,9 @@
       },
       "em_ev_target_soc": {
         "name": "EV cél töltöttségi szint"
+      },
+      "em_ev_ready_by": {
+        "name": "Autó kész ekkorra"
       }
     },
     "switch": {

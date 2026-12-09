@@ -163,7 +163,7 @@
           "em_dry_run": "Modalità Simulazione (nessuna chiamata API)",
           "em_tariff_supplier": "Fornitore di energia (prezzi dinamici)",
           "em_ev_enabled": "Wallbox (facoltativo)",
-          "em_ai_enabled": "Pianificatore energetico IA (facoltativo)",
+          "em_ai_enabled": "Pianificatore energetico (facoltativo)",
           "go_back": "Torna alla pagina precedente"
         },
         "data_description": {
@@ -171,7 +171,7 @@
           "em_big_load_entities": "Sensori di potenza di grandi carichi come una wallbox o una pompa di calore. Il Gestore Energia non scarica la batteria su di essi: mentre uno è in funzione e il solare non lo copre, la batteria copre solo il resto della casa, e l'assistenza batteria per carico elevato li esclude. Usa sensori che si aggiornano ogni pochi secondi. Suggeriti dalla dashboard Energia: dispositivi che hanno consumato 1 kWh o più in un'ora negli ultimi 30 giorni. Picchi brevi come un bollitore e piccoli carichi costanti come un frigorifero sono esclusi.",
           "em_tariff_supplier": "Scegli il tuo fornitore perché l'Energy Manager possa leggere i tuoi prezzi dinamici dell'elettricità. Lascia \"No dynamic prices\" per un contratto a prezzo fisso.",
           "em_ev_enabled": "Lascia che l'Energy Manager accenda una wallbox e ne regoli la corrente in base al surplus solare. Le impostazioni seguono nella pagina successiva.",
-          "em_ai_enabled": "Un modello di IA pianifica batteria, pompa di calore e grandi carichi in base a prezzi, previsione solare e temperature. I dati vanno al modello che scegli dopo."
+          "em_ai_enabled": "Pianifica batteria, pompa di calore, wallbox e grandi carichi in base a prezzi, previsione solare e temperature: con il pianificatore integrato o con un modello di IA che scegli dopo (i dati vanno allora a quel modello)."
         }
       },
       "em_ev_charger": {
@@ -267,10 +267,11 @@
         }
       },
       "em_ai_backend": {
-        "title": "Modello IA",
-        "description": "Come raggiunge il modello l'Energy Manager? Le attività IA usano le integrazioni IA configurate in Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama e altre). Usa un endpoint compatibile OpenAI per un server locale llama.cpp, LM Studio o vLLM.",
+        "title": "Pianificatore",
+        "description": "Quale pianificatore crea il piano energetico? Il pianificatore integrato pianifica insieme batteria, wallbox e pompa di calore ogni 15 minuti su questa macchina, senza IA. Oppure lascia pianificare un modello di IA: le attività IA usano le integrazioni IA configurate in Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama e altre); usa un endpoint compatibile con OpenAI per un server locale llama.cpp, LM Studio o vLLM.",
         "menu_options": {
-          "em_ai_ai_task": "Attività IA di un'integrazione IA di Home Assistant (consigliato)",
+          "em_ai_optimizer": "Pianificatore integrato, senza IA (consigliato)",
+          "em_ai_ai_task": "Attività IA di un'integrazione IA di Home Assistant",
           "em_ai_openai": "Endpoint compatibile OpenAI (llama.cpp, LM Studio, vLLM, ...)",
           "go_back": "Torna alla pagina precedente"
         }
@@ -328,13 +329,15 @@
           "em_ai_heat_pump_rated_w": "Potenza nominale pompa di calore (facoltativo)",
           "em_ai_preheat_offset": "Margine di preriscaldamento",
           "em_ai_min_temp": "Temperatura interna minima",
+          "em_ai_house_time_constant_h": "Tempo di raffreddamento della casa",
           "go_back": "Torna alla pagina precedente"
         },
         "data_description": {
           "em_ai_preheat_offset": "Di quanto il piano può preriscaldare sopra l'obiettivo, e scendere sotto nelle ore eco.",
           "em_ai_min_temp": "La casa non scende mai sotto questo valore. Con comfort 10 resta all'obiettivo.",
           "em_ai_indoor_temp_entity": "Lascia vuoto per usare la temperatura del termostato.",
-          "em_ai_heat_pump_power_entity": "Conta anche come grande carico, quindi non serve aggiungerla lì."
+          "em_ai_heat_pump_power_entity": "Conta anche come grande carico, quindi non serve aggiungerla lì.",
+          "em_ai_house_time_constant_h": "Quanto lentamente la casa si raffredda a riscaldamento spento: le ore per perdere circa due terzi del suo calore sopra la temperatura esterna. 40 h va bene per una casa con isolamento tipico; di più per una casa ben isolata o massiccia. Il pianificatore integrato lo usa per accumulare calore nella casa nelle ore economiche."
         }
       }
     },
@@ -1150,6 +1153,9 @@
       },
       "em_ev_target_soc": {
         "name": "VE: livello di carica obiettivo"
+      },
+      "em_ev_ready_by": {
+        "name": "Auto pronta alle"
       }
     },
     "switch": {

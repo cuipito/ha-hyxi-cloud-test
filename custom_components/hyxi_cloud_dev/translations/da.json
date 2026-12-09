@@ -163,7 +163,7 @@
           "em_dry_run": "Testtilstand (ingen API-kald)",
           "em_tariff_supplier": "Energileverandør (dynamiske priser)",
           "em_ev_enabled": "Elbillader (valgfri)",
-          "em_ai_enabled": "AI-energiplanlægger (valgfri)",
+          "em_ai_enabled": "Energiplanlægger (valgfri)",
           "go_back": "Tilbage til forrige side"
         },
         "data_description": {
@@ -171,7 +171,7 @@
           "em_big_load_entities": "Effektsensorer for store forbrugere som en elbillader eller en varmepumpe. Energistyringen aflader ikke batteriet til dem: mens en kører, og solen ikke dækker den, dækker batteriet kun resten af huset, og batteriassistance ved høj belastning ser bort fra dem. Brug sensorer, der opdateres med få sekunders mellemrum. Foreslået fra Energi-dashboardet: enheder, der har brugt 1 kWh eller mere inden for en time i de sidste 30 dage. Korte spidser som en elkedel og små konstante forbrugere som et køleskab udelades.",
           "em_tariff_supplier": "Vælg din leverandør, så Energy Manager kan læse dine dynamiske elpriser. Behold \"No dynamic prices\" ved en fastprisaftale.",
           "em_ev_enabled": "Lad Energy Manager tænde en elbillader og indstille ladestrømmen efter solcelleoverskud. Indstillingerne kommer på næste side.",
-          "em_ai_enabled": "Lad en AI-model planlægge batteri, varmepumpe og store forbrugere ud fra priser, solprognose og temperaturer. Data sendes til den model, du vælger herefter."
+          "em_ai_enabled": "Planlæg batteri, varmepumpe, elbillader og store forbrugere ud fra priser, solprognose og temperaturer: med den indbyggede planlægger eller med en AI-model, du vælger næste gang (data går så til den model)."
         }
       },
       "em_ev_charger": {
@@ -267,10 +267,11 @@
         }
       },
       "em_ai_backend": {
-        "title": "AI-model",
-        "description": "Hvordan når Energy Manager modellen? AI-opgaver bruger de AI-integrationer, der er sat op i Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama m.fl.). Brug et OpenAI-kompatibelt endpoint til en lokal llama.cpp-, LM Studio- eller vLLM-server.",
+        "title": "Planlægger",
+        "description": "Hvilken planlægger laver energiplanen? Den indbyggede planlægger planlægger batteri, elbillader og varmepumpe sammen hvert 15. minut på denne maskine, uden AI. Eller lad en AI-model planlægge: AI-opgaver bruger AI-integrationerne i Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama og andre); brug et OpenAI-kompatibelt endpoint til en lokal llama.cpp-, LM Studio- eller vLLM-server.",
         "menu_options": {
-          "em_ai_ai_task": "AI-opgave fra en Home Assistant AI-integration (anbefalet)",
+          "em_ai_optimizer": "Indbygget planlægger, uden AI (anbefalet)",
+          "em_ai_ai_task": "AI-opgave fra en Home Assistant AI-integration",
           "em_ai_openai": "OpenAI-kompatibelt endpoint (llama.cpp, LM Studio, vLLM, ...)",
           "go_back": "Tilbage til forrige side"
         }
@@ -328,13 +329,15 @@
           "em_ai_heat_pump_rated_w": "Varmepumpens nominelle effekt (valgfri)",
           "em_ai_preheat_offset": "Forvarmningsmargin",
           "em_ai_min_temp": "Minimum indetemperatur",
+          "em_ai_house_time_constant_h": "Husets afkølingstid",
           "go_back": "Tilbage til forrige side"
         },
         "data_description": {
           "em_ai_preheat_offset": "Hvor meget over målet planen må forvarme, og under det i eco-timer.",
           "em_ai_min_temp": "Huset køler aldrig under dette. Med komfort 10 bliver det på målet.",
           "em_ai_indoor_temp_entity": "Lad stå tomt for at bruge termostatens egen temperatur.",
-          "em_ai_heat_pump_power_entity": "Tæller også som en stor forbruger, så den skal ikke tilføjes der."
+          "em_ai_heat_pump_power_entity": "Tæller også som en stor forbruger, så den skal ikke tilføjes der.",
+          "em_ai_house_time_constant_h": "Hvor langsomt huset afkøles med varmen slukket: de timer det tager at miste omkring to tredjedele af varmen over udetemperaturen. 40 t passer til et typisk isoleret hus; højere for et velisoleret eller tungt hus. Den indbyggede planlægger bruger det til at lagre varme i huset i billige timer."
         }
       }
     },
@@ -1150,6 +1153,9 @@
       },
       "em_ev_target_soc": {
         "name": "EV-målladeniveau"
+      },
+      "em_ev_ready_by": {
+        "name": "Elbil klar kl."
       }
     },
     "switch": {

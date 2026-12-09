@@ -163,7 +163,7 @@
           "em_dry_run": "Toetsmodus (geen API-oproepe)",
           "em_tariff_supplier": "Energieverskaffer (dinamiese pryse)",
           "em_ev_enabled": "EV-laaier (opsioneel)",
-          "em_ai_enabled": "KI-energiebeplanner (opsioneel)",
+          "em_ai_enabled": "Energiebeplanner (opsioneel)",
           "go_back": "Gaan terug na die vorige bladsy"
         },
         "data_description": {
@@ -171,7 +171,7 @@
           "em_big_load_entities": "Kragsensors van groot verbruikers soos 'n EV-laaier of 'n hittepomp. Die Energiebestuurder ontlaai nie die battery in hulle in nie: terwyl een loop en son dit nie dek nie, dek die battery net die res van die huis, en battery-ondersteuning by hoë las laat hulle uit. Gebruik sensors wat elke paar sekondes opdateer. Voorgestel uit die Energie-paneelbord: toestelle wat in die afgelope 30 dae binne een uur 1 kWh of meer gebruik het. Kort pieke soos 'n ketel en klein bestendige verbruikers soos 'n yskas word uitgelaat.",
           "em_tariff_supplier": "Kies jou verskaffer sodat die Energy Manager jou dinamiese elektrisiteitspryse kan lees. Hou \"No dynamic prices\" vir 'n vaste kontrak.",
           "em_ev_enabled": "Laat die Energy Manager 'n EV-laaier aan- en afskakel en sy laaistroom volgens sonsurplus stel. Die instellings volg op die volgende bladsy.",
-          "em_ai_enabled": "Laat 'n KI-model die battery, hittepomp en groot verbruikers beplan volgens pryse, sonvoorspelling en temperature. Die data gaan na die model wat jy hierna kies."
+          "em_ai_enabled": "Beplan die battery, hittepomp, EV-laaier en groot laste volgens pryse, sonvoorspelling en temperature: met die ingeboude beplanner, of met 'n KI-model wat jy hierna kies (die data gaan dan na daardie model)."
         }
       },
       "em_ev_charger": {
@@ -267,10 +267,11 @@
         }
       },
       "em_ai_backend": {
-        "title": "KI-model",
-        "description": "Hoe bereik die Energy Manager die model? KI-take gebruik die KI-integrasies wat in Home Assistant opgestel is (OpenAI, Google Gemini, Anthropic Claude, Ollama en ander). Gebruik 'n OpenAI-versoenbare eindpunt vir 'n plaaslike llama.cpp-, LM Studio- of vLLM-bediener.",
+        "title": "Beplanner",
+        "description": "Watter beplanner maak die energieplan? Die ingeboude beplanner beplan die battery, EV-laaier en hittepomp saam elke 15 minute op hierdie masjien, sonder KI. Of laat 'n KI-model beplan: KI-take gebruik die KI-integrasies in Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama en ander); gebruik 'n OpenAI-versoenbare eindpunt vir 'n plaaslike llama.cpp-, LM Studio- of vLLM-bediener.",
         "menu_options": {
-          "em_ai_ai_task": "KI-taak van 'n Home Assistant KI-integrasie (aanbeveel)",
+          "em_ai_optimizer": "Ingeboude beplanner, geen KI nie (aanbeveel)",
+          "em_ai_ai_task": "KI-taak van 'n Home Assistant KI-integrasie",
           "em_ai_openai": "OpenAI-versoenbare eindpunt (llama.cpp, LM Studio, vLLM, ...)",
           "go_back": "Gaan terug na die vorige bladsy"
         }
@@ -328,13 +329,15 @@
           "em_ai_heat_pump_rated_w": "Hittepomp se nominale krag (opsioneel)",
           "em_ai_preheat_offset": "Voorverhittingsmarge",
           "em_ai_min_temp": "Minimum binnetemperatuur",
+          "em_ai_house_time_constant_h": "Huis se afkoeltyd",
           "go_back": "Gaan terug na die vorige bladsy"
         },
         "data_description": {
           "em_ai_preheat_offset": "Hoe ver bo die teiken die plan mag voorverhit, en daaronder in eco-ure.",
           "em_ai_min_temp": "Die huis koel nooit onder dit af nie. Met gemak 10 bly dit by die teiken.",
           "em_ai_indoor_temp_entity": "Laat leeg om die termostaat se eie temperatuur te gebruik.",
-          "em_ai_heat_pump_power_entity": "Tel ook as 'n groot verbruiker, so dit hoef nie daar bygevoeg te word nie."
+          "em_ai_heat_pump_power_entity": "Tel ook as 'n groot verbruiker, so dit hoef nie daar bygevoeg te word nie.",
+          "em_ai_house_time_constant_h": "Hoe stadig die huis afkoel met die verhitting af: die ure wat dit neem om omtrent twee derdes van sy warmte bo die buitetemperatuur te verloor. 40 h pas by 'n tipies geïsoleerde huis; hoër vir 'n goed geïsoleerde of swaar huis. Die ingeboude beplanner gebruik dit om in goedkoop ure hitte in die huis te stoor."
         }
       }
     },
@@ -1150,6 +1153,9 @@
       },
       "em_ev_target_soc": {
         "name": "EV-teikenlaaivlak"
+      },
+      "em_ev_ready_by": {
+        "name": "EV gereed teen"
       }
     },
     "switch": {
