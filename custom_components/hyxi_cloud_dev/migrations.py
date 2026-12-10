@@ -11,6 +11,8 @@ from homeassistant.helpers.storage import Store
 
 from .const import (
     BATTERY_SENSORS,
+    CONF_EM_AI_LOAD_ENTITIES,
+    CONF_EM_BIG_LOAD_ENTITIES,
     CONF_EM_ENABLED,
     CONF_EM_FORECAST_POWER_ENTITY,
     CONF_EM_INVERTER_SN,
@@ -854,6 +856,26 @@ def _remove_forecast_power_option(hass: HomeAssistant, entry: ConfigEntry) -> No
         options = dict(entry.options)
         options.pop(CONF_EM_FORECAST_POWER_ENTITY)
         hass.config_entries.async_update_entry(entry, options=options)
+
+
+def _merge_planner_loads_into_large_loads(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> None:
+    """Move the AI planner's former "Other loads" list into the Energy
+    Manager's large loads, so each large load is set once. Its power sensors
+    join the large loads; its switches and other controls, which only the AI
+    plan's run times used, are dropped. Runs once, from async_migrate_entry."""
+    if CONF_EM_AI_LOAD_ENTITIES not in entry.options:
+        return
+    options = dict(entry.options)
+    planner_loads = options.pop(CONF_EM_AI_LOAD_ENTITIES) or []
+    large_loads = list(options.get(CONF_EM_BIG_LOAD_ENTITIES, ()))
+    for entity_id in planner_loads:
+        if entity_id.startswith("sensor.") and entity_id not in large_loads:
+            large_loads.append(entity_id)
+    if large_loads:
+        options[CONF_EM_BIG_LOAD_ENTITIES] = large_loads
+    hass.config_entries.async_update_entry(entry, options=options)
 
 
 def _fill_default_options(hass: HomeAssistant, entry: ConfigEntry) -> None:

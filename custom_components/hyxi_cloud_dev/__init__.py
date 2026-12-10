@@ -83,6 +83,7 @@ from .migrations import (
     _fill_default_options,
     _mark_modbus_unique_ids,
     _merge_duplicate_battery_energy_sensors,
+    _merge_planner_loads_into_large_loads,
     _migrate_battery_sensor_unique_ids,
     _migrate_hybrid_serial_decoding,
     _migrate_microinverter_sum_identifiers,
@@ -251,7 +252,8 @@ async def async_migrate_entry(  # NOSONAR
     Version 2 gives a Modbus entry's device entities their own unique_id
     prefix (see unique_id_prefix); 2.2 removes the Energy Manager's former
     "Solar Forecast Current Power" option; 2.3 adds the default options a
-    new entry starts with.
+    new entry starts with; 2.4 moves the AI planner's "Other loads" into
+    the Energy Manager's large loads.
     """
     if entry.version < 2 and is_modbus_entry(entry):
         _mark_modbus_unique_ids(hass, entry)
@@ -259,6 +261,8 @@ async def async_migrate_entry(  # NOSONAR
         _remove_forecast_power_option(hass, entry)
     if (entry.version, entry.minor_version) < (2, 3):
         _fill_default_options(hass, entry)
+    if (entry.version, entry.minor_version) < (2, 4):
+        _merge_planner_loads_into_large_loads(hass, entry)
     hass.config_entries.async_update_entry(
         entry, version=CONFIG_VERSION, minor_version=CONFIG_MINOR_VERSION
     )
