@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Grid current per phase (optional)",
           "em_ev_car_soc_entity": "Car charge level (optional)",
           "em_ev_car_capacity_kwh": "Car battery capacity (optional)",
+          "em_ev_connected_entity": "Car connected (optional)",
+          "em_ev_connected_states": "Connected states (optional)",
           "go_back": "Go back to the previous page"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "With the grid current sensors below, the charger is held back so no phase goes over 90% of the fuse. Without them, the maximum current stays under it.",
           "em_ev_phase_current_entities": "Your grid meter's current sensors, in phase order L1, L2, L3. A single-phase charger is taken to be on L1.",
           "em_ev_car_soc_entity": "The car's state of charge from its own integration: a sensor in % or in kWh (Wh works too). With the battery capacity, the Energy Manager page works out what the car needs to reach the EV target charge level and what charging it costs.",
-          "em_ev_car_capacity_kwh": "Usable capacity of the car's battery. Needed with the charge level."
+          "em_ev_car_capacity_kwh": "Usable capacity of the car's battery. Needed with the charge level.",
+          "em_ev_connected_entity": "Tells whether a car is plugged in: a binary sensor or switch (on = connected), or a status sensor of your charger or car. While no car is connected, the Energy Manager keeps the charger off and plans no charge.",
+          "em_ev_connected_states": "For a status sensor: the states that mean a car is plugged in, separated by commas, such as Connected, Charging. Left empty, common states such as connected, charging, preparing, suspended and finishing count. Case and spaces don't matter."
         }
       },
       "em_tariff_source": {
@@ -1208,6 +1212,9 @@
       },
       "em_ev_fast_charge": {
         "name": "EV fast charge"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "EV charge by ready time"
       }
     },
     "button": {

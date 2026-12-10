@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Nettstrøm per fase (valgfritt)",
           "em_ev_car_soc_entity": "Bilens ladenivå (valgfritt)",
           "em_ev_car_capacity_kwh": "Bilens batterikapasitet (valgfritt)",
+          "em_ev_connected_entity": "Bil tilkoblet (valgfritt)",
+          "em_ev_connected_states": "Tilkoblet-tilstander (valgfritt)",
           "go_back": "Tilbake til forrige side"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Med nettstrømsensorene nedenfor holdes laderen tilbake så ingen fase går over 90 % av sikringen. Uten dem holdes største strøm under den.",
           "em_ev_phase_current_entities": "Strømmålerens strømsensorer i rekkefølgen L1, L2, L3. En enfaset lader antas å være på L1.",
           "em_ev_car_soc_entity": "Bilens ladetilstand fra dens egen integrasjon: en sensor i % eller i kWh (Wh fungerer også). Med batterikapasiteten regner Energy Manager-siden ut hva bilen trenger for å nå EV-målladenivået, og hva ladingen koster.",
-          "em_ev_car_capacity_kwh": "Brukbar kapasitet i bilens batteri. Trengs sammen med ladenivået."
+          "em_ev_car_capacity_kwh": "Brukbar kapasitet i bilens batteri. Trengs sammen med ladenivået.",
+          "em_ev_connected_entity": "Viser om en bil er koblet til: en binær sensor eller bryter (på = tilkoblet), eller en statussensor fra laderen eller bilen. Så lenge ingen bil er tilkoblet, holder Energy Manager laderen av og planlegger ingen lading.",
+          "em_ev_connected_states": "For en statussensor: tilstandene som betyr at en bil er koblet til, skilt med komma, for eksempel Connected, Charging. Tomt teller vanlige tilstander som connected, charging, preparing, suspended og finishing. Store/små bokstaver og mellomrom spiller ingen rolle."
         }
       },
       "em_tariff_source": {
@@ -1208,6 +1212,9 @@
       },
       "em_ev_fast_charge": {
         "name": "Elbil hurtiglading"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "Elbil: lad til klar-tid"
       }
     },
     "button": {

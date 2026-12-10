@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Prąd sieci na fazę (opcjonalnie)",
           "em_ev_car_soc_entity": "Poziom naładowania auta (opcjonalnie)",
           "em_ev_car_capacity_kwh": "Pojemność baterii auta (opcjonalnie)",
+          "em_ev_connected_entity": "Samochód podłączony (opcjonalnie)",
+          "em_ev_connected_states": "Stany podłączenia (opcjonalnie)",
           "go_back": "Wróć do poprzedniej strony"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Z czujnikami prądu sieci poniżej ładowarka jest ograniczana, by żadna faza nie przekroczyła 90% bezpiecznika. Bez nich maksymalny prąd pozostaje poniżej niego.",
           "em_ev_phase_current_entities": "Czujniki prądu Twojego licznika w kolejności L1, L2, L3. Ładowarka jednofazowa jest przyjmowana na L1.",
           "em_ev_car_soc_entity": "Stan naładowania auta z jego własnej integracji: czujnik w % lub w kWh (Wh też działa). Z pojemnością baterii strona Energy Manager oblicza, czego auto potrzebuje do osiągnięcia docelowego poziomu naładowania EV i ile kosztuje ładowanie.",
-          "em_ev_car_capacity_kwh": "Użyteczna pojemność baterii auta. Potrzebna razem z poziomem naładowania."
+          "em_ev_car_capacity_kwh": "Użyteczna pojemność baterii auta. Potrzebna razem z poziomem naładowania.",
+          "em_ev_connected_entity": "Wskazuje, czy samochód jest podłączony: czujnik binarny lub przełącznik (włączony = podłączony) albo czujnik stanu ładowarki lub samochodu. Dopóki żaden samochód nie jest podłączony, Energy Manager trzyma ładowarkę wyłączoną i nie planuje ładowania.",
+          "em_ev_connected_states": "Dla czujnika stanu: stany oznaczające podłączony samochód, rozdzielone przecinkami, np. Connected, Charging. Puste oznacza typowe stany, takie jak connected, charging, preparing, suspended i finishing. Wielkość liter i spacje nie mają znaczenia."
         }
       },
       "em_tariff_source": {
@@ -1208,6 +1212,9 @@
       },
       "em_ev_fast_charge": {
         "name": "Szybkie ładowanie EV"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "EV: ładuj do godziny gotowości"
       }
     },
     "button": {

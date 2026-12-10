@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "每相电网电流（可选）",
           "em_ev_car_soc_entity": "车辆电量（可选）",
           "em_ev_car_capacity_kwh": "车辆电池容量（可选）",
+          "em_ev_connected_entity": "车辆已连接（可选）",
+          "em_ev_connected_states": "已连接状态（可选）",
           "go_back": "返回上一页"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "配合下方的电网电流传感器，会限制充电桩，使任何一相都不超过保险的 90%。没有这些传感器时，最大电流保持在其以下。",
           "em_ev_phase_current_entities": "电表的电流传感器，按 L1、L2、L3 顺序。单相充电桩视为接在 L1 上。",
           "em_ev_car_soc_entity": "来自车辆自身集成的充电状态：以 % 或 kWh 为单位的传感器（Wh 也可以）。结合电池容量，Energy Manager 页面会计算车辆达到电动车目标电量还需要多少电，以及充电费用。",
-          "em_ev_car_capacity_kwh": "车辆电池的可用容量。与电量一起需要。"
+          "em_ev_car_capacity_kwh": "车辆电池的可用容量。与电量一起需要。",
+          "em_ev_connected_entity": "表示车辆是否已插枪：二进制传感器或开关（开 = 已连接），或充电桩或车辆的状态传感器。没有车辆连接时，Energy Manager 会保持充电桩关闭，也不会规划充电。",
+          "em_ev_connected_states": "对于状态传感器：表示车辆已插枪的状态，用逗号分隔，例如 Connected, Charging。留空时，使用常见状态，如 connected、charging、preparing、suspended 和 finishing。不区分大小写和空格。"
         }
       },
       "em_tariff_source": {
@@ -1208,6 +1212,9 @@
       },
       "em_ev_fast_charge": {
         "name": "电动车快充"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "电动车按就绪时间充电"
       }
     },
     "button": {

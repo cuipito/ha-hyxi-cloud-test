@@ -60,10 +60,11 @@ class ComfortPreviewSensor(SensorEntity):
         self._preview: dict[str, Any] = {}
         self._unwatch: Any = None
 
-    def _setting_entity(self, key: str) -> str | None:
-        """The entity_id of one of the Energy Manager's number entities."""
+    def _setting_entity(self, key: str, platform: str = "number") -> str | None:
+        """The entity_id of one of the Energy Manager's number (or other
+        platform's) entities."""
         unique_id = device_unique_id(self._coordinator.entry, self._sn, f"em_{key}")
-        return er.async_get(self.hass).async_get_entity_id("number", DOMAIN, unique_id)
+        return er.async_get(self.hass).async_get_entity_id(platform, DOMAIN, unique_id)
 
     async def async_added_to_hass(self) -> None:
         """Follow the prices, the planner, the target temperature and the
@@ -105,7 +106,13 @@ class ComfortPreviewSensor(SensorEntity):
             ]
         ev = self._ev()
         if ev is not None and ev.config.car_soc_entity:
-            watched += [ev.config.car_soc_entity, self._setting_entity("ev_target_soc")]
+            watched += [
+                ev.config.car_soc_entity,
+                ev.config.connected_entity,
+                self._setting_entity("ev_target_soc"),
+                self._setting_entity("ev_ready_by"),
+                self._setting_entity("ev_ready_by_enabled", "switch"),
+            ]
         if entity_ids := [entity_id for entity_id in watched if entity_id]:
             self._unwatch = async_track_state_change_event(
                 self.hass, entity_ids, self._state_changed
@@ -122,7 +129,7 @@ class ComfortPreviewSensor(SensorEntity):
         self, event: Event[er.EventEntityRegistryUpdatedData]
     ) -> None:
         if event.data["action"] == "create" and event.data["entity_id"].startswith(
-            "number."
+            ("number.", "switch.")
         ):
             self._watch()
             self._refresh()
@@ -218,6 +225,8 @@ class ComfortPreviewSensor(SensorEntity):
                     "target_entity": self._setting_entity("ev_target_soc"),
                     **comfort_preview.car_charge(prices, top_w, car),
                 }
+            if ev.config.car_soc_entity:
+                preview["ev"]["ready_by"] = self._ready_by(ev, planner, starts, now)
         preview["battery"] = self._battery(planner, starts, rows, now)
         if planner is not None and (joint := planner.joint_attributes()) is not None:
             preview["plan"] = {
@@ -285,6 +294,47 @@ class ComfortPreviewSensor(SensorEntity):
             kwh = min(slot.power_w or top_w, top_w) * hours / 1000
             entries.append((slot.start, action, kwh, price))
         return entries
+
+    def _ready_by(
+        self, ev, planner, starts: list[datetime], now: datetime
+    ) -> dict[str, Any]:
+        """Charging the car by its ready time: the switch, the ready time,
+        whether a car is connected, and the hours it charges in (indexes
+        into the coming hours): the followed plan's when it places the car,
+        else the cheapest hours before the ready time (ev_schedule.py)."""
+        engine = self._coordinator.engine
+        schedule = ev.ready_schedule(now)
+        follows_plan = (
+            planner is not None
+            and planner.plans_car
+            and planner.plan is not None
+            and bool(engine.em_param("ai_follow_plan"))
+        )
+        if follows_plan:
+            spans = [
+                (window.start, window.end)
+                for window in planner.plan.loads
+                if window.entity_id == ev.config.switch_entity
+            ]
+        else:
+            spans = [
+                (hour.start, hour.end) for hour in (schedule.hours if schedule else ())
+            ]
+        charge_hours = [
+            index
+            for index, start in enumerate(starts)
+            if any(begin < start + ai_plan.SLOT and end > start for begin, end in spans)
+        ]
+        return {
+            "switch_entity": self._setting_entity("ev_ready_by_enabled", "switch"),
+            "ready_entity": self._setting_entity("ev_ready_by"),
+            "enabled": ev.ready_by_enabled,
+            "ready": ev.ready_time(now).isoformat(),
+            "connected": ev.connected(),
+            "source": "plan" if follows_plan else "prices",
+            "schedule": schedule.as_dict() if schedule is not None else None,
+            "charge_hours": charge_hours,
+        }
 
     def _ev(self):
         engine = self._coordinator.engine

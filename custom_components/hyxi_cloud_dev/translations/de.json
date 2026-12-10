@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Netzstrom pro Phase (optional)",
           "em_ev_car_soc_entity": "Ladestand des Autos (optional)",
           "em_ev_car_capacity_kwh": "Akkukapazität des Autos (optional)",
+          "em_ev_connected_entity": "Auto angeschlossen (optional)",
+          "em_ev_connected_states": "Angeschlossen-Zustände (optional)",
           "go_back": "Zurück zur vorherigen Seite"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Mit den Netzstromsensoren unten wird die Wallbox gedrosselt, damit keine Phase über 90 % der Sicherung kommt. Ohne sie bleibt der maximale Strom darunter.",
           "em_ev_phase_current_entities": "Die Stromsensoren deines Netzzählers in der Reihenfolge L1, L2, L3. Eine einphasige Wallbox wird auf L1 angenommen.",
           "em_ev_car_soc_entity": "Der Ladestand des Autos aus seiner eigenen Integration: ein Sensor in % oder in kWh (Wh geht auch). Mit der Akkukapazität berechnet die Energy-Manager-Seite, was das Auto bis zum EV-Ziel-Ladestand braucht und was das Laden kostet.",
-          "em_ev_car_capacity_kwh": "Nutzbare Kapazität des Autoakkus. Wird mit dem Ladestand benötigt."
+          "em_ev_car_capacity_kwh": "Nutzbare Kapazität des Autoakkus. Wird mit dem Ladestand benötigt.",
+          "em_ev_connected_entity": "Zeigt an, ob ein Auto angesteckt ist: ein binärer Sensor oder Schalter (an = angeschlossen) oder ein Statussensor deiner Wallbox oder deines Autos. Solange kein Auto angeschlossen ist, lässt der Energy Manager die Wallbox aus und plant keine Ladung.",
+          "em_ev_connected_states": "Für einen Statussensor: die Zustände, die ein angestecktes Auto bedeuten, durch Kommas getrennt, z. B. Connected, Charging. Leer gelassen zählen übliche Zustände wie connected, charging, preparing, suspended und finishing. Groß-/Kleinschreibung und Leerzeichen spielen keine Rolle."
         }
       },
       "em_tariff_source": {
@@ -1208,6 +1212,9 @@
       },
       "em_ev_fast_charge": {
         "name": "EV-Schnellladen"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "E-Auto bis Fertig-Zeit laden"
       }
     },
     "button": {

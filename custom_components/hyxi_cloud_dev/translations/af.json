@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Netstroom per fase (opsioneel)",
           "em_ev_car_soc_entity": "Motor se laaivlak (opsioneel)",
           "em_ev_car_capacity_kwh": "Motor se batterykapasiteit (opsioneel)",
+          "em_ev_connected_entity": "Motor gekoppel (opsioneel)",
+          "em_ev_connected_states": "Gekoppelde toestande (opsioneel)",
           "go_back": "Gaan terug na die vorige bladsy"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Met die netstroomsensors hieronder word die laaier teruggehou sodat geen fase oor 90% van die sekering gaan nie. Daarsonder bly die maksimum stroom daaronder.",
           "em_ev_phase_current_entities": "Jou meter se stroomsensors in die volgorde L1, L2, L3. 'n Enkelfase-laaier word op L1 aanvaar.",
           "em_ev_car_soc_entity": "Die motor se laaitoestand uit sy eie integrasie: 'n sensor in % of in kWh (Wh werk ook). Met die batterykapasiteit bereken die Energy Manager-bladsy wat die motor nodig het om die EV-teikenlaaivlak te bereik en wat die laai kos.",
-          "em_ev_car_capacity_kwh": "Bruikbare kapasiteit van die motor se battery. Nodig saam met die laaivlak."
+          "em_ev_car_capacity_kwh": "Bruikbare kapasiteit van die motor se battery. Nodig saam met die laaivlak.",
+          "em_ev_connected_entity": "Wys of 'n motor ingeprop is: 'n binêre sensor of skakelaar (aan = gekoppel), of 'n statussensor van jou laaier of motor. Solank geen motor gekoppel is nie, hou die Energy Manager die laaier af en beplan geen laai nie.",
+          "em_ev_connected_states": "Vir 'n statussensor: die toestande wat beteken 'n motor is ingeprop, geskei deur kommas, soos Connected, Charging. Leeg gelaat tel algemene toestande soos connected, charging, preparing, suspended en finishing. Hoofletters en spasies maak nie saak nie."
         }
       },
       "em_tariff_source": {
@@ -1208,6 +1212,9 @@
       },
       "em_ev_fast_charge": {
         "name": "EV-snellaai"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "EV laai teen gereed-tyd"
       }
     },
     "button": {
