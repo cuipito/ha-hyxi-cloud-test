@@ -28,6 +28,7 @@ from custom_components.hyxi_cloud_dev.engine import (
     EnergyManagerEngine,
 )
 from custom_components.hyxi_cloud_dev.sensor import EMDecisionSensor, EMSensorDef
+from custom_components.hyxi_cloud_dev.surplus import battery_hold_back_w
 from tests.integration.entries import cloud_entry, lookup_entity_id, serve_devices
 
 SN = "SN_HYB"
@@ -151,6 +152,50 @@ async def test_the_night_target_stays_between_soc_min_and_soc_max(
 
 
 @pytest.mark.asyncio
+async def test_a_followed_plan_keeps_no_night_reserve(hass: HomeAssistant):
+    """While a plan that covers now is followed, the night target is soc_min
+    and the surplus holds back only the battery reserve; with the switch off
+    or without a plan for now the night reserve is back."""
+    engine, coordinator = _engine(
+        hass, metrics={"batNominalCapacity": "15", "batSoc": "40"}
+    )
+    _set_em_number(hass, engine, "avg_night_consumption", "400")
+    _set_em_number(hass, engine, "max_charge_power", "3000")
+    _set_em_number(hass, engine, "surplus_battery_reserve", "500")
+    follow = er.async_get(hass).async_get_or_create(
+        "switch",
+        DOMAIN,
+        device_unique_id(coordinator.entry, "SN123", "em_ai_follow_plan"),
+        suggested_object_id="em_ai_follow_plan",
+    )
+    hass.states.async_set(follow.entity_id, "on")
+    now = dt_util.utcnow()
+    slot = PlanSlot(now, now + timedelta(hours=1), BatteryAction.HOLD)
+    coordinator.ai_planner = SimpleNamespace(current_slot=lambda: slot)
+
+    night = engine._night_target()
+    assert night.applies is False
+    assert night.soc == 20
+    assert night.unclamped_soc == pytest.approx(20 + 4620 / 150)
+    assert engine._soc_needed_for_night() == 20
+    # SOC 40 is below the night reserve's 50.8% but the plan decides the
+    # battery: only the battery reserve is held back from the surplus.
+    assert battery_hold_back_w(engine.surplus._inputs()) == 500
+
+    # The plan has no slot for now: the night reserve is the fallback.
+    coordinator.ai_planner = SimpleNamespace(current_slot=lambda: None)
+    assert engine._night_target().applies is True
+    assert engine._soc_needed_for_night() == pytest.approx(20 + 4620 / 150)
+    assert battery_hold_back_w(engine.surplus._inputs()) == 3000
+
+    # Follow AI plan off: the night reserve applies again.
+    coordinator.ai_planner = SimpleNamespace(current_slot=lambda: slot)
+    hass.states.async_set(follow.entity_id, "off")
+    assert engine._night_target().applies is True
+    assert engine._soc_needed_for_night() == pytest.approx(20 + 4620 / 150)
+
+
+@pytest.mark.asyncio
 async def test_the_trace_explains_a_decision(hass: HomeAssistant, caplog):
     """After a decision, the trace holds its reason, its inputs, the night
     target's figures, the switches, the prices and the AI plan's slot, and
@@ -183,6 +228,7 @@ async def test_the_trace_explains_a_decision(hass: HomeAssistant, caplog):
     assert trace["inputs"]["p1_w"] == 300
     assert trace["night_target"]["capacity_wh"] == 15000
     assert trace["night_target"]["capacity_source"] == "batNominalCapacity"
+    assert trace["night_target"]["applies"] is True
     assert trace["switches"]["night_mode"] is False
     assert trace["switches"]["follow_ai_plan"] is False
     assert trace["prices"] == {
