@@ -35,7 +35,7 @@ After an update of the integration, reload the browser page once to get the new 
 
 - Tiles: what the plan costs over its hours and, when it places the car's charge, how many kWh it plans for the car (or how many don't fit).
 - Saving: the cost **without steering** (the battery self-consuming, the car charging straight away, the thermostat at the target) next to the plan's.
-- Table: per hour the marginal price, what the battery does with its charge level, the car's kWh, the heat pump's action with the indoor temperature the house is planned to reach (hover it for the setpoint), and the hour's cost.
+- Table: per hour the marginal price, the solar forecast and the house's use the hour was planned with (see [learned forecasts](ai-planner.md#learned-forecasts)), what the battery does with its charge level, the car's kWh, the heat pump's action with the indoor temperature the house is planned to reach (hover it for the setpoint), and the hour's cost.
 - Above the table: why the plan does what it does, in a few sentences (its cost and saving, the cheapest and dearest hour, what the battery charges and sells, the car's kWh, the heat pump's preheating), or the AI helper's summary when there is one.
 - The table's **Why** column gives each hour's reasons, such as "charges from the grid at € 0.08, up to € 0.32 later" or "keeps its charge for 18:00 (€ 0.35)".
 - With an AI helper: a box to type a wish for the planner, such as "car 80% full by 7:30 tomorrow"; the helper's reply shows under it (see [ai-planner.md](ai-planner.md#wishes)).

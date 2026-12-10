@@ -9,16 +9,13 @@ built-in planner and the dashboard card's preview both work from it.
 
 from __future__ import annotations
 
-import logging
 from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from . import comfort_preview
-
-_LOGGER = logging.getLogger(__name__)
+from . import comfort_preview, learned_forecast
 
 # How much of the heat pump's power history its usage guess is made from,
 # and how often that guess is made again.
@@ -92,39 +89,13 @@ class HeatPumpUsage:
     async def _async_hourly_means(
         self, now: datetime, units: dict[str | None, str]
     ) -> dict[str | None, dict[datetime, float]]:
-        """The recorder's hourly means of the given entities, by hour start
-        (UTC); empty for an entity without history or when it can't be
-        read."""
-        entities = {entity_id: unit for entity_id, unit in units.items() if entity_id}
-        means: dict[str | None, dict[datetime, float]] = {
-            entity_id: {} for entity_id in units
-        }
-        # Imported here: the recorder isn't loaded where Home Assistant runs
-        # without it.
-        from homeassistant.components.recorder import get_instance
-        from homeassistant.components.recorder.statistics import (
-            statistics_during_period,
+        """The recorder's hourly means of the given entities over
+        USAGE_HISTORY, by hour start (UTC); empty for an entity without
+        history or when it can't be read."""
+        means = await learned_forecast.async_hourly_means(
+            self._hass, now - USAGE_HISTORY, units
         )
-
-        try:
-            rows = await get_instance(self._hass).async_add_executor_job(
-                statistics_during_period,
-                self._hass,
-                now - USAGE_HISTORY,
-                None,
-                set(entities),
-                "hour",
-                {"power": "W", "temperature": "°C"},
-                {"mean"},
-            )
-        # The guess is only a convenience: any failure means no guess.
-        except Exception:  # pylint: disable=broad-exception-caught
-            _LOGGER.debug("Heat pump history unavailable", exc_info=True)
-            return means
-        for entity_id, hours in rows.items():
-            means[entity_id] = {
-                dt_util.utc_from_timestamp(row["start"]): mean
-                for row in hours
-                if (mean := row.get("mean")) is not None
-            }
-        return means
+        return {
+            entity_id: means.get(entity_id, {}) if entity_id else {}
+            for entity_id in units
+        }

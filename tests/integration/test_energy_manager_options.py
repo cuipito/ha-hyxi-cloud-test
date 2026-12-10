@@ -7,6 +7,7 @@ from homeassistant import data_entry_flow
 from homeassistant.core import HomeAssistant
 
 from custom_components.hyxi_cloud_dev.const import (
+    CONF_EM_AI_LOAD_ENTITIES,
     CONF_EM_BIG_LOAD_ENTITIES,
     CONF_EM_DRY_RUN,
     CONF_EM_EXTRA_PV_ENTITIES,
@@ -208,8 +209,52 @@ async def test_migration_removes_the_former_forecast_power_option(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert (entry.version, entry.minor_version) == (2, 3)
+    assert (entry.version, entry.minor_version) == (2, 4)
     assert entry.options == {
         **default_entry_options(modbus=False),
         "update_interval": 5,
     }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("large_loads", "planner_loads", "expected"),
+    [
+        (
+            ["sensor.ev_power"],
+            ["sensor.ev_power", "sensor.dryer_power", "switch.dryer"],
+            ["sensor.ev_power", "sensor.dryer_power"],
+        ),
+        (None, ["sensor.oven_power"], ["sensor.oven_power"]),
+        (None, ["switch.dryer"], None),
+        (None, None, None),
+    ],
+)
+async def test_migration_moves_the_planner_loads_into_the_large_loads(
+    hass: HomeAssistant, client, large_loads, planner_loads, expected
+):
+    """Migrating an entry from 2.3 moves the AI planner's "Other loads" power
+    sensors into the Energy Manager's large loads, once each, drops its
+    switches and removes the planner's list, before the coordinator reads
+    the options."""
+    options: dict = {"update_interval": 5}
+    if large_loads is not None:
+        options[CONF_EM_BIG_LOAD_ENTITIES] = large_loads
+    if planner_loads is not None:
+        options[CONF_EM_AI_LOAD_ENTITIES] = planner_loads
+    entry = cloud_entry(hass)
+    hass.config_entries.async_update_entry(
+        entry,
+        options={**default_entry_options(modbus=False), **options},
+        version=2,
+        minor_version=3,
+    )
+    serve_devices(client, {"SN_HYB": HYBRID})
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert (entry.version, entry.minor_version) == (2, 4)
+    assert CONF_EM_AI_LOAD_ENTITIES not in entry.options
+    assert entry.options.get(CONF_EM_BIG_LOAD_ENTITIES) == expected
+    assert entry.options["update_interval"] == 5

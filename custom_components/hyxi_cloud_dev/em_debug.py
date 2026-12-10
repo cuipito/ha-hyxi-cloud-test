@@ -226,6 +226,7 @@ def decision_trace(engine: EnergyManagerEngine) -> dict[str, Any]:
             "max_discharge_w": round(s.max_discharge),
         },
         "night_target": {
+            "applies": night.applies,
             "soc": round(night.soc, 1),
             "unclamped_soc": round(night.unclamped_soc, 1),
             "wh_needed": round(night.wh_needed),
@@ -244,6 +245,7 @@ def decision_trace(engine: EnergyManagerEngine) -> dict[str, Any]:
             "ev_steering": bool(engine._get_param("ev_steering")),
             "ev_fast_charge": bool(engine._get_param("ev_fast_charge")),
             "ev_charge_level": engine._get_param("ev_charge_level"),
+            "ev_ready_by_enabled": bool(engine._get_param("ev_ready_by_enabled")),
         },
         "prices": _prices(engine),
         "ai_plan_slot": _ai_slot(engine),

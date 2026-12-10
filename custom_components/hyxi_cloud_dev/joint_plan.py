@@ -202,6 +202,9 @@ class HourPlan:
     # by the end of the hour, with a thermal model.
     setpoint: float | None = None
     indoor: float | None = None
+    # The house's own use and the solar forecast the hour was planned with.
+    house_wh: float = 0.0
+    solar_wh: float = 0.0
 
     def as_dict(self) -> dict[str, Any]:
         """The hour for an entity attribute."""
@@ -218,6 +221,8 @@ class HourPlan:
             "cost": round(self.cost, 3),
             "setpoint": self.setpoint,
             "indoor": None if self.indoor is None else round(self.indoor, 1),
+            "house_kwh": round(self.house_wh / 1000, 2),
+            "solar_kwh": round(self.solar_wh / 1000, 2),
         }
 
 
@@ -789,6 +794,8 @@ def _result(
                 cost=step.cost,
                 setpoint=heating.setpoints[index],
                 indoor=heating.indoor[index],
+                house_wh=hour.base_wh,
+                solar_wh=hour.solar_wh,
             )
         )
         if car[index] > 0 and inputs.car is not None:

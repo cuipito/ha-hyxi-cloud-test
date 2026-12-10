@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Prąd sieci na fazę (opcjonalnie)",
           "em_ev_car_soc_entity": "Poziom naładowania auta (opcjonalnie)",
           "em_ev_car_capacity_kwh": "Pojemność baterii auta (opcjonalnie)",
+          "em_ev_connected_entity": "Samochód podłączony (opcjonalnie)",
+          "em_ev_connected_states": "Stany podłączenia (opcjonalnie)",
           "go_back": "Wróć do poprzedniej strony"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Z czujnikami prądu sieci poniżej ładowarka jest ograniczana, by żadna faza nie przekroczyła 90% bezpiecznika. Bez nich maksymalny prąd pozostaje poniżej niego.",
           "em_ev_phase_current_entities": "Czujniki prądu Twojego licznika w kolejności L1, L2, L3. Ładowarka jednofazowa jest przyjmowana na L1.",
           "em_ev_car_soc_entity": "Stan naładowania auta z jego własnej integracji: czujnik w % lub w kWh (Wh też działa). Z pojemnością baterii strona Energy Manager oblicza, czego auto potrzebuje do osiągnięcia docelowego poziomu naładowania EV i ile kosztuje ładowanie.",
-          "em_ev_car_capacity_kwh": "Użyteczna pojemność baterii auta. Potrzebna razem z poziomem naładowania."
+          "em_ev_car_capacity_kwh": "Użyteczna pojemność baterii auta. Potrzebna razem z poziomem naładowania.",
+          "em_ev_connected_entity": "Wskazuje, czy samochód jest podłączony: czujnik binarny lub przełącznik (włączony = podłączony) albo czujnik stanu ładowarki lub samochodu. Dopóki żaden samochód nie jest podłączony, Energy Manager trzyma ładowarkę wyłączoną i nie planuje ładowania.",
+          "em_ev_connected_states": "Dla czujnika stanu: stany oznaczające podłączony samochód, rozdzielone przecinkami, np. Connected, Charging. Puste oznacza typowe stany, takie jak connected, charging, preparing, suspended i finishing. Wielkość liter i spacje nie mają znaczenia."
         }
       },
       "em_tariff_source": {
@@ -304,18 +308,24 @@
           "em_ai_solar_forecast_entity": "Czujnik prognozy PV (opcjonalnie)",
           "em_ai_weather_entity": "Prognoza pogody (opcjonalnie)",
           "em_ai_outdoor_temp_entity": "Czujnik temperatury zewnętrznej (opcjonalnie)",
-          "em_ai_load_entities": "Inne odbiorniki (opcjonalnie)",
           "em_ai_import_limit_w": "Limit poboru z sieci podczas ładowania (opcjonalnie)",
           "em_ai_notes": "Uwagi dla asystenta AI (opcjonalnie)",
+          "em_ai_house_power_entity": "Czujnik zużycia domu (opcjonalnie)",
+          "em_ai_pv_power_entities": "Czujniki zmierzonej mocy PV (opcjonalnie)",
+          "em_ai_learn_days": "Ucz się z ostatnich",
+          "em_ai_solar_correction": "Koryguj prognozę solarną",
           "go_back": "Wróć do poprzedniej strony"
         },
         "data_description": {
           "em_ai_interval_min": "Czas między podsumowaniami planu przez asystenta AI. Jeśli podsumowania dzienne się nie mieszczą, są rozkładane równo w ciągu dnia.",
           "em_ai_runs_per_day": "Najwyżej tyle automatycznych podsumowań w ciągu 24 godzin, łącznie z ponowieniami po błędzie. Zaplanuj teraz i życzenia nie są liczone.",
           "em_ai_solar_forecast_entity": "Pozostaw puste, aby użyć prognozy solarnej z panelu Energia. Czujnik z prognozą godzinową w atrybutach, np. dzisiejsza prognoza Solcast.",
-          "em_ai_load_entities": "Duże odbiorniki Menedżera Energii są już uwzględnione. Dodaj przełączniki lub inne odbiorniki, dla których plan może proponować czasy pracy.",
           "em_ai_import_limit_w": "Ładowanie z sieci pozostaje poniżej tego poboru, np. bezpiecznika głównego. Puste: ogranicza tylko moc ładowania.",
-          "em_ai_notes": "Wszystko, co asystent AI powinien wiedzieć, wyjaśniając plan lub czytając życzenie, np.: wyjeżdżamy do pracy o 07:30."
+          "em_ai_notes": "Wszystko, co asystent AI powinien wiedzieć, wyjaśniając plan lub czytając życzenie, np.: wyjeżdżamy do pracy o 07:30.",
+          "em_ai_house_power_entity": "Pozostaw puste, aby użyć obciążenia domu z falownika. Plan uczy się zużycia domu dla każdej godziny doby, osobno dla dni roboczych i weekendów, z historii tego czujnika, bez pompy ciepła i ładowarki EV, które planuje sam.",
+          "em_ai_pv_power_entities": "Pozostaw puste, aby użyć mocy PV falownika i pozostałych falowników PV menedżera energii. Porównywana z prognozą solarną, by nauczyć się, o ile myli się ona w każdej godzinie doby.",
+          "em_ai_learn_days": "Dni historii, z których uczy się zużycia domu i korekty solarnej. Ostatnie dni liczą się bardziej.",
+          "em_ai_solar_correction": "Skaluj prognozę solarną dla każdej godziny doby według tego, ile z niej się sprawdziło. Godziny z pełnym akumulatorem są pomijane, bo panele mogły być ograniczane."
         }
       },
       "em_ai_heating": {
@@ -1191,6 +1201,9 @@
       },
       "em_ev_fast_charge": {
         "name": "Szybkie ładowanie EV"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "EV: ładuj do godziny gotowości"
       }
     },
     "button": {

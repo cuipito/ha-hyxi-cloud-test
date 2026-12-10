@@ -266,9 +266,9 @@ async def _energy_manager_page(
 @pytest.mark.usefixtures("cloud_battery_control")
 async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, client):
     """Turning the planner on asks for the model, the data and the heat
-    pump; an AI task entity drops an earlier endpoint's settings. Loads
-    already listed as large loads aren't saved again, and the heat pump's
-    power sensor counts as a large load."""
+    pump; an AI task entity drops an earlier endpoint's settings. The data
+    page asks for no loads of its own, and the heat pump's power sensor
+    counts as a large load."""
     entry = await _setup(hass, client, {CONF_EM_AI_URL: "http://old", "x": 1})
     menu = await _energy_manager_page(
         hass, entry, ai=True, large_loads=["sensor.ev_power"]
@@ -294,7 +294,6 @@ async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, clie
             CONF_EM_AI_INTERVAL: 480,
             CONF_EM_AI_RUNS_PER_DAY: 6,
             CONF_EM_AI_HORIZON: 12,
-            CONF_EM_AI_LOAD_ENTITIES: ["sensor.ev_power", "switch.ev_charger"],
             CONF_EM_AI_IMPORT_LIMIT: 5000,
         },
     )
@@ -320,7 +319,7 @@ async def test_ai_task_pages_save_the_planner_settings(hass: HomeAssistant, clie
     assert CONF_EM_AI_SOLAR_ENTITY not in options
     assert options[CONF_EM_AI_CLIMATE_ENTITY] == "climate.heat_pump"
     assert CONF_EM_AI_HP_RATED_W not in options
-    assert options[CONF_EM_AI_LOAD_ENTITIES] == ["switch.ev_charger"]
+    assert CONF_EM_AI_LOAD_ENTITIES not in options
     assert entry.runtime_data.engine._big_load_entities == (
         "sensor.ev_power",
         "sensor.hp_power",

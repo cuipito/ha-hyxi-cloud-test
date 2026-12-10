@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Netstroom per fase (optioneel)",
           "em_ev_car_soc_entity": "Laadniveau van de auto (optioneel)",
           "em_ev_car_capacity_kwh": "Accucapaciteit van de auto (optioneel)",
+          "em_ev_connected_entity": "Auto aangesloten (optioneel)",
+          "em_ev_connected_states": "Aangesloten-statussen (optioneel)",
           "go_back": "Terug naar de vorige pagina"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Met de netstroomsensoren hieronder wordt de laadpaal teruggeschroefd zodat geen fase boven 90% van de zekering komt. Zonder die sensoren blijft de maximale stroom eronder.",
           "em_ev_phase_current_entities": "De stroomsensoren van je slimme meter, in de volgorde L1, L2, L3. Een eenfase-laadpaal wordt op L1 verondersteld.",
           "em_ev_car_soc_entity": "De laadtoestand van de auto uit zijn eigen integratie: een sensor in % of in kWh (Wh kan ook). Met de accucapaciteit berekent de energiebeheerpagina wat de auto nodig heeft om het EV-doellaadniveau te halen en wat het laden kost.",
-          "em_ev_car_capacity_kwh": "Bruikbare capaciteit van de accu van de auto. Nodig bij het laadniveau."
+          "em_ev_car_capacity_kwh": "Bruikbare capaciteit van de accu van de auto. Nodig bij het laadniveau.",
+          "em_ev_connected_entity": "Geeft aan of er een auto is aangesloten: een binaire sensor of schakelaar (aan = aangesloten), of een statussensor van je laadpaal of auto. Zolang er geen auto is aangesloten, houdt de Energy Manager de laadpaal uit en plant hij geen laadbeurt.",
+          "em_ev_connected_states": "Voor een statussensor: de statussen die betekenen dat er een auto is aangesloten, gescheiden door komma's, zoals Connected, Charging. Leeg gelaten tellen gangbare statussen zoals connected, charging, preparing, suspended en finishing. Hoofdletters en spaties maken niet uit."
         }
       },
       "em_tariff_source": {
@@ -304,18 +308,24 @@
           "em_ai_solar_forecast_entity": "Sensor zonneverwachting (optioneel)",
           "em_ai_weather_entity": "Weersverwachting (optioneel)",
           "em_ai_outdoor_temp_entity": "Sensor buitentemperatuur (optioneel)",
-          "em_ai_load_entities": "Overige verbruikers (optioneel)",
           "em_ai_import_limit_w": "Maximale netafname tijdens laden (optioneel)",
           "em_ai_notes": "Notities voor de AI-hulp (optioneel)",
+          "em_ai_house_power_entity": "Sensor huisverbruik (optioneel)",
+          "em_ai_pv_power_entities": "Sensoren gemeten zonnevermogen (optioneel)",
+          "em_ai_learn_days": "Leer van de afgelopen",
+          "em_ai_solar_correction": "Zonnevoorspelling corrigeren",
           "go_back": "Terug naar de vorige pagina"
         },
         "data_description": {
           "em_ai_interval_min": "Tijd tussen de samenvattingen van het plan door de AI-hulp. Passen de samenvattingen per dag niet, dan worden ze gelijk over de dag verdeeld.",
           "em_ai_runs_per_day": "Hoogstens zoveel automatische samenvattingen in elke 24 uur, nieuwe pogingen na een fout meegeteld. Nu opnieuw plannen en wensen tellen niet mee.",
           "em_ai_solar_forecast_entity": "Laat leeg om de zonnevoorspelling van het Energie-dashboard te gebruiken. Een sensor met een verwachting per uur in zijn attributen, zoals de verwachting voor vandaag van Solcast.",
-          "em_ai_load_entities": "De grote verbruikers van Energiebeheer zijn al meegenomen. Voeg schakelaars of andere verbruikers toe waarvoor het plan looptijden mag voorstellen.",
           "em_ai_import_limit_w": "Laden van het net blijft onder deze afname, bijvoorbeeld je hoofdzekering. Leeg: alleen het laadvermogen begrenst.",
-          "em_ai_notes": "Alles wat de AI-hulp moet weten als die het plan uitlegt of een wens leest, zoals: we gaan om 07:30 naar het werk."
+          "em_ai_notes": "Alles wat de AI-hulp moet weten als die het plan uitlegt of een wens leest, zoals: we gaan om 07:30 naar het werk.",
+          "em_ai_house_power_entity": "Leeg laten om het huisverbruik van de omvormer te gebruiken. Het plan leert het verbruik van het huis per uur van de dag, doordeweeks en in het weekend apart, uit de geschiedenis van deze sensor, zonder de warmtepomp en de laadpaal die het zelf plant.",
+          "em_ai_pv_power_entities": "Leeg laten om het PV-vermogen van de omvormer en de andere PV-omvormers van Energiebeheer te gebruiken. Wordt vergeleken met de zonnevoorspelling om te leren hoeveel die per uur van de dag afwijkt.",
+          "em_ai_learn_days": "Dagen geschiedenis waaruit het huisverbruik en de zonnecorrectie worden geleerd. Recente dagen tellen zwaarder.",
+          "em_ai_solar_correction": "Schaal de zonnevoorspelling per uur van de dag naar hoeveel ervan uitkwam. Uren met een volle batterij tellen niet mee, omdat de panelen dan teruggeregeld kunnen zijn."
         }
       },
       "em_ai_heating": {
@@ -1191,6 +1201,9 @@
       },
       "em_ev_fast_charge": {
         "name": "EV snelladen"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "EV laden vóór klaar-tijd"
       }
     },
     "button": {

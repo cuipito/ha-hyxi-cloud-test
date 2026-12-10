@@ -26,21 +26,26 @@ from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_AI_ENABLED,
     CONF_EM_AI_HORIZON,
     CONF_EM_AI_HOUSE_HOURS,
+    CONF_EM_AI_HOUSE_POWER_ENTITY,
     CONF_EM_AI_HP_POWER_ENTITY,
     CONF_EM_AI_HP_RATED_W,
     CONF_EM_AI_IMPORT_LIMIT,
     CONF_EM_AI_INTERVAL,
+    CONF_EM_AI_LEARN_DAYS,
     CONF_EM_AI_MIN_TEMP,
     CONF_EM_AI_NOTES,
     CONF_EM_AI_OUTDOOR_ENTITY,
     CONF_EM_AI_PREHEAT_OFFSET,
+    CONF_EM_AI_PV_POWER_ENTITIES,
     CONF_EM_AI_RUNS_PER_DAY,
+    CONF_EM_AI_SOLAR_CORRECTION,
     CONF_EM_AI_TASK_ENTITY,
     CONF_EM_BIG_LOAD_ENTITIES,
     CONF_EM_DRY_RUN,
     CONF_EM_ENABLED,
     CONF_EM_EV_CAR_CAPACITY,
     CONF_EM_EV_CAR_SOC_ENTITY,
+    CONF_EM_EV_CONNECTED_ENTITY,
     CONF_EM_EV_CURRENT_ENTITY,
     CONF_EM_EV_ENABLED,
     CONF_EM_EV_MAIN_FUSE,
@@ -243,8 +248,22 @@ async def test_built_in_planner_page_asks_no_model_settings(
     fields = {str(key) for key in form["data_schema"].schema}
     assert CONF_EM_AI_HORIZON in fields
     assert not {CONF_EM_AI_INTERVAL, CONF_EM_AI_RUNS_PER_DAY, CONF_EM_AI_NOTES} & fields
+    assert {
+        CONF_EM_AI_HOUSE_POWER_ENTITY,
+        CONF_EM_AI_PV_POWER_ENTITIES,
+        CONF_EM_AI_LEARN_DAYS,
+        CONF_EM_AI_SOLAR_CORRECTION,
+    } <= fields
     form = await hass.config_entries.options.async_configure(
-        form["flow_id"], {CONF_EM_AI_HORIZON: 36, CONF_EM_AI_IMPORT_LIMIT: 11000}
+        form["flow_id"],
+        {
+            CONF_EM_AI_HORIZON: 36,
+            CONF_EM_AI_IMPORT_LIMIT: 11000,
+            CONF_EM_AI_HOUSE_POWER_ENTITY: "sensor.house",
+            CONF_EM_AI_PV_POWER_ENTITIES: ["sensor.pv_east", "sensor.pv_west"],
+            CONF_EM_AI_LEARN_DAYS: 21,
+            CONF_EM_AI_SOLAR_CORRECTION: False,
+        },
     )
     assert form["step_id"] == "em_ai_heating"
     result = await hass.config_entries.options.async_configure(
@@ -256,6 +275,10 @@ async def test_built_in_planner_page_asks_no_model_settings(
     assert options[CONF_EM_AI_BACKEND] == Backend.OPTIMIZER
     assert options[CONF_EM_AI_HORIZON] == 36
     assert options[CONF_EM_AI_IMPORT_LIMIT] == 11000
+    assert options[CONF_EM_AI_HOUSE_POWER_ENTITY] == "sensor.house"
+    assert options[CONF_EM_AI_PV_POWER_ENTITIES] == ["sensor.pv_east", "sensor.pv_west"]
+    assert options[CONF_EM_AI_LEARN_DAYS] == 21
+    assert options[CONF_EM_AI_SOLAR_CORRECTION] is False
     for key in (
         CONF_EM_AI_TASK_ENTITY,
         CONF_EM_AI_INTERVAL,
@@ -264,6 +287,10 @@ async def test_built_in_planner_page_asks_no_model_settings(
     ):
         assert key not in options
     assert not entry.runtime_data.ai_planner.has_helper
+    planner = entry.runtime_data.ai_planner
+    assert planner.house_power_entity() == "sensor.house"
+    assert planner.pv_power_entities() == ["sensor.pv_east", "sensor.pv_west"]
+    assert planner.learned.period == timedelta(days=21)
 
 
 # ── Planning ─────────────────────────────────────────────────────────────
@@ -334,6 +361,18 @@ async def test_battery_car_and_heat_pump_are_planned_together(
     assert ev.plan_level(5) == (0, "solar only until the next charging hour")
     assert ev.plan_level(0) == (0, None)
     assert ev.plan_level(10) == (10, None)
+
+    # The card shows the plan's charging hours for the ready time.
+    await _switch(hass, entry, "ev_ready_by_enabled")
+    await hass.async_block_till_done()
+    preview = hass.states.get(_entity(hass, entry, "sensor", "comfort_preview"))
+    ready = preview.attributes["ev"]["ready_by"]
+    assert ready["source"] == "plan"
+    assert ready["enabled"] is True
+    assert len(ready["charge_hours"]) == len(
+        [hour for hour in joint["hours"] if hour["car_kwh"] > 0]
+    )
+    await _switch(hass, entry, "ev_ready_by_enabled", False)
 
     # In a charging hour the charger is forced to its top current.
     start = windows[0].start + timedelta(minutes=5)
@@ -453,6 +492,35 @@ async def test_the_car_is_planned_only_when_its_need_is_known(
     assert planner._site_import_limit() == 25 * 230 * 3
     planner._import_limit_w = 9000
     assert planner._site_import_limit() == 9000
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_charge_by_ready_time_plans_the_car_at_level_0_unless_unplugged(
+    hass: HomeAssistant, client, house
+):
+    """With Charge by ready time on the car is planned at charge level 0
+    too; never at level 10 or while the car connected sensor is off."""
+    entry = await _setup(
+        hass,
+        client,
+        {**PRICES, **PLANNER, **EV, CONF_EM_EV_CONNECTED_ENTITY: "binary_sensor.car"},
+    )
+    planner = entry.runtime_data.ai_planner
+    starts = [HOUR + timedelta(hours=i) for i in range(24)]
+    hass.states.async_set("binary_sensor.car", "on")
+    await _switch(hass, entry, "ev_steering")
+
+    assert planner._car_spec(NOW, starts) is None
+    await _switch(hass, entry, "ev_ready_by_enabled")
+    assert planner._car_spec(NOW, starts).ready_index == 17
+    await _number(hass, entry, "ev_charge_level", 10)
+    assert planner._car_spec(NOW, starts) is None
+    await _number(hass, entry, "ev_charge_level", 4)
+    assert planner._car_spec(NOW, starts) is not None
+    hass.states.async_set("binary_sensor.car", "off")
+    assert planner._car_spec(NOW, starts) is None
+    assert not planner.plans_car
 
 
 @pytest.mark.asyncio

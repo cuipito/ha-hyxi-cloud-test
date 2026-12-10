@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Hálózati áram fázisonként (opcionális)",
           "em_ev_car_soc_entity": "Az autó töltöttségi szintje (opcionális)",
           "em_ev_car_capacity_kwh": "Az autó akkumulátorkapacitása (opcionális)",
+          "em_ev_connected_entity": "Autó csatlakoztatva (opcionális)",
+          "em_ev_connected_states": "Csatlakoztatott állapotok (opcionális)",
           "go_back": "Vissza az előző oldalra"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Az alábbi hálózati áramszenzorokkal a töltőt visszafogja, hogy egyik fázis se lépje túl a biztosíték 90%-át. Nélkülük a maximális áram alatta marad.",
           "em_ev_phase_current_entities": "A mérőóra áramszenzorai L1, L2, L3 sorrendben. Az egyfázisú töltőt L1-en feltételezi.",
           "em_ev_car_soc_entity": "Az autó töltöttségi állapota a saját integrációjából: szenzor %-ban vagy kWh-ban (Wh is jó). Az akkumulátorkapacitással az Energy Manager oldal kiszámolja, mennyi kell az autónak az EV cél töltöttségi szintjéhez, és mennyibe kerül a töltés.",
-          "em_ev_car_capacity_kwh": "Az autó akkumulátorának hasznos kapacitása. A töltöttségi szinthez szükséges."
+          "em_ev_car_capacity_kwh": "Az autó akkumulátorának hasznos kapacitása. A töltöttségi szinthez szükséges.",
+          "em_ev_connected_entity": "Jelzi, hogy be van-e dugva autó: bináris érzékelő vagy kapcsoló (be = csatlakoztatva), vagy a töltő vagy az autó állapotérzékelője. Amíg nincs autó csatlakoztatva, az Energy Manager kikapcsolva tartja a töltőt, és nem tervez töltést.",
+          "em_ev_connected_states": "Állapotérzékelőhöz: azok az állapotok, amelyek bedugott autót jelentenek, vesszővel elválasztva, például Connected, Charging. Üresen a szokásos állapotok számítanak, mint connected, charging, preparing, suspended és finishing. A kis- és nagybetű, valamint a szóköz nem számít."
         }
       },
       "em_tariff_source": {
@@ -304,18 +308,24 @@
           "em_ai_solar_forecast_entity": "Napelem-előrejelzés szenzor (opcionális)",
           "em_ai_weather_entity": "Időjárás-előrejelzés (opcionális)",
           "em_ai_outdoor_temp_entity": "Külső hőmérséklet szenzor (opcionális)",
-          "em_ai_load_entities": "Egyéb fogyasztók (opcionális)",
           "em_ai_import_limit_w": "Hálózati vételi korlát töltéskor (opcionális)",
           "em_ai_notes": "Megjegyzések az AI-segédnek (opcionális)",
+          "em_ai_house_power_entity": "Háztartási fogyasztás érzékelő (nem kötelező)",
+          "em_ai_pv_power_entities": "Mért napelemes teljesítmény érzékelői (nem kötelező)",
+          "em_ai_learn_days": "Tanulás az utolsó",
+          "em_ai_solar_correction": "Napelemes előrejelzés javítása",
           "go_back": "Vissza az előző oldalra"
         },
         "data_description": {
           "em_ai_interval_min": "Az AI-segéd tervösszefoglalói közötti idő. Ha a napi összefoglalók nem férnek el, egyenletesen oszlanak el a napon.",
           "em_ai_runs_per_day": "Legfeljebb ennyi automatikus összefoglaló 24 óra alatt, a hiba utáni újrapróbálásokkal együtt. Az Újratervezés most és a kívánságok nem számítanak.",
           "em_ai_solar_forecast_entity": "Hagyd üresen az Energia irányítópult napelem-előrejelzésének használatához. Olyan szenzor, amelynek attribútumaiban óránkénti előrejelzés van, például a Solcast mai előrejelzése.",
-          "em_ai_load_entities": "Az energiakezelő nagy fogyasztói már szerepelnek. Adj hozzá kapcsolókat vagy más fogyasztókat, amelyekhez a terv futási időket javasolhat.",
           "em_ai_import_limit_w": "A hálózati töltés e vétel alatt marad, például a főbiztosíték alatt. Üres: csak a töltőteljesítmény korlátoz.",
-          "em_ai_notes": "Bármi, amit az AI-segédnek tudnia kell a terv magyarázatakor vagy egy kívánság olvasásakor, pl.: 7:30-kor indulunk dolgozni."
+          "em_ai_notes": "Bármi, amit az AI-segédnek tudnia kell a terv magyarázatakor vagy egy kívánság olvasásakor, pl.: 7:30-kor indulunk dolgozni.",
+          "em_ai_house_power_entity": "Hagyja üresen az inverter háztartási terhelésének használatához. A terv ennek az érzékelőnek az előzményeiből megtanulja a ház fogyasztását a nap óráira, hétköznapokra és hétvégékre külön, a hőszivattyú és az elektromosautó-töltő nélkül, amelyeket maga tervez.",
+          "em_ai_pv_power_entities": "Hagyja üresen az inverter PV-teljesítményének és az energiakezelő további PV-invertereinek használatához. A napelemes előrejelzéssel összevetve megtanulja, mennyit téved a nap egyes óráiban.",
+          "em_ai_learn_days": "Az előzmények napjai, amelyekből a ház fogyasztása és a napelemes korrekció tanul. A friss napok többet számítanak.",
+          "em_ai_solar_correction": "A napelemes előrejelzés skálázása a nap óráira aszerint, hogy mennyi valósult meg belőle. A tele akkumulátoros órák kimaradnak, mert a paneleket visszafoghatták."
         }
       },
       "em_ai_heating": {
@@ -1191,6 +1201,9 @@
       },
       "em_ev_fast_charge": {
         "name": "EV gyorstöltés"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "EV töltés kész-időpontig"
       }
     },
     "button": {

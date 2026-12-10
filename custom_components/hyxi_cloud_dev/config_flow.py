@@ -25,19 +25,22 @@ from .const import (
     CONF_EM_AI_ENABLED,
     CONF_EM_AI_HORIZON,
     CONF_EM_AI_HOUSE_HOURS,
+    CONF_EM_AI_HOUSE_POWER_ENTITY,
     CONF_EM_AI_HP_COP_ENTITY,
     CONF_EM_AI_HP_POWER_ENTITY,
     CONF_EM_AI_HP_RATED_W,
     CONF_EM_AI_IMPORT_LIMIT,
     CONF_EM_AI_INDOOR_ENTITY,
     CONF_EM_AI_INTERVAL,
-    CONF_EM_AI_LOAD_ENTITIES,
+    CONF_EM_AI_LEARN_DAYS,
     CONF_EM_AI_MIN_TEMP,
     CONF_EM_AI_MODEL,
     CONF_EM_AI_NOTES,
     CONF_EM_AI_OUTDOOR_ENTITY,
     CONF_EM_AI_PREHEAT_OFFSET,
+    CONF_EM_AI_PV_POWER_ENTITIES,
     CONF_EM_AI_RUNS_PER_DAY,
+    CONF_EM_AI_SOLAR_CORRECTION,
     CONF_EM_AI_SOLAR_ENTITY,
     CONF_EM_AI_TASK_ENTITY,
     CONF_EM_AI_URL,
@@ -49,6 +52,8 @@ from .const import (
     CONF_EM_ENABLED,
     CONF_EM_EV_CAR_CAPACITY,
     CONF_EM_EV_CAR_SOC_ENTITY,
+    CONF_EM_EV_CONNECTED_ENTITY,
+    CONF_EM_EV_CONNECTED_STATES,
     CONF_EM_EV_CURRENT_ENTITY,
     CONF_EM_EV_ENABLED,
     CONF_EM_EV_MAIN_FUSE,
@@ -120,6 +125,7 @@ from .const import (
     EM_AI_DEFAULT_HORIZON,
     EM_AI_DEFAULT_HOUSE_HOURS,
     EM_AI_DEFAULT_INTERVAL,
+    EM_AI_DEFAULT_LEARN_DAYS,
     EM_AI_DEFAULT_MIN_TEMP,
     EM_AI_DEFAULT_PREHEAT_OFFSET,
     EM_AI_DEFAULT_RUNS_PER_DAY,
@@ -552,6 +558,18 @@ def _build_ev_charger_schema(options: Mapping[str, Any]) -> vol.Schema:
                     mode=selector.NumberSelectorMode.BOX,
                 )
             ),
+            **_optional_entity(
+                CONF_EM_EV_CONNECTED_ENTITY,
+                [
+                    "binary_sensor",
+                    "sensor",
+                    "input_boolean",
+                    "switch",
+                    "select",
+                    "input_select",
+                ],
+            ),
+            vol.Optional(CONF_EM_EV_CONNECTED_STATES): selector.TextSelector(),
         }
     )
 
@@ -583,7 +601,8 @@ AI_INPUT_ENTITY_KEYS = (
     CONF_EM_AI_SOLAR_ENTITY,
     CONF_EM_AI_WEATHER_ENTITY,
     CONF_EM_AI_OUTDOOR_ENTITY,
-    CONF_EM_AI_LOAD_ENTITIES,
+    CONF_EM_AI_HOUSE_POWER_ENTITY,
+    CONF_EM_AI_PV_POWER_ENTITIES,
 )
 AI_HEATING_ENTITY_KEYS = (
     CONF_EM_AI_CLIMATE_ENTITY,
@@ -633,12 +652,17 @@ def _build_ai_inputs_schema(options: Mapping[str, Any]) -> vol.Schema:
         **_optional_entity(CONF_EM_AI_SOLAR_ENTITY, "sensor"),
         **_optional_entity(CONF_EM_AI_WEATHER_ENTITY, "weather"),
         **_optional_entity(CONF_EM_AI_OUTDOOR_ENTITY, "sensor"),
-        **_optional_entity(
-            CONF_EM_AI_LOAD_ENTITIES,
-            ["sensor", "switch", "number", "select"],
-            multiple=True,
-        ),
         vol.Optional(CONF_EM_AI_IMPORT_LIMIT): _price_number(0, 50000, 100, "W"),
+        **_optional_entity(CONF_EM_AI_HOUSE_POWER_ENTITY, "sensor"),
+        **_optional_entity(CONF_EM_AI_PV_POWER_ENTITIES, "sensor", multiple=True),
+        vol.Required(
+            CONF_EM_AI_LEARN_DAYS,
+            default=options.get(CONF_EM_AI_LEARN_DAYS, EM_AI_DEFAULT_LEARN_DAYS),
+        ): _price_number(3, 60, 1, "d"),
+        vol.Required(
+            CONF_EM_AI_SOLAR_CORRECTION,
+            default=options.get(CONF_EM_AI_SOLAR_CORRECTION, True),
+        ): selector.BooleanSelector(),
     }
     if model_only:
         schema[vol.Optional(CONF_EM_AI_NOTES)] = selector.TextSelector(
@@ -1918,6 +1942,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                     CONF_EM_EV_PHASE_CURRENT_ENTITIES,
                     CONF_EM_EV_CAR_SOC_ENTITY,
                     CONF_EM_EV_CAR_CAPACITY,
+                    CONF_EM_EV_CONNECTED_ENTITY,
+                    CONF_EM_EV_CONNECTED_STATES,
                 ):
                     self._set_or_drop(key, user_input)
                 for key in (
@@ -1939,6 +1965,8 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 CONF_EM_EV_PHASE_CURRENT_ENTITIES,
                 CONF_EM_EV_CAR_SOC_ENTITY,
                 CONF_EM_EV_CAR_CAPACITY,
+                CONF_EM_EV_CONNECTED_ENTITY,
+                CONF_EM_EV_CONNECTED_STATES,
             )
             if key in options
         }
@@ -2234,11 +2262,11 @@ class HyxiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 if key in user_input:
                     self._options[key] = int(user_input[key])
             self._options[CONF_EM_AI_HORIZON] = int(user_input[CONF_EM_AI_HORIZON])
-            large_loads = set(self._options.get(CONF_EM_BIG_LOAD_ENTITIES, ()))
-            user_input[CONF_EM_AI_LOAD_ENTITIES] = [
-                entity_id
-                for entity_id in user_input.get(CONF_EM_AI_LOAD_ENTITIES, [])
-                if entity_id not in large_loads
+            self._options[CONF_EM_AI_LEARN_DAYS] = int(
+                user_input[CONF_EM_AI_LEARN_DAYS]
+            )
+            self._options[CONF_EM_AI_SOLAR_CORRECTION] = user_input[
+                CONF_EM_AI_SOLAR_CORRECTION
             ]
             for key in (
                 *AI_INPUT_ENTITY_KEYS,
