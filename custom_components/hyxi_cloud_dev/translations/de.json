@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Netzstrom pro Phase (optional)",
           "em_ev_car_soc_entity": "Ladestand des Autos (optional)",
           "em_ev_car_capacity_kwh": "Akkukapazität des Autos (optional)",
+          "em_ev_connected_entity": "Auto angeschlossen (optional)",
+          "em_ev_connected_states": "Angeschlossen-Zustände (optional)",
           "go_back": "Zurück zur vorherigen Seite"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Mit den Netzstromsensoren unten wird die Wallbox gedrosselt, damit keine Phase über 90 % der Sicherung kommt. Ohne sie bleibt der maximale Strom darunter.",
           "em_ev_phase_current_entities": "Die Stromsensoren deines Netzzählers in der Reihenfolge L1, L2, L3. Eine einphasige Wallbox wird auf L1 angenommen.",
           "em_ev_car_soc_entity": "Der Ladestand des Autos aus seiner eigenen Integration: ein Sensor in % oder in kWh (Wh geht auch). Mit der Akkukapazität berechnet die Energy-Manager-Seite, was das Auto bis zum EV-Ziel-Ladestand braucht und was das Laden kostet.",
-          "em_ev_car_capacity_kwh": "Nutzbare Kapazität des Autoakkus. Wird mit dem Ladestand benötigt."
+          "em_ev_car_capacity_kwh": "Nutzbare Kapazität des Autoakkus. Wird mit dem Ladestand benötigt.",
+          "em_ev_connected_entity": "Zeigt an, ob ein Auto angesteckt ist: ein binärer Sensor oder Schalter (an = angeschlossen) oder ein Statussensor deiner Wallbox oder deines Autos. Solange kein Auto angeschlossen ist, lässt der Energy Manager die Wallbox aus und plant keine Ladung.",
+          "em_ev_connected_states": "Für einen Statussensor: die Zustände, die ein angestecktes Auto bedeuten, durch Kommas getrennt, z. B. Connected, Charging. Leer gelassen zählen übliche Zustände wie connected, charging, preparing, suspended und finishing. Groß-/Kleinschreibung und Leerzeichen spielen keine Rolle."
         }
       },
       "em_tariff_source": {
@@ -306,6 +310,10 @@
           "em_ai_outdoor_temp_entity": "Außentemperatursensor (optional)",
           "em_ai_import_limit_w": "Netzbezugsgrenze beim Laden (optional)",
           "em_ai_notes": "Hinweise für die KI (optional)",
+          "em_ai_house_power_entity": "Sensor Hausverbrauch (optional)",
+          "em_ai_pv_power_entities": "Sensoren gemessene Solarleistung (optional)",
+          "em_ai_learn_days": "Lernen aus den letzten",
+          "em_ai_solar_correction": "Solarprognose korrigieren",
           "go_back": "Zurück zur vorherigen Seite"
         },
         "data_description": {
@@ -313,7 +321,11 @@
           "em_ai_runs_per_day": "Höchstens so viele automatische Pläne in beliebigen 24 Stunden, Erneuerungen und Wiederholungen nach einem Fehler eingeschlossen. Jetzt neu planen zählt nicht mit.",
           "em_ai_solar_forecast_entity": "Leer lassen, um die Solarprognose des Energie-Dashboards zu verwenden. Ein Sensor mit einer stündlichen Prognose in seinen Attributen, z. B. die Tagesprognose von Solcast.",
           "em_ai_import_limit_w": "Netzladen bleibt unter diesem Bezug, z. B. Ihrer Hauptsicherung. Leer: nur die Ladeleistung begrenzt.",
-          "em_ai_notes": "Alles, was das Modell wissen sollte, z. B.: Das Auto muss um 07:00 geladen sein."
+          "em_ai_notes": "Alles, was das Modell wissen sollte, z. B.: Das Auto muss um 07:00 geladen sein.",
+          "em_ai_house_power_entity": "Leer lassen, um die Hauslast des Wechselrichters zu verwenden. Der Plan lernt den Verbrauch des Hauses pro Tagesstunde, werktags und am Wochenende getrennt, aus dem Verlauf dieses Sensors, ohne die Wärmepumpe und die Wallbox, die er selbst plant.",
+          "em_ai_pv_power_entities": "Leer lassen, um die PV-Leistung des Wechselrichters und die weiteren PV-Wechselrichter des Energiemanagers zu verwenden. Wird mit der Solarprognose verglichen, um zu lernen, wie weit sie zu jeder Tagesstunde danebenliegt.",
+          "em_ai_learn_days": "Tage Verlauf, aus denen Hausverbrauch und Solarkorrektur gelernt werden. Jüngere Tage zählen mehr.",
+          "em_ai_solar_correction": "Die Solarprognose pro Tagesstunde danach skalieren, wie viel davon eingetreten ist. Stunden mit voller Batterie bleiben außen vor, da die Module gedrosselt sein konnten."
         }
       },
       "em_ai_heating": {
@@ -1198,6 +1210,9 @@
       },
       "em_ev_fast_charge": {
         "name": "EV-Schnellladen"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "E-Auto bis Fertig-Zeit laden"
       }
     },
     "button": {

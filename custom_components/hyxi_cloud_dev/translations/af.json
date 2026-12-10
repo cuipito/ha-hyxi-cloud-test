@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Netstroom per fase (opsioneel)",
           "em_ev_car_soc_entity": "Motor se laaivlak (opsioneel)",
           "em_ev_car_capacity_kwh": "Motor se batterykapasiteit (opsioneel)",
+          "em_ev_connected_entity": "Motor gekoppel (opsioneel)",
+          "em_ev_connected_states": "Gekoppelde toestande (opsioneel)",
           "go_back": "Gaan terug na die vorige bladsy"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Met die netstroomsensors hieronder word die laaier teruggehou sodat geen fase oor 90% van die sekering gaan nie. Daarsonder bly die maksimum stroom daaronder.",
           "em_ev_phase_current_entities": "Jou meter se stroomsensors in die volgorde L1, L2, L3. 'n Enkelfase-laaier word op L1 aanvaar.",
           "em_ev_car_soc_entity": "Die motor se laaitoestand uit sy eie integrasie: 'n sensor in % of in kWh (Wh werk ook). Met die batterykapasiteit bereken die Energy Manager-bladsy wat die motor nodig het om die EV-teikenlaaivlak te bereik en wat die laai kos.",
-          "em_ev_car_capacity_kwh": "Bruikbare kapasiteit van die motor se battery. Nodig saam met die laaivlak."
+          "em_ev_car_capacity_kwh": "Bruikbare kapasiteit van die motor se battery. Nodig saam met die laaivlak.",
+          "em_ev_connected_entity": "Wys of 'n motor ingeprop is: 'n binêre sensor of skakelaar (aan = gekoppel), of 'n statussensor van jou laaier of motor. Solank geen motor gekoppel is nie, hou die Energy Manager die laaier af en beplan geen laai nie.",
+          "em_ev_connected_states": "Vir 'n statussensor: die toestande wat beteken 'n motor is ingeprop, geskei deur kommas, soos Connected, Charging. Leeg gelaat tel algemene toestande soos connected, charging, preparing, suspended en finishing. Hoofletters en spasies maak nie saak nie."
         }
       },
       "em_tariff_source": {
@@ -306,6 +310,10 @@
           "em_ai_outdoor_temp_entity": "Buitetemperatuursensor (opsioneel)",
           "em_ai_import_limit_w": "Netinvoerlimiet tydens laai (opsioneel)",
           "em_ai_notes": "Notas vir die KI (opsioneel)",
+          "em_ai_house_power_entity": "Huisverbruiksensor (opsioneel)",
+          "em_ai_pv_power_entities": "Sensors vir gemete sonkrag (opsioneel)",
+          "em_ai_learn_days": "Leer uit die laaste",
+          "em_ai_solar_correction": "Korrigeer die sonvoorspelling",
           "go_back": "Gaan terug na die vorige bladsy"
         },
         "data_description": {
@@ -313,7 +321,11 @@
           "em_ai_runs_per_day": "Hoogstens soveel outomatiese planne in enige 24 uur, hernuwings en herpogings na 'n fout ingesluit. Herbeplan nou tel nie mee nie.",
           "em_ai_solar_forecast_entity": "Laat leeg om die Energie-paneelbord se sonvoorspelling te gebruik. 'n Sensor met 'n uurlikse voorspelling in sy eienskappe, soos Solcast se voorspelling vir vandag.",
           "em_ai_import_limit_w": "Netlaai bly onder hierdie invoer, byvoorbeeld jou hoofsekering. Leeg: net die laaikrag beperk dit.",
-          "em_ai_notes": "Enigiets wat die model moet weet, soos: die motor moet teen 07:00 gelaai wees."
+          "em_ai_notes": "Enigiets wat die model moet weet, soos: die motor moet teen 07:00 gelaai wees.",
+          "em_ai_house_power_entity": "Laat leeg om die omsetter se huislading te gebruik. Die plan leer die huis se verbruik per uur van die dag, weeksdae en naweke apart, uit hierdie sensor se geskiedenis, sonder die hittepomp en EV-laaier wat dit self beplan.",
+          "em_ai_pv_power_entities": "Laat leeg om die omsetter se PV-krag en die Energiebestuurder se ander PV-omsetters te gebruik. Word met die sonvoorspelling vergelyk om te leer hoe ver dit elke uur van die dag af is.",
+          "em_ai_learn_days": "Dae geskiedenis waaruit die huis se verbruik en die sonkorreksie geleer word. Onlangse dae tel meer.",
+          "em_ai_solar_correction": "Skaal die sonvoorspelling per uur van die dag volgens hoeveel daarvan uitgekom het. Ure met 'n vol battery word uitgelaat, aangesien die panele dalk teruggehou is."
         }
       },
       "em_ai_heating": {
@@ -1198,6 +1210,9 @@
       },
       "em_ev_fast_charge": {
         "name": "EV-snellaai"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "EV laai teen gereed-tyd"
       }
     },
     "button": {

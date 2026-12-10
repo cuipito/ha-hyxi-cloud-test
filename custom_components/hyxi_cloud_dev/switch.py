@@ -19,6 +19,7 @@ from hyxi_cloud_api import HyxiApiClient
 from .ai_entities import planner_of
 from .const import (
     CONF_EM_ENABLED,
+    CONF_EM_EV_CAR_SOC_ENTITY,
     CONF_EM_INVERTER_SN,
     DOMAIN,
     detect_phase_type,
@@ -188,6 +189,12 @@ def _build_em_switches(entry: ConfigEntry, coordinator) -> list[SwitchEntity]:
         entities.append(
             EMToggleSwitch(coordinator, em_sn, EMToggleDef("ev_fast_charge"), True)
         )
+        if entry.options.get(CONF_EM_EV_CAR_SOC_ENTITY):
+            entities.append(
+                EMToggleSwitch(
+                    coordinator, em_sn, EMToggleDef("ev_ready_by_enabled"), True
+                )
+            )
 
     # Export limiting — single-phase only (uses peak shaving controlId 1021)
     em_dev_data = coordinator.data.get(em_sn, {})
@@ -527,6 +534,7 @@ class EMToggleSwitch(SwitchEntity, RestoreEntity):
         "ai_steer_heating": "mdi:thermostat-auto",
         "ev_steering": "mdi:ev-station",
         "ev_fast_charge": "mdi:car-electric",
+        "ev_ready_by_enabled": "mdi:car-clock",
     }
 
     def __init__(

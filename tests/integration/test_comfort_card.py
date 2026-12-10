@@ -23,6 +23,7 @@ from custom_components.hyxi_cloud_dev.const import (
     CONF_EM_AI_WEATHER_ENTITY,
     CONF_EM_EV_CAR_CAPACITY,
     CONF_EM_EV_CAR_SOC_ENTITY,
+    CONF_EM_EV_CONNECTED_ENTITY,
     CONF_EM_EV_CURRENT_ENTITY,
     CONF_EM_EV_ENABLED,
     CONF_EM_EV_MAX_CURRENT,
@@ -646,3 +647,59 @@ async def test_ev_preview_prices_the_charge_the_car_needs(
     hass.states.async_remove("sensor.car_soc")
     await hass.async_block_till_done()
     assert "car" not in _preview(hass, entry).attributes["ev"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("cloud_battery_control", "amsterdam")
+async def test_ev_preview_shows_the_charge_by_ready_time(
+    hass: HomeAssistant, client, aioclient_mock
+):
+    """The EV preview holds Charge by ready time: its switch and hour, the
+    ready time, whether a car is connected, and the cheapest hours it
+    charges in before the ready time, following the switch."""
+    aioclient_mock.get(tariff_manager.ENERGYZERO_URL, status=500)
+    hass.states.async_set("sensor.car_soc", "70", {"unit_of_measurement": "%"})
+    hass.states.async_set("binary_sensor.car", "on")
+    entry = await _setup(
+        hass,
+        client,
+        EV
+        | PRICES
+        | {
+            CONF_EM_EV_CAR_SOC_ENTITY: "sensor.car_soc",
+            CONF_EM_EV_CAR_CAPACITY: 60,
+            CONF_EM_EV_CONNECTED_ENTITY: "binary_sensor.car",
+        },
+    )
+    _set_prices(entry, [0.40, 0.20, 0.10, 0.30])
+    await hass.async_block_till_done()
+
+    switch = _entity(hass, entry, "switch", "ev_ready_by_enabled")
+    ready = _preview(hass, entry).attributes["ev"]["ready_by"]
+    assert ready == {
+        "switch_entity": switch,
+        "ready_entity": _entity(hass, entry, "number", "ev_ready_by"),
+        "enabled": False,
+        "ready": "2026-12-08T07:00:00+01:00",
+        "connected": True,
+        "source": "prices",
+        "schedule": None,
+        "charge_hours": [],
+    }
+
+    await hass.services.async_call(
+        "switch", "turn_on", {"entity_id": switch}, blocking=True
+    )
+    await hass.async_block_till_done()
+    ready = _preview(hass, entry).attributes["ev"]["ready_by"]
+    # 6 kWh into the car, 6.7 kWh from the grid: in the 0.10 hour.
+    assert ready["enabled"] is True
+    assert ready["charge_hours"] == [2]
+    assert ready["schedule"]["planned_kwh"] == pytest.approx(6.67, abs=0.01)
+    assert ready["schedule"]["cost"] == pytest.approx(0.67, abs=0.01)
+
+    hass.states.async_set("binary_sensor.car", "off")
+    await hass.async_block_till_done()
+    ready = _preview(hass, entry).attributes["ev"]["ready_by"]
+    assert ready["connected"] is False
+    assert ready["schedule"] is None

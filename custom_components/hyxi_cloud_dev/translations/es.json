@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Corriente de red por fase (opcional)",
           "em_ev_car_soc_entity": "Nivel de carga del coche (opcional)",
           "em_ev_car_capacity_kwh": "Capacidad de la batería del coche (opcional)",
+          "em_ev_connected_entity": "Coche conectado (opcional)",
+          "em_ev_connected_states": "Estados de conectado (opcional)",
           "go_back": "Volver a la página anterior"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Con los sensores de corriente de red de abajo, el cargador se limita para que ninguna fase supere el 90 % del fusible. Sin ellos, la corriente máxima queda por debajo.",
           "em_ev_phase_current_entities": "Los sensores de corriente de tu contador, en el orden L1, L2, L3. Un cargador monofásico se supone en L1.",
           "em_ev_car_soc_entity": "El estado de carga del coche desde su propia integración: un sensor en % o en kWh (Wh también sirve). Con la capacidad de la batería, la página del Energy Manager calcula lo que necesita el coche para llegar al nivel de carga objetivo del VE y lo que cuesta cargarlo.",
-          "em_ev_car_capacity_kwh": "Capacidad útil de la batería del coche. Necesaria con el nivel de carga."
+          "em_ev_car_capacity_kwh": "Capacidad útil de la batería del coche. Necesaria con el nivel de carga.",
+          "em_ev_connected_entity": "Indica si hay un coche enchufado: un sensor binario o interruptor (encendido = conectado), o un sensor de estado del cargador o del coche. Mientras no haya un coche conectado, el Energy Manager mantiene el cargador apagado y no planifica ninguna carga.",
+          "em_ev_connected_states": "Para un sensor de estado: los estados que significan que hay un coche enchufado, separados por comas, como Connected, Charging. Si se deja vacío, cuentan estados habituales como connected, charging, preparing, suspended y finishing. Mayúsculas y espacios no importan."
         }
       },
       "em_tariff_source": {
@@ -306,6 +310,10 @@
           "em_ai_outdoor_temp_entity": "Sensor de temperatura exterior (opcional)",
           "em_ai_import_limit_w": "Límite de importación de red al cargar (opcional)",
           "em_ai_notes": "Notas para la IA (opcional)",
+          "em_ai_house_power_entity": "Sensor de consumo de la casa (opcional)",
+          "em_ai_pv_power_entities": "Sensores de potencia solar medida (opcional)",
+          "em_ai_learn_days": "Aprender de los últimos",
+          "em_ai_solar_correction": "Corregir la previsión solar",
           "go_back": "Volver a la página anterior"
         },
         "data_description": {
@@ -313,7 +321,11 @@
           "em_ai_runs_per_day": "Como máximo tantos planes automáticos en cualquier periodo de 24 horas, incluidas renovaciones y reintentos tras un error. Replanificar ahora no cuenta.",
           "em_ai_solar_forecast_entity": "Déjalo vacío para usar la previsión solar del panel de Energía. Un sensor con una previsión por horas en sus atributos, como la previsión de hoy de Solcast.",
           "em_ai_import_limit_w": "La carga desde la red se queda por debajo de esta importación, por ejemplo su fusible principal. Vacío: solo limita la potencia de carga.",
-          "em_ai_notes": "Lo que el modelo deba saber, por ejemplo: el coche debe estar cargado a las 07:00."
+          "em_ai_notes": "Lo que el modelo deba saber, por ejemplo: el coche debe estar cargado a las 07:00.",
+          "em_ai_house_power_entity": "Déjalo vacío para usar la carga de la casa del inversor. El plan aprende el consumo de la casa por hora del día, laborables y fines de semana por separado, del historial de este sensor, sin la bomba de calor ni el cargador del coche que planifica él mismo.",
+          "em_ai_pv_power_entities": "Déjalo vacío para usar la potencia FV del inversor y los demás inversores FV del gestor de energía. Se compara con la previsión solar para aprender cuánto se desvía en cada hora del día.",
+          "em_ai_learn_days": "Días de historial de los que se aprenden el consumo de la casa y la corrección solar. Los días recientes cuentan más.",
+          "em_ai_solar_correction": "Escalar la previsión solar por hora del día según cuánto se cumplió. Las horas con la batería llena se excluyen, porque los paneles pudieron estar limitados."
         }
       },
       "em_ai_heating": {
@@ -1198,6 +1210,9 @@
       },
       "em_ev_fast_charge": {
         "name": "Carga rápida de VE"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "VE: cargar antes de la hora lista"
       }
     },
     "button": {

@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Nätström per fas (valfritt)",
           "em_ev_car_soc_entity": "Bilens laddnivå (valfritt)",
           "em_ev_car_capacity_kwh": "Bilens batterikapacitet (valfritt)",
+          "em_ev_connected_entity": "Bil ansluten (valfritt)",
+          "em_ev_connected_states": "Anslutet-tillstånd (valfritt)",
           "go_back": "Tillbaka till föregående sida"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Med nätströmsensorerna nedan hålls laddaren tillbaka så att ingen fas går över 90 % av säkringen. Utan dem hålls största ström under den.",
           "em_ev_phase_current_entities": "Elmätarens strömsensorer i ordningen L1, L2, L3. En enfasladdare antas sitta på L1.",
           "em_ev_car_soc_entity": "Bilens laddningstillstånd från dess egen integration: en sensor i % eller i kWh (Wh fungerar också). Med batterikapaciteten räknar Energy Manager-sidan ut vad bilen behöver för att nå elbilens målladdnivå och vad laddningen kostar.",
-          "em_ev_car_capacity_kwh": "Användbar kapacitet i bilens batteri. Behövs tillsammans med laddnivån."
+          "em_ev_car_capacity_kwh": "Användbar kapacitet i bilens batteri. Behövs tillsammans med laddnivån.",
+          "em_ev_connected_entity": "Visar om en bil är inkopplad: en binär sensor eller brytare (på = ansluten), eller en statussensor från laddaren eller bilen. Så länge ingen bil är ansluten håller Energy Manager laddaren avstängd och planerar ingen laddning.",
+          "em_ev_connected_states": "För en statussensor: de tillstånd som betyder att en bil är inkopplad, åtskilda med kommatecken, till exempel Connected, Charging. Tomt räknas vanliga tillstånd som connected, charging, preparing, suspended och finishing. Versaler och mellanslag spelar ingen roll."
         }
       },
       "em_tariff_source": {
@@ -306,6 +310,10 @@
           "em_ai_outdoor_temp_entity": "Utetemperatursensor (valfritt)",
           "em_ai_import_limit_w": "Gräns för nätimport vid laddning (valfritt)",
           "em_ai_notes": "Anteckningar till AI:n (valfritt)",
+          "em_ai_house_power_entity": "Sensor för husets förbrukning (valfritt)",
+          "em_ai_pv_power_entities": "Sensorer för uppmätt solkraft (valfritt)",
+          "em_ai_learn_days": "Lär av de senaste",
+          "em_ai_solar_correction": "Korrigera solprognosen",
           "go_back": "Tillbaka till föregående sida"
         },
         "data_description": {
@@ -313,7 +321,11 @@
           "em_ai_runs_per_day": "Högst så många automatiska planer under 24 timmar, inklusive förnyelser och nya försök efter ett fel. Planera om nu räknas inte.",
           "em_ai_solar_forecast_entity": "Lämna tomt för att använda Energi-instrumentpanelens solprognos. En sensor med timprognos i sina attribut, till exempel Solcasts prognos för idag.",
           "em_ai_import_limit_w": "Nätladdning håller sig under denna import, till exempel huvudsäkringen. Tomt: bara laddeffekten begränsar.",
-          "em_ai_notes": "Allt modellen bör veta, till exempel: bilen måste vara laddad kl. 07:00."
+          "em_ai_notes": "Allt modellen bör veta, till exempel: bilen måste vara laddad kl. 07:00.",
+          "em_ai_house_power_entity": "Lämna tomt för att använda växelriktarens huslast. Planen lär sig husets förbrukning per timme på dygnet, vardagar och helger var för sig, från sensorns historik, utan värmepumpen och elbilsladdaren som den planerar själv.",
+          "em_ai_pv_power_entities": "Lämna tomt för att använda växelriktarens PV-effekt och energihanterarens andra PV-växelriktare. Jämförs med solprognosen för att lära sig hur mycket den slår fel varje timme på dygnet.",
+          "em_ai_learn_days": "Dagar av historik som husets förbrukning och solkorrigeringen lärs från. Senare dagar väger tyngre.",
+          "em_ai_solar_correction": "Skala solprognosen per timme på dygnet efter hur mycket av den som slog in. Timmar med fullt batteri utelämnas, eftersom panelerna kan ha strypts."
         }
       },
       "em_ai_heating": {
@@ -1198,6 +1210,9 @@
       },
       "em_ev_fast_charge": {
         "name": "Elbil snabbladdning"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "Elbil: ladda till klar-tid"
       }
     },
     "button": {

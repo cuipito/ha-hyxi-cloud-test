@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Faz başına şebeke akımı (isteğe bağlı)",
           "em_ev_car_soc_entity": "Aracın şarj seviyesi (isteğe bağlı)",
           "em_ev_car_capacity_kwh": "Aracın batarya kapasitesi (isteğe bağlı)",
+          "em_ev_connected_entity": "Araç bağlı (isteğe bağlı)",
+          "em_ev_connected_states": "Bağlı durumları (isteğe bağlı)",
           "go_back": "Önceki sayfaya dön"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Aşağıdaki şebeke akımı sensörleriyle şarj cihazı, hiçbir faz sigortanın %90'ını aşmayacak şekilde kısılır. Onlar olmadan en yüksek akım bunun altında kalır.",
           "em_ev_phase_current_entities": "Sayacınızın akım sensörleri, L1, L2, L3 sırasıyla. Tek fazlı şarj cihazının L1'de olduğu varsayılır.",
           "em_ev_car_soc_entity": "Aracın kendi entegrasyonundan şarj durumu: % veya kWh cinsinden bir sensör (Wh de olur). Batarya kapasitesiyle Energy Manager sayfası, aracın EV hedef şarj seviyesine ulaşması için gerekeni ve şarjın maliyetini hesaplar.",
-          "em_ev_car_capacity_kwh": "Aracın bataryasının kullanılabilir kapasitesi. Şarj seviyesiyle birlikte gerekir."
+          "em_ev_car_capacity_kwh": "Aracın bataryasının kullanılabilir kapasitesi. Şarj seviyesiyle birlikte gerekir.",
+          "em_ev_connected_entity": "Bir aracın takılı olup olmadığını gösterir: ikili sensör veya anahtar (açık = bağlı) ya da şarj cihazınızın veya aracınızın durum sensörü. Hiçbir araç bağlı değilken Energy Manager şarj cihazını kapalı tutar ve şarj planlamaz.",
+          "em_ev_connected_states": "Durum sensörü için: aracın takılı olduğunu belirten durumlar, virgülle ayrılmış, örneğin Connected, Charging. Boş bırakılırsa connected, charging, preparing, suspended ve finishing gibi yaygın durumlar sayılır. Büyük/küçük harf ve boşluklar önemli değildir."
         }
       },
       "em_tariff_source": {
@@ -306,6 +310,10 @@
           "em_ai_outdoor_temp_entity": "Dış sıcaklık sensörü (isteğe bağlı)",
           "em_ai_import_limit_w": "Şarj sırasında şebeke çekiş sınırı (isteğe bağlı)",
           "em_ai_notes": "Yapay zekâ için notlar (isteğe bağlı)",
+          "em_ai_house_power_entity": "Ev tüketimi sensörü (isteğe bağlı)",
+          "em_ai_pv_power_entities": "Ölçülen güneş gücü sensörleri (isteğe bağlı)",
+          "em_ai_learn_days": "Son günlerden öğren",
+          "em_ai_solar_correction": "Güneş tahminini düzelt",
           "go_back": "Önceki sayfaya dön"
         },
         "data_description": {
@@ -313,7 +321,11 @@
           "em_ai_runs_per_day": "Herhangi bir 24 saatte en fazla bu kadar otomatik plan; yenilemeler ve hatadan sonraki yeniden denemeler dahil. Şimdi yeniden planla sayılmaz.",
           "em_ai_solar_forecast_entity": "Enerji panosunun güneş tahminini kullanmak için boş bırakın. Öznitelikleri arasında saatlik tahmin bulunan bir sensör, örneğin Solcast'in bugünkü tahmini.",
           "em_ai_import_limit_w": "Şebekeden şarj bu çekişin altında kalır, örneğin ana sigortanız. Boş: yalnızca şarj gücü sınırlar.",
-          "em_ai_notes": "Modelin bilmesi gereken her şey, örneğin: araç 07:00'ye kadar şarj olmalı."
+          "em_ai_notes": "Modelin bilmesi gereken her şey, örneğin: araç 07:00'ye kadar şarj olmalı.",
+          "em_ai_house_power_entity": "İnverterin ev yükünü kullanmak için boş bırakın. Plan, bu sensörün geçmişinden evin tüketimini günün her saati için, hafta içi ve hafta sonu ayrı olarak öğrenir; kendisinin planladığı ısı pompası ve EV şarj cihazı hariç.",
+          "em_ai_pv_power_entities": "İnverterin PV gücünü ve enerji yöneticisinin diğer PV inverterlerini kullanmak için boş bırakın. Günün her saatinde ne kadar saptığını öğrenmek için güneş tahminiyle karşılaştırılır.",
+          "em_ai_learn_days": "Ev tüketiminin ve güneş düzeltmesinin öğrenildiği geçmiş gün sayısı. Yakın günler daha çok sayılır.",
+          "em_ai_solar_correction": "Güneş tahminini günün her saati için ne kadarının gerçekleştiğine göre ölçekleyin. Pil doluyken paneller kısılmış olabileceğinden bu saatler dışarıda bırakılır."
         }
       },
       "em_ai_heating": {
@@ -1198,6 +1210,9 @@
       },
       "em_ev_fast_charge": {
         "name": "EV hızlı şarj"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "EV hazır saatine kadar şarj"
       }
     },
     "button": {

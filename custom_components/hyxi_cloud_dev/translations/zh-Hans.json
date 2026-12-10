@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "每相电网电流（可选）",
           "em_ev_car_soc_entity": "车辆电量（可选）",
           "em_ev_car_capacity_kwh": "车辆电池容量（可选）",
+          "em_ev_connected_entity": "车辆已连接（可选）",
+          "em_ev_connected_states": "已连接状态（可选）",
           "go_back": "返回上一页"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "配合下方的电网电流传感器，会限制充电桩，使任何一相都不超过保险的 90%。没有这些传感器时，最大电流保持在其以下。",
           "em_ev_phase_current_entities": "电表的电流传感器，按 L1、L2、L3 顺序。单相充电桩视为接在 L1 上。",
           "em_ev_car_soc_entity": "来自车辆自身集成的充电状态：以 % 或 kWh 为单位的传感器（Wh 也可以）。结合电池容量，Energy Manager 页面会计算车辆达到电动车目标电量还需要多少电，以及充电费用。",
-          "em_ev_car_capacity_kwh": "车辆电池的可用容量。与电量一起需要。"
+          "em_ev_car_capacity_kwh": "车辆电池的可用容量。与电量一起需要。",
+          "em_ev_connected_entity": "表示车辆是否已插枪：二进制传感器或开关（开 = 已连接），或充电桩或车辆的状态传感器。没有车辆连接时，Energy Manager 会保持充电桩关闭，也不会规划充电。",
+          "em_ev_connected_states": "对于状态传感器：表示车辆已插枪的状态，用逗号分隔，例如 Connected, Charging。留空时，使用常见状态，如 connected、charging、preparing、suspended 和 finishing。不区分大小写和空格。"
         }
       },
       "em_tariff_source": {
@@ -306,6 +310,10 @@
           "em_ai_outdoor_temp_entity": "室外温度传感器（可选）",
           "em_ai_import_limit_w": "充电时的电网取电上限（可选）",
           "em_ai_notes": "给 AI 的备注（可选）",
+          "em_ai_house_power_entity": "家庭用电传感器（可选）",
+          "em_ai_pv_power_entities": "实测光伏功率传感器（可选）",
+          "em_ai_learn_days": "学习最近",
+          "em_ai_solar_correction": "修正光伏预测",
           "go_back": "返回上一页"
         },
         "data_description": {
@@ -313,7 +321,11 @@
           "em_ai_runs_per_day": "任意 24 小时内最多进行这么多次自动规划，包括续期和出错后的重试。“立即重新规划”不计入。",
           "em_ai_solar_forecast_entity": "留空则使用能源仪表板的太阳能预测。属性中含逐小时预测的传感器，例如 Solcast 的今日预测。",
           "em_ai_import_limit_w": "从电网充电时取电不超过此值，例如总开关额定值。留空：仅受充电功率限制。",
-          "em_ai_notes": "模型需要知道的任何事项，例如：车辆需在 07:00 前充满。"
+          "em_ai_notes": "模型需要知道的任何事项，例如：车辆需在 07:00 前充满。",
+          "em_ai_house_power_entity": "留空则使用逆变器的家庭负载。计划根据该传感器的历史，按一天中的每小时（工作日和周末分开）学习家庭用电，不含它自己规划的热泵和电动车充电桩。",
+          "em_ai_pv_power_entities": "留空则使用逆变器的光伏功率及能源管理器的其他光伏逆变器。与光伏预测对比，学习每个小时预测偏差多少。",
+          "em_ai_learn_days": "用于学习家庭用电和光伏修正的历史天数。越近的天数权重越大。",
+          "em_ai_solar_correction": "按一天中的每小时，根据预测实际兑现的比例缩放光伏预测。电池满电的小时不计入，因为当时光伏板可能被限发。"
         }
       },
       "em_ai_heating": {
@@ -1198,6 +1210,9 @@
       },
       "em_ev_fast_charge": {
         "name": "电动车快充"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "电动车按就绪时间充电"
       }
     },
     "button": {

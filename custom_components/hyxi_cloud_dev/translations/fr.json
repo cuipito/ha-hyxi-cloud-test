@@ -189,6 +189,8 @@
           "em_ev_phase_current_entities": "Courant réseau par phase (facultatif)",
           "em_ev_car_soc_entity": "Niveau de charge de la voiture (facultatif)",
           "em_ev_car_capacity_kwh": "Capacité de la batterie de la voiture (facultatif)",
+          "em_ev_connected_entity": "Voiture branchée (facultatif)",
+          "em_ev_connected_states": "États « branchée » (facultatif)",
           "go_back": "Revenir à la page précédente"
         },
         "data_description": {
@@ -200,7 +202,9 @@
           "em_ev_main_fuse_a": "Avec les capteurs de courant réseau ci-dessous, la borne est bridée pour qu'aucune phase ne dépasse 90 % du fusible. Sans eux, le courant maximal reste en dessous.",
           "em_ev_phase_current_entities": "Les capteurs de courant de votre compteur, dans l'ordre L1, L2, L3. Une borne monophasée est supposée sur L1.",
           "em_ev_car_soc_entity": "L'état de charge de la voiture depuis sa propre intégration : un capteur en % ou en kWh (Wh fonctionne aussi). Avec la capacité de la batterie, la page Energy Manager calcule ce qu'il faut à la voiture pour atteindre le niveau de charge cible VE et ce que coûte la recharge.",
-          "em_ev_car_capacity_kwh": "Capacité utile de la batterie de la voiture. Nécessaire avec le niveau de charge."
+          "em_ev_car_capacity_kwh": "Capacité utile de la batterie de la voiture. Nécessaire avec le niveau de charge.",
+          "em_ev_connected_entity": "Indique si une voiture est branchée : un capteur binaire ou un interrupteur (activé = branchée), ou un capteur d'état de votre borne ou de votre voiture. Tant qu'aucune voiture n'est branchée, l'Energy Manager laisse la borne éteinte et ne planifie aucune charge.",
+          "em_ev_connected_states": "Pour un capteur d'état : les états qui signifient qu'une voiture est branchée, séparés par des virgules, par exemple Connected, Charging. Laissé vide, les états courants comme connected, charging, preparing, suspended et finishing comptent. Majuscules et espaces n'ont pas d'importance."
         }
       },
       "em_tariff_source": {
@@ -306,6 +310,10 @@
           "em_ai_outdoor_temp_entity": "Capteur de température extérieure (facultatif)",
           "em_ai_import_limit_w": "Limite de soutirage pendant la charge (facultatif)",
           "em_ai_notes": "Notes pour l'IA (facultatif)",
+          "em_ai_house_power_entity": "Capteur de consommation de la maison (facultatif)",
+          "em_ai_pv_power_entities": "Capteurs de puissance solaire mesurée (facultatif)",
+          "em_ai_learn_days": "Apprendre des derniers",
+          "em_ai_solar_correction": "Corriger la prévision solaire",
           "go_back": "Revenir à la page précédente"
         },
         "data_description": {
@@ -313,7 +321,11 @@
           "em_ai_runs_per_day": "Au plus ce nombre de plans automatiques sur 24 heures glissantes, renouvellements et nouvelles tentatives après une erreur compris. Replanifier maintenant n'est pas compté.",
           "em_ai_solar_forecast_entity": "Laissez vide pour utiliser la prévision solaire du tableau de bord Énergie. Un capteur avec une prévision horaire dans ses attributs, comme la prévision du jour de Solcast.",
           "em_ai_import_limit_w": "La charge depuis le réseau reste sous ce soutirage, par exemple votre disjoncteur principal. Vide : seule la puissance de charge limite.",
-          "em_ai_notes": "Tout ce que le modèle doit savoir, par exemple : la voiture doit être chargée à 07:00."
+          "em_ai_notes": "Tout ce que le modèle doit savoir, par exemple : la voiture doit être chargée à 07:00.",
+          "em_ai_house_power_entity": "Laisser vide pour utiliser la charge maison de l'onduleur. Le plan apprend la consommation de la maison par heure de la journée, en semaine et le week-end séparément, à partir de l'historique de ce capteur, sans la pompe à chaleur ni la borne de recharge qu'il planifie lui-même.",
+          "em_ai_pv_power_entities": "Laisser vide pour utiliser la puissance PV de l'onduleur et les autres onduleurs PV du gestionnaire d'énergie. Comparée à la prévision solaire pour apprendre de combien elle se trompe à chaque heure de la journée.",
+          "em_ai_learn_days": "Jours d'historique dont la consommation de la maison et la correction solaire sont apprises. Les jours récents comptent davantage.",
+          "em_ai_solar_correction": "Ajuster la prévision solaire par heure de la journée selon la part qui s'est réalisée. Les heures avec une batterie pleine sont ignorées, car les panneaux ont pu être bridés."
         }
       },
       "em_ai_heating": {
@@ -1198,6 +1210,9 @@
       },
       "em_ev_fast_charge": {
         "name": "Charge rapide VE"
+      },
+      "em_ev_ready_by_enabled": {
+        "name": "VE : charger avant l'heure prévue"
       }
     },
     "button": {

@@ -11,7 +11,9 @@ Sign conventions used here:
 
 The battery holds back ``max_charge`` while its SOC is below the night
 reserve target, ``battery_reserve`` while it is between that target and
-``soc_max``, and nothing once it is full.
+``soc_max``, and nothing once it is full. While the Energy Manager follows a
+plan, the night reserve target is ``soc_min``: the plan decides the battery,
+so only ``battery_reserve`` is held back.
 """
 
 from __future__ import annotations
