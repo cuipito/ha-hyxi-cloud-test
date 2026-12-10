@@ -307,6 +307,10 @@
           "em_ai_load_entities": "其他负载（可选）",
           "em_ai_import_limit_w": "充电时的电网取电上限（可选）",
           "em_ai_notes": "给 AI 的备注（可选）",
+          "em_ai_house_power_entity": "家庭用电传感器（可选）",
+          "em_ai_pv_power_entities": "实测光伏功率传感器（可选）",
+          "em_ai_learn_days": "学习最近",
+          "em_ai_solar_correction": "修正光伏预测",
           "go_back": "返回上一页"
         },
         "data_description": {
@@ -315,7 +319,11 @@
           "em_ai_solar_forecast_entity": "留空则使用能源仪表板的太阳能预测。属性中含逐小时预测的传感器，例如 Solcast 的今日预测。",
           "em_ai_load_entities": "已包含能源管理器的大负载。添加计划可为其建议运行时间的开关或其他负载。",
           "em_ai_import_limit_w": "从电网充电时取电不超过此值，例如总开关额定值。留空：仅受充电功率限制。",
-          "em_ai_notes": "模型需要知道的任何事项，例如：车辆需在 07:00 前充满。"
+          "em_ai_notes": "模型需要知道的任何事项，例如：车辆需在 07:00 前充满。",
+          "em_ai_house_power_entity": "留空则使用逆变器的家庭负载。计划根据该传感器的历史，按一天中的每小时（工作日和周末分开）学习家庭用电，不含它自己规划的热泵和电动车充电桩。",
+          "em_ai_pv_power_entities": "留空则使用逆变器的光伏功率及能源管理器的其他光伏逆变器。与光伏预测对比，学习每个小时预测偏差多少。",
+          "em_ai_learn_days": "用于学习家庭用电和光伏修正的历史天数。越近的天数权重越大。",
+          "em_ai_solar_correction": "按一天中的每小时，根据预测实际兑现的比例缩放光伏预测。电池满电的小时不计入，因为当时光伏板可能被限发。"
         }
       },
       "em_ai_heating": {

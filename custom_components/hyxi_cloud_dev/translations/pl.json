@@ -307,6 +307,10 @@
           "em_ai_load_entities": "Inne odbiorniki (opcjonalnie)",
           "em_ai_import_limit_w": "Limit poboru z sieci podczas ładowania (opcjonalnie)",
           "em_ai_notes": "Uwagi dla AI (opcjonalnie)",
+          "em_ai_house_power_entity": "Czujnik zużycia domu (opcjonalnie)",
+          "em_ai_pv_power_entities": "Czujniki zmierzonej mocy PV (opcjonalnie)",
+          "em_ai_learn_days": "Ucz się z ostatnich",
+          "em_ai_solar_correction": "Koryguj prognozę solarną",
           "go_back": "Wróć do poprzedniej strony"
         },
         "data_description": {
@@ -315,7 +319,11 @@
           "em_ai_solar_forecast_entity": "Pozostaw puste, aby użyć prognozy solarnej z panelu Energia. Czujnik z prognozą godzinową w atrybutach, np. dzisiejsza prognoza Solcast.",
           "em_ai_load_entities": "Duże odbiorniki Menedżera Energii są już uwzględnione. Dodaj przełączniki lub inne odbiorniki, dla których plan może proponować czasy pracy.",
           "em_ai_import_limit_w": "Ładowanie z sieci pozostaje poniżej tego poboru, np. bezpiecznika głównego. Puste: ogranicza tylko moc ładowania.",
-          "em_ai_notes": "Wszystko, co model powinien wiedzieć, np.: samochód musi być naładowany do 07:00."
+          "em_ai_notes": "Wszystko, co model powinien wiedzieć, np.: samochód musi być naładowany do 07:00.",
+          "em_ai_house_power_entity": "Pozostaw puste, aby użyć obciążenia domu z falownika. Plan uczy się zużycia domu dla każdej godziny doby, osobno dla dni roboczych i weekendów, z historii tego czujnika, bez pompy ciepła i ładowarki EV, które planuje sam.",
+          "em_ai_pv_power_entities": "Pozostaw puste, aby użyć mocy PV falownika i pozostałych falowników PV menedżera energii. Porównywana z prognozą solarną, by nauczyć się, o ile myli się ona w każdej godzinie doby.",
+          "em_ai_learn_days": "Dni historii, z których uczy się zużycia domu i korekty solarnej. Ostatnie dni liczą się bardziej.",
+          "em_ai_solar_correction": "Skaluj prognozę solarną dla każdej godziny doby według tego, ile z niej się sprawdziło. Godziny z pełnym akumulatorem są pomijane, bo panele mogły być ograniczane."
         }
       },
       "em_ai_heating": {

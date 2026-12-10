@@ -307,6 +307,10 @@
           "em_ai_load_entities": "Autres charges (facultatif)",
           "em_ai_import_limit_w": "Limite de soutirage pendant la charge (facultatif)",
           "em_ai_notes": "Notes pour l'IA (facultatif)",
+          "em_ai_house_power_entity": "Capteur de consommation de la maison (facultatif)",
+          "em_ai_pv_power_entities": "Capteurs de puissance solaire mesurée (facultatif)",
+          "em_ai_learn_days": "Apprendre des derniers",
+          "em_ai_solar_correction": "Corriger la prévision solaire",
           "go_back": "Revenir à la page précédente"
         },
         "data_description": {
@@ -315,7 +319,11 @@
           "em_ai_solar_forecast_entity": "Laissez vide pour utiliser la prévision solaire du tableau de bord Énergie. Un capteur avec une prévision horaire dans ses attributs, comme la prévision du jour de Solcast.",
           "em_ai_load_entities": "Les grosses charges du gestionnaire d'énergie sont déjà incluses. Ajoutez des interrupteurs ou d'autres charges pour lesquels le plan peut proposer des horaires.",
           "em_ai_import_limit_w": "La charge depuis le réseau reste sous ce soutirage, par exemple votre disjoncteur principal. Vide : seule la puissance de charge limite.",
-          "em_ai_notes": "Tout ce que le modèle doit savoir, par exemple : la voiture doit être chargée à 07:00."
+          "em_ai_notes": "Tout ce que le modèle doit savoir, par exemple : la voiture doit être chargée à 07:00.",
+          "em_ai_house_power_entity": "Laisser vide pour utiliser la charge maison de l'onduleur. Le plan apprend la consommation de la maison par heure de la journée, en semaine et le week-end séparément, à partir de l'historique de ce capteur, sans la pompe à chaleur ni la borne de recharge qu'il planifie lui-même.",
+          "em_ai_pv_power_entities": "Laisser vide pour utiliser la puissance PV de l'onduleur et les autres onduleurs PV du gestionnaire d'énergie. Comparée à la prévision solaire pour apprendre de combien elle se trompe à chaque heure de la journée.",
+          "em_ai_learn_days": "Jours d'historique dont la consommation de la maison et la correction solaire sont apprises. Les jours récents comptent davantage.",
+          "em_ai_solar_correction": "Ajuster la prévision solaire par heure de la journée selon la part qui s'est réalisée. Les heures avec une batterie pleine sont ignorées, car les panneaux ont pu être bridés."
         }
       },
       "em_ai_heating": {

@@ -30,6 +30,15 @@ With the heat pump's temperature model (an outdoor temperature sensor with histo
 
 Without the temperature model the heat pump heats to the target in free hours (solar sold, or a price of zero or less, preheating there) and in the hours the comfort setting allows by marginal price, and keeps the floor in the others.
 
+### Learned forecasts
+
+The planner learns two forecasts from Home Assistant's own history (the recorder's hourly statistics, so the sensors need a state class), over **Learn from the last** days (14 by default, on the planner data page), recent days counting more. Both are learned again every hour and show in the plan sensor's `forecasts` attribute.
+
+- **The house's use per hour.** From the **House consumption sensor**, else the inverter's own house load, the planner learns the house's use for every hour of the day, weekdays and weekends apart. The heat pump (while its use is planned) and the steered EV charger are taken off, since the planner plans them itself. Without history for an hour the planner uses the Energy Manager's **Avg Night Consumption**.
+- **How far off the solar forecast is.** The planner keeps every hour's solar forecast as it comes in, and compares it with the measured solar power of the same hour: the **Measured solar power sensors**, else the inverter's PV power plus the Energy Manager's other PV inverters. From that it learns a factor for every hour of the day, such as 0.6 for mornings in the shade of a tree, and scales the forecast by it (for the model's plans too). An hour of the day with little history leans on the factor over all hours; the factor stays between 0.3 and 1.7. Hours with a full battery and less solar than forecast are left out, since the inverter may have held the panels back. Turn **Correct the solar forecast** off to plan with the forecast as it is; the forecasts are still kept.
+
+The card's **Plan** tab shows the solar and house use each hour was planned with.
+
 ## Which model
 
 Two ways to reach a model, chosen on the **AI model** page:

@@ -307,6 +307,10 @@
           "em_ai_load_entities": "Andra laster (valfritt)",
           "em_ai_import_limit_w": "Gräns för nätimport vid laddning (valfritt)",
           "em_ai_notes": "Anteckningar till AI:n (valfritt)",
+          "em_ai_house_power_entity": "Sensor för husets förbrukning (valfritt)",
+          "em_ai_pv_power_entities": "Sensorer för uppmätt solkraft (valfritt)",
+          "em_ai_learn_days": "Lär av de senaste",
+          "em_ai_solar_correction": "Korrigera solprognosen",
           "go_back": "Tillbaka till föregående sida"
         },
         "data_description": {
@@ -315,7 +319,11 @@
           "em_ai_solar_forecast_entity": "Lämna tomt för att använda Energi-instrumentpanelens solprognos. En sensor med timprognos i sina attribut, till exempel Solcasts prognos för idag.",
           "em_ai_load_entities": "Energihanteringens stora laster är redan med. Lägg till brytare eller andra laster som planen får föreslå körtider för.",
           "em_ai_import_limit_w": "Nätladdning håller sig under denna import, till exempel huvudsäkringen. Tomt: bara laddeffekten begränsar.",
-          "em_ai_notes": "Allt modellen bör veta, till exempel: bilen måste vara laddad kl. 07:00."
+          "em_ai_notes": "Allt modellen bör veta, till exempel: bilen måste vara laddad kl. 07:00.",
+          "em_ai_house_power_entity": "Lämna tomt för att använda växelriktarens huslast. Planen lär sig husets förbrukning per timme på dygnet, vardagar och helger var för sig, från sensorns historik, utan värmepumpen och elbilsladdaren som den planerar själv.",
+          "em_ai_pv_power_entities": "Lämna tomt för att använda växelriktarens PV-effekt och energihanterarens andra PV-växelriktare. Jämförs med solprognosen för att lära sig hur mycket den slår fel varje timme på dygnet.",
+          "em_ai_learn_days": "Dagar av historik som husets förbrukning och solkorrigeringen lärs från. Senare dagar väger tyngre.",
+          "em_ai_solar_correction": "Skala solprognosen per timme på dygnet efter hur mycket av den som slog in. Timmar med fullt batteri utelämnas, eftersom panelerna kan ha strypts."
         }
       },
       "em_ai_heating": {

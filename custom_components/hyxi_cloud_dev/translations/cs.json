@@ -307,6 +307,10 @@
           "em_ai_load_entities": "Další spotřebiče (volitelné)",
           "em_ai_import_limit_w": "Limit odběru ze sítě při nabíjení (volitelné)",
           "em_ai_notes": "Poznámky pro AI (volitelné)",
+          "em_ai_house_power_entity": "Senzor spotřeby domu (volitelné)",
+          "em_ai_pv_power_entities": "Senzory měřeného solárního výkonu (volitelné)",
+          "em_ai_learn_days": "Učit se z posledních",
+          "em_ai_solar_correction": "Opravit solární předpověď",
           "go_back": "Zpět na předchozí stránku"
         },
         "data_description": {
@@ -315,7 +319,11 @@
           "em_ai_solar_forecast_entity": "Ponechte prázdné, chcete-li použít solární předpověď z energetického panelu. Senzor s hodinovou předpovědí v atributech, například dnešní předpověď ze Solcastu.",
           "em_ai_load_entities": "Velké spotřebiče energetického manažera jsou již zahrnuty. Přidejte spínače nebo další spotřebiče, pro které může plán navrhnout dobu běhu.",
           "em_ai_import_limit_w": "Nabíjení ze sítě zůstane pod tímto odběrem, například hlavním jističem. Prázdné: omezuje jen nabíjecí výkon.",
-          "em_ai_notes": "Cokoli, co má model vědět, například: auto musí být nabité do 07:00."
+          "em_ai_notes": "Cokoli, co má model vědět, například: auto musí být nabité do 07:00.",
+          "em_ai_house_power_entity": "Ponechte prázdné pro použití zátěže domu ze střídače. Plán se z historie tohoto senzoru učí spotřebu domu po hodinách dne, zvlášť pro všední dny a víkendy, bez tepelného čerpadla a nabíječky EV, které plánuje sám.",
+          "em_ai_pv_power_entities": "Ponechte prázdné pro použití FV výkonu střídače a dalších FV střídačů správce energie. Porovnává se se solární předpovědí, aby se zjistilo, jak moc se v každé hodině dne mýlí.",
+          "em_ai_learn_days": "Dny historie, ze kterých se učí spotřeba domu a solární korekce. Nedávné dny mají větší váhu.",
+          "em_ai_solar_correction": "Upravit solární předpověď po hodinách dne podle toho, kolik z ní se splnilo. Hodiny s plnou baterií se vynechávají, protože panely mohly být omezeny."
         }
       },
       "em_ai_heating": {

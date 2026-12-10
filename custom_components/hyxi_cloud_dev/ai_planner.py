@@ -40,7 +40,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import ai_plan, comfort_preview, energy_dashboard, joint_plan
+from . import ai_plan, comfort_preview, energy_dashboard, joint_plan, learned_forecast
 from .ai_plan import Backend, HeatingAction, Plan, PlanError, PlanLimits, PlanSlot
 from .const import (
     CONF_EM_AI_API_KEY,
@@ -48,19 +48,23 @@ from .const import (
     CONF_EM_AI_CLIMATE_ENTITY,
     CONF_EM_AI_HORIZON,
     CONF_EM_AI_HOUSE_HOURS,
+    CONF_EM_AI_HOUSE_POWER_ENTITY,
     CONF_EM_AI_HP_COP_ENTITY,
     CONF_EM_AI_HP_POWER_ENTITY,
     CONF_EM_AI_HP_RATED_W,
     CONF_EM_AI_IMPORT_LIMIT,
     CONF_EM_AI_INDOOR_ENTITY,
     CONF_EM_AI_INTERVAL,
+    CONF_EM_AI_LEARN_DAYS,
     CONF_EM_AI_LOAD_ENTITIES,
     CONF_EM_AI_MIN_TEMP,
     CONF_EM_AI_MODEL,
     CONF_EM_AI_NOTES,
     CONF_EM_AI_OUTDOOR_ENTITY,
     CONF_EM_AI_PREHEAT_OFFSET,
+    CONF_EM_AI_PV_POWER_ENTITIES,
     CONF_EM_AI_RUNS_PER_DAY,
+    CONF_EM_AI_SOLAR_CORRECTION,
     CONF_EM_AI_SOLAR_ENTITY,
     CONF_EM_AI_TASK_ENTITY,
     CONF_EM_AI_URL,
@@ -71,6 +75,7 @@ from .const import (
     EM_AI_DEFAULT_HORIZON,
     EM_AI_DEFAULT_HOUSE_HOURS,
     EM_AI_DEFAULT_INTERVAL,
+    EM_AI_DEFAULT_LEARN_DAYS,
     EM_AI_DEFAULT_MIN_TEMP,
     EM_AI_DEFAULT_PREHEAT_OFFSET,
     EM_AI_DEFAULT_RUNS_PER_DAY,
@@ -144,8 +149,9 @@ def run_store_key(entry_id: str) -> str:
 
 
 async def async_remove_store(hass: HomeAssistant, entry_id: str) -> None:
-    """Delete an entry's planner runs and last plan."""
+    """Delete an entry's planner runs, last plan and past solar forecasts."""
     await Store(hass, STORE_VERSION, run_store_key(entry_id)).async_remove()
+    await learned_forecast.async_remove_store(hass, entry_id)
 
 
 def chat_url(base_url: str) -> str:
@@ -218,6 +224,19 @@ class AIPlanner:
         limit = to_float(options.get(CONF_EM_AI_IMPORT_LIMIT))
         self._import_limit_w = limit if limit else None
         self.usage = HeatPumpUsage(hass, self)
+        # The house's use and the solar forecast's correction, learned from
+        # the history of these sensors; empty for the inverter's own.
+        self._house_entity: str | None = options.get(CONF_EM_AI_HOUSE_POWER_ENTITY)
+        self._pv_entities: list[str] = list(
+            options.get(CONF_EM_AI_PV_POWER_ENTITIES, [])
+        )
+        self.learned = learned_forecast.LearnedForecasts(
+            hass,
+            self,
+            entry_id,
+            int(options.get(CONF_EM_AI_LEARN_DAYS, EM_AI_DEFAULT_LEARN_DAYS)),
+            bool(options.get(CONF_EM_AI_SOLAR_CORRECTION, True)),
+        )
         # The built-in planner's last plan with its figures, and whether it
         # placed the car's charge.
         self.joint: joint_plan.JointPlan | None = None
@@ -280,6 +299,38 @@ class AIPlanner:
         """The indoor temperature sensor, when given."""
         return self._indoor_entity
 
+    def house_power_entity(self) -> str | None:
+        """The house's power sensor: the user's, else the inverter's own."""
+        return self._house_entity or self._engine.own_sensor("home_load")
+
+    def house_minus_entities(self) -> list[str]:
+        """The loads the built-in planner plans itself, left out of the
+        house's own use: the heat pump while its use is planned, and the
+        steered EV charger."""
+        entities = []
+        if self._hp_power_entity and self.heating_preview_inputs() is not None:
+            entities.append(self._hp_power_entity)
+        ev = getattr(self._engine, "ev", None)
+        if ev is not None:
+            entities.append(ev.config.power_entity)
+        return entities
+
+    def pv_power_entities(self) -> list[str]:
+        """The measured solar power sensors: the user's, else the
+        inverter's own PV and the Energy Manager's other PV inverters."""
+        if self._pv_entities:
+            return self._pv_entities
+        own = self._engine.own_sensor("ppv")
+        return [*([own] if own else []), *self._engine.extra_pv_entities]
+
+    def soc_entity(self) -> str | None:
+        """The battery's charge level sensor."""
+        return self._engine.own_sensor("batSoc")
+
+    def soc_max(self) -> float:
+        """The battery's maximum charge level, %."""
+        return self._engine.battery_view().soc_max
+
     def outdoor_now(self) -> float | None:
         """The outdoor temperature now, from its sensor."""
         return self._number(self._outdoor_entity)
@@ -311,6 +362,7 @@ class AIPlanner:
         The plan is checked again against the current settings; one that
         doesn't check out or no longer covers now is dropped.
         """
+        await self.learned.async_load_store()
         data = await self._store.async_load() or {}
         runs = [dt_util.parse_datetime(str(value)) for value in data.get("runs", [])]
         self._auto_runs = sorted(when for when in runs if when is not None)
@@ -398,6 +450,7 @@ class AIPlanner:
             "slots": [slot.as_dict() for slot in plan.slots] if plan else [],
             "loads": [load.as_dict() for load in plan.loads] if plan else [],
             "joint": self.joint_attributes(),
+            "forecasts": self.learned.attributes(),
         }
 
     def joint_attributes(self) -> dict[str, Any] | None:
@@ -597,7 +650,7 @@ class AIPlanner:
                     import_price=row["import"],
                     export_price=row["export"] if row["export"] is not None else 0.0,
                     solar_wh=solar.get(start, 0.0) * length,
-                    base_wh=battery.load_w * length,
+                    base_wh=self._house_w(start, battery.load_w) * length,
                     heat_floor_wh=floor_w * length,
                     heat_target_wh=target_w * length,
                     heat_preheat_wh=preheat_w * length,
@@ -626,6 +679,12 @@ class AIPlanner:
             heat=heat_spec,
             import_limit_w=self._site_import_limit(),
         )
+
+    def _house_w(self, start: datetime, fallback: float) -> float:
+        """The house's own use (W) in an hour: learned from its history,
+        else the Energy Manager's average night use."""
+        learned = self.learned.house_w(start)
+        return fallback if learned is None else learned
 
     async def _async_heat_use(
         self, now: datetime, starts: list[datetime]
@@ -865,7 +924,9 @@ class AIPlanner:
         self, tz: tzinfo, now: datetime
     ) -> list[dict[str, Any]]:
         """The forecast sensor's hourly solar power; without one, the Energy
-        dashboard's solar forecast."""
+        dashboard's solar forecast. The forecast is kept for learning how far
+        off it is, and comes corrected by what was learned
+        (learned_forecast.py)."""
         if self._solar_entity:
             state = self._hass.states.get(self._solar_entity)
             attributes: Mapping[str, Any] = state.attributes if state else {}
@@ -873,7 +934,10 @@ class AIPlanner:
             attributes = {
                 "wh_hours": await energy_dashboard.async_solar_forecast(self._hass)
             }
-        return ai_plan.parse_solar_forecast(attributes, tz, now, self._horizon)
+        rows = ai_plan.parse_solar_forecast(attributes, tz, now, self._horizon)
+        await self.learned.async_refresh(now)
+        self.learned.record_solar(rows, now)
+        return self.learned.corrected(rows)
 
     async def _async_weather(self, now: datetime) -> list[dict[str, Any]]:
         try:

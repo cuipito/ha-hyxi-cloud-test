@@ -307,6 +307,10 @@
           "em_ai_load_entities": "Ander verbruikers (opsioneel)",
           "em_ai_import_limit_w": "Netinvoerlimiet tydens laai (opsioneel)",
           "em_ai_notes": "Notas vir die KI (opsioneel)",
+          "em_ai_house_power_entity": "Huisverbruiksensor (opsioneel)",
+          "em_ai_pv_power_entities": "Sensors vir gemete sonkrag (opsioneel)",
+          "em_ai_learn_days": "Leer uit die laaste",
+          "em_ai_solar_correction": "Korrigeer die sonvoorspelling",
           "go_back": "Gaan terug na die vorige bladsy"
         },
         "data_description": {
@@ -315,7 +319,11 @@
           "em_ai_solar_forecast_entity": "Laat leeg om die Energie-paneelbord se sonvoorspelling te gebruik. 'n Sensor met 'n uurlikse voorspelling in sy eienskappe, soos Solcast se voorspelling vir vandag.",
           "em_ai_load_entities": "Die energiebestuurder se groot verbruikers is reeds ingesluit. Voeg skakelaars of ander verbruikers by waarvoor die plan looptye mag voorstel.",
           "em_ai_import_limit_w": "Netlaai bly onder hierdie invoer, byvoorbeeld jou hoofsekering. Leeg: net die laaikrag beperk dit.",
-          "em_ai_notes": "Enigiets wat die model moet weet, soos: die motor moet teen 07:00 gelaai wees."
+          "em_ai_notes": "Enigiets wat die model moet weet, soos: die motor moet teen 07:00 gelaai wees.",
+          "em_ai_house_power_entity": "Laat leeg om die omsetter se huislading te gebruik. Die plan leer die huis se verbruik per uur van die dag, weeksdae en naweke apart, uit hierdie sensor se geskiedenis, sonder die hittepomp en EV-laaier wat dit self beplan.",
+          "em_ai_pv_power_entities": "Laat leeg om die omsetter se PV-krag en die Energiebestuurder se ander PV-omsetters te gebruik. Word met die sonvoorspelling vergelyk om te leer hoe ver dit elke uur van die dag af is.",
+          "em_ai_learn_days": "Dae geskiedenis waaruit die huis se verbruik en die sonkorreksie geleer word. Onlangse dae tel meer.",
+          "em_ai_solar_correction": "Skaal die sonvoorspelling per uur van die dag volgens hoeveel daarvan uitgekom het. Ure met 'n vol battery word uitgelaat, aangesien die panele dalk teruggehou is."
         }
       },
       "em_ai_heating": {

@@ -307,6 +307,10 @@
           "em_ai_load_entities": "Andre forbrugere (valgfrit)",
           "em_ai_import_limit_w": "Grænse for netimport under opladning (valgfri)",
           "em_ai_notes": "Noter til AI'en (valgfri)",
+          "em_ai_house_power_entity": "Sensor for husets forbrug (valgfri)",
+          "em_ai_pv_power_entities": "Sensorer for målt solcelleeffekt (valgfri)",
+          "em_ai_learn_days": "Lær af de seneste",
+          "em_ai_solar_correction": "Korrigér solprognosen",
           "go_back": "Tilbage til forrige side"
         },
         "data_description": {
@@ -315,7 +319,11 @@
           "em_ai_solar_forecast_entity": "Lad stå tomt for at bruge Energi-dashboardets solprognose. En sensor med en timeprognose i sine attributter, f.eks. Solcasts prognose for i dag.",
           "em_ai_load_entities": "Energistyringens store forbrugere er allerede med. Tilføj kontakter eller andre forbrugere, som planen må foreslå driftstider for.",
           "em_ai_import_limit_w": "Netopladning holder sig under denne import, f.eks. din hovedsikring. Tom: kun ladeeffekten begrænser.",
-          "em_ai_notes": "Alt modellen bør vide, f.eks.: bilen skal være ladet kl. 07:00."
+          "em_ai_notes": "Alt modellen bør vide, f.eks.: bilen skal være ladet kl. 07:00.",
+          "em_ai_house_power_entity": "Lad stå tom for at bruge inverterens husbelastning. Planen lærer husets forbrug pr. time på døgnet, hverdage og weekender hver for sig, fra denne sensors historik, uden varmepumpen og elbilladeren, som den selv planlægger.",
+          "em_ai_pv_power_entities": "Lad stå tom for at bruge inverterens PV-effekt og energistyringens andre PV-invertere. Sammenlignes med solprognosen for at lære, hvor meget den rammer ved siden af hver time på døgnet.",
+          "em_ai_learn_days": "Dage med historik, som husets forbrug og solkorrektionen læres fra. Nylige dage tæller mere.",
+          "em_ai_solar_correction": "Skalér solprognosen pr. time på døgnet efter, hvor meget af den der holdt. Timer med fuldt batteri udelades, da panelerne kan være blevet begrænset."
         }
       },
       "em_ai_heating": {

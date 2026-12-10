@@ -432,7 +432,10 @@ def test_battery_car_and_heat_pump_planned_together():
         "cost",
         "setpoint",
         "indoor",
+        "house_kwh",
+        "solar_kwh",
     }
+    assert row["house_kwh"] == 0.4
 
 
 def test_plan_slots_carry_the_power_and_a_discharge_cap():

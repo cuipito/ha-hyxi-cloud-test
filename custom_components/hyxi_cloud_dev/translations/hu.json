@@ -307,6 +307,10 @@
           "em_ai_load_entities": "Egyéb fogyasztók (opcionális)",
           "em_ai_import_limit_w": "Hálózati vételi korlát töltéskor (opcionális)",
           "em_ai_notes": "Megjegyzések az MI-nek (opcionális)",
+          "em_ai_house_power_entity": "Háztartási fogyasztás érzékelő (nem kötelező)",
+          "em_ai_pv_power_entities": "Mért napelemes teljesítmény érzékelői (nem kötelező)",
+          "em_ai_learn_days": "Tanulás az utolsó",
+          "em_ai_solar_correction": "Napelemes előrejelzés javítása",
           "go_back": "Vissza az előző oldalra"
         },
         "data_description": {
@@ -315,7 +319,11 @@
           "em_ai_solar_forecast_entity": "Hagyd üresen az Energia irányítópult napelem-előrejelzésének használatához. Olyan szenzor, amelynek attribútumaiban óránkénti előrejelzés van, például a Solcast mai előrejelzése.",
           "em_ai_load_entities": "Az energiakezelő nagy fogyasztói már szerepelnek. Adj hozzá kapcsolókat vagy más fogyasztókat, amelyekhez a terv futási időket javasolhat.",
           "em_ai_import_limit_w": "A hálózati töltés e vétel alatt marad, például a főbiztosíték alatt. Üres: csak a töltőteljesítmény korlátoz.",
-          "em_ai_notes": "Bármi, amit a modellnek tudnia kell, például: az autónak 07:00-ra fel kell töltődnie."
+          "em_ai_notes": "Bármi, amit a modellnek tudnia kell, például: az autónak 07:00-ra fel kell töltődnie.",
+          "em_ai_house_power_entity": "Hagyja üresen az inverter háztartási terhelésének használatához. A terv ennek az érzékelőnek az előzményeiből megtanulja a ház fogyasztását a nap óráira, hétköznapokra és hétvégékre külön, a hőszivattyú és az elektromosautó-töltő nélkül, amelyeket maga tervez.",
+          "em_ai_pv_power_entities": "Hagyja üresen az inverter PV-teljesítményének és az energiakezelő további PV-invertereinek használatához. A napelemes előrejelzéssel összevetve megtanulja, mennyit téved a nap egyes óráiban.",
+          "em_ai_learn_days": "Az előzmények napjai, amelyekből a ház fogyasztása és a napelemes korrekció tanul. A friss napok többet számítanak.",
+          "em_ai_solar_correction": "A napelemes előrejelzés skálázása a nap óráira aszerint, hogy mennyi valósult meg belőle. A tele akkumulátoros órák kimaradnak, mert a paneleket visszafoghatták."
         }
       },
       "em_ai_heating": {

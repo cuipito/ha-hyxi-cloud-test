@@ -307,6 +307,10 @@
           "em_ai_load_entities": "Altri carichi (facoltativo)",
           "em_ai_import_limit_w": "Limite di prelievo dalla rete in carica (facoltativo)",
           "em_ai_notes": "Note per l'IA (facoltativo)",
+          "em_ai_house_power_entity": "Sensore consumo casa (facoltativo)",
+          "em_ai_pv_power_entities": "Sensori potenza solare misurata (facoltativo)",
+          "em_ai_learn_days": "Impara dagli ultimi",
+          "em_ai_solar_correction": "Correggi la previsione solare",
           "go_back": "Torna alla pagina precedente"
         },
         "data_description": {
@@ -315,7 +319,11 @@
           "em_ai_solar_forecast_entity": "Lascia vuoto per usare la previsione solare della dashboard Energia. Un sensore con una previsione oraria negli attributi, come la previsione di oggi di Solcast.",
           "em_ai_load_entities": "I grandi carichi del gestore energia sono già inclusi. Aggiungi interruttori o altri carichi per cui il piano può suggerire orari.",
           "em_ai_import_limit_w": "La carica dalla rete resta sotto questo prelievo, ad esempio il fusibile principale. Vuoto: limita solo la potenza di carica.",
-          "em_ai_notes": "Tutto ciò che il modello deve sapere, ad esempio: l'auto deve essere carica alle 07:00."
+          "em_ai_notes": "Tutto ciò che il modello deve sapere, ad esempio: l'auto deve essere carica alle 07:00.",
+          "em_ai_house_power_entity": "Lascia vuoto per usare il carico casa dell'inverter. Il piano impara il consumo della casa per ora del giorno, feriali e fine settimana separati, dalla cronologia di questo sensore, senza la pompa di calore e il caricatore EV che pianifica da sé.",
+          "em_ai_pv_power_entities": "Lascia vuoto per usare la potenza FV dell'inverter e gli altri inverter FV del gestore energetico. Confrontata con la previsione solare per imparare quanto sbaglia a ogni ora del giorno.",
+          "em_ai_learn_days": "Giorni di cronologia da cui si imparano il consumo della casa e la correzione solare. I giorni recenti contano di più.",
+          "em_ai_solar_correction": "Scala la previsione solare per ora del giorno in base a quanto si è avverato. Le ore con batteria piena sono escluse, perché i pannelli potevano essere limitati."
         }
       },
       "em_ai_heating": {

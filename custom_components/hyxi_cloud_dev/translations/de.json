@@ -307,6 +307,10 @@
           "em_ai_load_entities": "Weitere Verbraucher (optional)",
           "em_ai_import_limit_w": "Netzbezugsgrenze beim Laden (optional)",
           "em_ai_notes": "Hinweise für die KI (optional)",
+          "em_ai_house_power_entity": "Sensor Hausverbrauch (optional)",
+          "em_ai_pv_power_entities": "Sensoren gemessene Solarleistung (optional)",
+          "em_ai_learn_days": "Lernen aus den letzten",
+          "em_ai_solar_correction": "Solarprognose korrigieren",
           "go_back": "Zurück zur vorherigen Seite"
         },
         "data_description": {
@@ -315,7 +319,11 @@
           "em_ai_solar_forecast_entity": "Leer lassen, um die Solarprognose des Energie-Dashboards zu verwenden. Ein Sensor mit einer stündlichen Prognose in seinen Attributen, z. B. die Tagesprognose von Solcast.",
           "em_ai_load_entities": "Die großen Verbraucher des Energie-Managers sind bereits enthalten. Füge Schalter oder andere Verbraucher hinzu, für die der Plan Laufzeiten vorschlagen darf.",
           "em_ai_import_limit_w": "Netzladen bleibt unter diesem Bezug, z. B. Ihrer Hauptsicherung. Leer: nur die Ladeleistung begrenzt.",
-          "em_ai_notes": "Alles, was das Modell wissen sollte, z. B.: Das Auto muss um 07:00 geladen sein."
+          "em_ai_notes": "Alles, was das Modell wissen sollte, z. B.: Das Auto muss um 07:00 geladen sein.",
+          "em_ai_house_power_entity": "Leer lassen, um die Hauslast des Wechselrichters zu verwenden. Der Plan lernt den Verbrauch des Hauses pro Tagesstunde, werktags und am Wochenende getrennt, aus dem Verlauf dieses Sensors, ohne die Wärmepumpe und die Wallbox, die er selbst plant.",
+          "em_ai_pv_power_entities": "Leer lassen, um die PV-Leistung des Wechselrichters und die weiteren PV-Wechselrichter des Energiemanagers zu verwenden. Wird mit der Solarprognose verglichen, um zu lernen, wie weit sie zu jeder Tagesstunde danebenliegt.",
+          "em_ai_learn_days": "Tage Verlauf, aus denen Hausverbrauch und Solarkorrektur gelernt werden. Jüngere Tage zählen mehr.",
+          "em_ai_solar_correction": "Die Solarprognose pro Tagesstunde danach skalieren, wie viel davon eingetreten ist. Stunden mit voller Batterie bleiben außen vor, da die Module gedrosselt sein konnten."
         }
       },
       "em_ai_heating": {
