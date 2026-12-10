@@ -1252,7 +1252,7 @@ class EnergyManagerEngine:
         return capacity * usable_pct / 100
 
     def battery_view(self) -> BatteryView:
-        """The battery as the price advice sees it (tariff.py)."""
+        """The battery as the planner sees it (tariff.BatteryView)."""
         return BatteryView(
             soc=self._get_soc(),
             soc_min=self._get_protection_param("soc_min", 20),
@@ -1261,7 +1261,6 @@ class EnergyManagerEngine:
             max_charge_w=self._get_param("max_charge_power"),
             max_discharge_w=self._get_param("max_discharge_power"),
             load_w=self._get_param("avg_night_consumption"),
-            solar_remaining_wh=self._get_forecast_remaining_wh(),
         )
 
     def own_sensor(self, key: str) -> str | None:
@@ -1276,6 +1275,11 @@ class EnergyManagerEngine:
     def em_param(self, key: str) -> float:
         """One of the Energy Manager's number or switch parameters."""
         return self._get_param(key)
+
+    def setting_entity(self, domain: str, key: str) -> str | None:
+        """The entity_id of one of the Energy Manager's number or switch
+        parameters."""
+        return self._find_entity_id(domain, f"em_{key}")
 
     def live_power(self) -> dict[str, float]:
         """Solar production, house load and grid power (import positive), W."""
@@ -1295,7 +1299,7 @@ class EnergyManagerEngine:
           1. Safety: SOC below minimum -> emergency charge
           2. Safety: SOC above maximum -> forced discharge
           2b. Export limiting
-          2c. AI plan, while followed -> the plan's battery action, checked
+          2c. The plan, while followed -> its battery action, checked
           2d. Large load running -> battery covers only the rest of the house
           3. Sustained high load (without the large loads) -> battery assist or idle
           4. Night -> self_consume until soc_min, then idle
@@ -1340,7 +1344,7 @@ class EnergyManagerEngine:
         if await self._check_export_limit(s):
             return
 
-        # PRIORITY 2c: The AI plan, when the user follows it
+        # PRIORITY 2c: The built-in plan, when the user follows it
         if await self._check_ai_plan(s):
             return
 
@@ -1492,7 +1496,7 @@ class EnergyManagerEngine:
         return False
 
     def _followed_slot(self) -> PlanSlot | None:
-        """The plan's slot for now while Follow AI plan is on; None without a
+        """The plan's slot for now while Follow plan is on; None without a
         planner, with the switch off or without a plan that covers now."""
         planner = getattr(self._coordinator, "ai_planner", None)
         if planner is None or not self._get_param("ai_follow_plan"):
@@ -1501,9 +1505,10 @@ class EnergyManagerEngine:
         return slot
 
     async def _check_ai_plan(self, s: DecisionState) -> bool:
-        """PRIORITY 2c: carry out the AI plan's battery action for now, within
-        the safety limits, while Follow AI plan is on and the plan covers
-        now. Returns True if handled; otherwise the rules below decide."""
+        """PRIORITY 2c: carry out the built-in plan's battery action for now,
+        within the safety limits, while Follow plan is on and the plan
+        covers now. Returns True if handled; otherwise the rules below
+        decide."""
         slot = self._followed_slot()
         if slot is None:
             return False

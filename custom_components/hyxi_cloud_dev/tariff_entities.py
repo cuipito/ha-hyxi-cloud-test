@@ -4,12 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from .const import device_unique_id
-from .tariff import Advice
 
 PRICE_UNIT = "EUR/kWh"
 
@@ -86,38 +85,6 @@ class FeedInPriceSensor(TariffSensor):
         return self._coordinator.tariff.feed_in_attributes()
 
 
-class PriceAdviceSensor(TariffSensor):
-    """What the prices say the battery should do now."""
-
-    _attr_device_class = SensorDeviceClass.ENUM
-    _attr_icon = "mdi:battery-clock"
-
-    def __init__(self, coordinator, sn: str, device_info: DeviceInfo) -> None:
-        """Initialize."""
-        super().__init__(coordinator, sn, "price_advice", device_info)
-        self._attr_options = [advice.value for advice in Advice]
-
-    @property
-    def native_value(self) -> str | None:
-        """The advice for the current slot."""
-        advice = self._coordinator.tariff.advice
-        return advice.advice.value if advice else None
-
-    @property
-    def extra_state_attributes(self) -> dict[str, Any]:
-        """The numbers behind the advice."""
-        advice = self._coordinator.tariff.advice
-        if advice is None:
-            return {}
-        value = advice.stored_value
-        return {
-            "price": round(advice.price, 5),
-            "stored_energy_value": round(value, 5) if value is not None else None,
-            "slots_battery_covers": advice.covered_slots,
-            "slots_to_fill_battery": advice.charge_slots,
-        }
-
-
 def tariff_sensors(coordinator, sn: str, device_info: DeviceInfo) -> list[SensorEntity]:
     """The price entities, when the Energy Manager reads prices."""
     if getattr(coordinator, "tariff", None) is None:
@@ -125,5 +92,4 @@ def tariff_sensors(coordinator, sn: str, device_info: DeviceInfo) -> list[Sensor
     return [
         ElectricityPriceSensor(coordinator, sn, device_info),
         FeedInPriceSensor(coordinator, sn, device_info),
-        PriceAdviceSensor(coordinator, sn, device_info),
     ]

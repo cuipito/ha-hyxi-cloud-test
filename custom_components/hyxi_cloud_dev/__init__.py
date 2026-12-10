@@ -92,6 +92,7 @@ from .migrations import (
     _remove_bms_alarm_sensors,
     _remove_forecast_power_option,
     _remove_legacy_select_entities,
+    _remove_price_advice_sensor,
     _remove_purge_subscriptions_button,
     _remove_unreported_sensors,
     _remove_work_mode_sensor_for_modbus,
@@ -351,6 +352,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HyxiConfigEntry) -> bool
     _remove_work_mode_sensor_for_modbus(hass, entry, coordinator.data)
     _remove_alarm_entities_for_modbus(hass, entry, coordinator.data)
     _remove_bms_alarm_sensors(hass, entry)
+    _remove_price_advice_sensor(hass, entry)
     _remove_unreported_sensors(hass, entry, coordinator.data)
     _retire_cloud_battery_control(hass, entry, coordinator)
     _cleanup_control_entities(hass, entry, coordinator)
@@ -665,7 +667,7 @@ def _async_setup_energy_manager(
     if entry.options.get(CONF_EM_TARIFF_SOURCE):
         from .tariff_manager import TariffManager
 
-        coordinator.tariff = TariffManager(hass, entry.options, engine.battery_view)
+        coordinator.tariff = TariffManager(hass, entry.options)
     if entry.options.get(CONF_EM_AI_ENABLED):
         from .ai_planner import AIPlanner
 

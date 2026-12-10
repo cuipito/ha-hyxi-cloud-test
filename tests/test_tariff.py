@@ -1,5 +1,5 @@
-"""Tests for tariff.py: the supplier catalogue, price parsers, all-in prices
-and the price advice."""
+"""Tests for tariff.py: the supplier catalogue, price parsers, all-in and
+feed-in prices."""
 
 from datetime import UTC, datetime, timedelta, timezone
 
@@ -7,10 +7,7 @@ import pytest
 
 from custom_components.hyxi_cloud_dev import tariff
 from custom_components.hyxi_cloud_dev.tariff import (
-    Advice,
-    BatteryView,
     Costs,
-    Economics,
     PriceSlot,
     PriceSource,
     PriceStatus,
@@ -25,21 +22,6 @@ def _hourly(prices: list[float], start: datetime = T0) -> list[PriceSlot]:
         PriceSlot(start + timedelta(hours=i), start + timedelta(hours=i + 1), p)
         for i, p in enumerate(prices)
     ]
-
-
-def _battery(**kwargs) -> BatteryView:
-    values = {
-        "soc": 50.0,
-        "soc_min": 10.0,
-        "soc_max": 90.0,
-        "capacity_wh": 10000.0,
-        "max_charge_w": 4000.0,
-        "max_discharge_w": 4000.0,
-        "load_w": 1000.0,
-        "solar_remaining_wh": 0.0,
-    }
-    values.update(kwargs)
-    return BatteryView(**values)
 
 
 # ── Catalogue ────────────────────────────────────────────────────────────
@@ -378,167 +360,3 @@ def test_feed_in_follows_the_import_price_until_net_metering_ends():
     assert [
         s.price for s in tariff.feed_in_slots(imports, market, tariff.FeedIn())
     ] == (pytest.approx([0.10, 0.11, -0.02]))
-
-
-# ── Battery view ─────────────────────────────────────────────────────────
-
-
-def test_battery_room_and_available():
-    battery = _battery(soc=30)
-    assert battery.room_wh == 6000
-    assert battery.available_wh == 2000
-    assert _battery(soc=95).room_wh == 0
-    assert _battery(soc=5).available_wh == 0
-
-
-# ── Advice ───────────────────────────────────────────────────────────────
-
-
-def test_no_advice_without_a_price_now():
-    assert tariff.advise([], [], T0, _battery(), Economics()) is None
-
-
-def test_without_a_refill_the_battery_serves_the_dearest_slots():
-    # 4000 Wh available at 1000 W covers 4 hourly slots.
-    slots = _hourly([0.10, 0.30, 0.40, 0.35, 0.33, 0.20, 0.31])
-    battery = _battery()
-    now = T0 + timedelta(minutes=5)
-    cheap = tariff.advise(slots, [], now, battery, Economics())
-    assert cheap.advice is Advice.HOLD
-    assert cheap.stored_value is None
-    assert cheap.covered_slots == 4
-    dear = tariff.advise(slots, [], T0 + timedelta(hours=2), battery, Economics())
-    assert dear.advice is Advice.SELF_CONSUME
-
-
-def test_with_solar_refill_using_the_battery_beats_a_lower_feed_in_price():
-    slots = _hourly([0.25, 0.30])
-    exports = _hourly([0.05, 0.05])
-    battery = _battery(solar_remaining_wh=20000)
-    result = tariff.advise(slots, exports, T0, battery, Economics(wear_cost=0.02))
-    assert result.advice is Advice.SELF_CONSUME
-    # The feed-in price forgone for the solar it takes to refill a kWh,
-    # with the losses, plus wear.
-    assert result.stored_value == pytest.approx(0.05 / 0.85 + 0.02)
-    # Without a feed-in price, a solar refill makes the stored kWh worth
-    # only the wear.
-    result = tariff.advise(slots, [], T0, battery, Economics())
-    assert result.stored_value == 0
-
-
-def test_grid_refill_holds_the_battery_in_cheap_slots():
-    slots = _hourly([0.20, 0.10, 0.40])
-    econ = Economics(efficiency=0.8, grid_charge=True)
-    # Full battery: no room, so no grid charge; stored value = 0.10 / 0.8.
-    battery = _battery(soc=90)
-    result = tariff.advise(slots, [], T0, battery, econ)
-    assert result.stored_value == pytest.approx(0.125)
-    assert result.advice is Advice.SELF_CONSUME
-    result = tariff.advise(slots, [], T0 + timedelta(hours=1), battery, econ)
-    assert result.advice is Advice.HOLD
-
-
-def test_grid_charge_in_the_cheapest_slots_when_dearer_ones_follow():
-    slots = _hourly([0.30, 0.05, 0.06, 0.40])
-    econ = Economics(efficiency=0.8, grid_charge=True, wear_cost=0.02)
-    battery = _battery(soc=10)  # 8000 Wh room at 4000 W: two slots
-    result = tariff.advise(slots, [], T0 + timedelta(hours=1), battery, econ)
-    assert result.advice is Advice.GRID_CHARGE
-    assert result.charge_slots == 2
-    # Not one of the cheapest slots.
-    result = tariff.advise(slots, [], T0, battery, econ)
-    assert result.advice is not Advice.GRID_CHARGE
-
-
-def test_no_grid_charge_without_a_spread_or_when_solar_fills_it():
-    econ = Economics(efficiency=0.5, grid_charge=True)
-    flat = _hourly([0.10, 0.11])
-    result = tariff.advise(flat, [], T0, _battery(soc=10), econ)
-    assert result.advice is not Advice.GRID_CHARGE
-    last = tariff.advise(flat, [], T0 + timedelta(hours=1), _battery(soc=10), econ)
-    assert last.advice is not Advice.GRID_CHARGE
-    spread = _hourly([0.05, 0.50])
-    sunny = _battery(soc=10, solar_remaining_wh=9000)
-    result = tariff.advise(spread, [], T0, sunny, econ)
-    assert result.advice is not Advice.GRID_CHARGE
-
-
-def test_export_when_the_feed_in_price_beats_the_refill_cost():
-    slots = _hourly([0.30, 0.10, 0.12])
-    exports = _hourly([0.40, 0.02, 0.05])
-    battery = _battery(soc=20)  # 1000 Wh available: one slot
-    econ = Economics(efficiency=1.0, grid_charge=True, export=True)
-    result = tariff.advise(slots, exports, T0, battery, econ)
-    assert result.advice is Advice.EXPORT
-    # Not the best feed-in slot.
-    result = tariff.advise(slots, exports, T0 + timedelta(hours=2), battery, econ)
-    assert result.advice is not Advice.EXPORT
-
-
-def test_no_export_when_selling_is_off_or_nothing_refills():
-    slots = _hourly([0.30, 0.10])
-    exports = _hourly([0.40, 0.02])
-    battery = _battery()
-    off = tariff.advise(slots, exports, T0, battery, Economics(grid_charge=True))
-    assert off.advice is Advice.SELF_CONSUME
-    no_refill = tariff.advise(slots, exports, T0, battery, Economics(export=True))
-    assert no_refill.advice is Advice.SELF_CONSUME
-    assert no_refill.stored_value is None
-
-
-# ── Battery schedule ─────────────────────────────────────────────────────
-
-
-def test_battery_schedule_charges_cheap_and_sells_dear():
-    now = T0 + timedelta(minutes=10)
-    econ = Economics(grid_charge=True, export=True)
-    schedule = tariff.battery_schedule(
-        _hourly([0.30, 0.10, 0.40, 0.20]),
-        _hourly([0.05, 0.05, 0.35, 0.10]),
-        now,
-        _battery(),
-        econ,
-    )
-    assert [(s.start, s.advice, s.energy_wh, s.price) for s in schedule] == [
-        (T0 + timedelta(hours=1), Advice.GRID_CHARGE, 4000.0, 0.10),
-        (T0 + timedelta(hours=2), Advice.EXPORT, 4000.0, 0.35),
-    ]
-
-
-def test_battery_schedule_needs_a_payback_and_the_options():
-    now = T0
-    # The cheapest slot is the last: nothing dearer after it pays it back.
-    assert (
-        tariff.battery_schedule(
-            _hourly([0.30, 0.20, 0.10]),
-            [],
-            now,
-            _battery(),
-            Economics(grid_charge=True),
-        )
-        == []
-    )
-    # Solar fills the battery; selling isn't allowed.
-    assert (
-        tariff.battery_schedule(
-            _hourly([0.30, 0.10, 0.40]),
-            _hourly([0.5, 0.5, 0.5]),
-            now,
-            _battery(solar_remaining_wh=9000),
-            Economics(grid_charge=True),
-        )
-        == []
-    )
-    assert tariff.battery_schedule([], [], now, _battery(), Economics()) == []
-
-
-def test_battery_schedule_sells_only_above_the_stored_value():
-    schedule = tariff.battery_schedule(
-        _hourly([0.30, 0.10, 0.40]),
-        _hourly([0.05, 0.10, 0.11]),
-        T0,
-        _battery(soc=90, max_discharge_w=2000),
-        Economics(grid_charge=True, export=True),
-    )
-    # A stored kWh is worth 0.10 / 0.85: no feed-in price beats it.
-    assert schedule == []

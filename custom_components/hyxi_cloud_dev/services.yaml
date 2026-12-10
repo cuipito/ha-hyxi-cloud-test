@@ -61,3 +61,28 @@ set_battery_mode:
       default: false
       selector:
         boolean:
+
+energy_wish:
+  name: Energy wish
+  description: >-
+    Tell the Energy Manager's AI helper what you want in plain language, such
+    as "car 80% full by 7:30 tomorrow" or "keep it warm tonight, we have
+    guests". It changes the planner's settings within their limits, for a
+    while or for good, and the planner plans again. Needs an AI helper in the
+    planner's options.
+  fields:
+    text:
+      name: Wish
+      description: What you want, in your own words.
+      example: "Car 80% full by 7:30 tomorrow"
+      required: true
+      selector:
+        text:
+          multiline: true
+    config_entry_id:
+      name: Entry
+      description: The HYXI entry whose Energy Manager the wish is for. Needed only when more than one entry has an AI helper.
+      required: false
+      selector:
+        config_entry:
+          integration: hyxi_cloud_dev

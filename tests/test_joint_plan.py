@@ -109,7 +109,6 @@ def test_battery_charges_cheap_and_covers_dear_hours():
     assert plan.hours[0].battery_w == pytest.approx(4000, rel=0.1)
     assert plan.cost < plan.unmanaged_cost
     assert plan.saving == pytest.approx(plan.unmanaged_cost - plan.cost)
-    assert "Battery charges in 1 h" in plan.summary()
 
 
 def test_battery_sells_when_the_feed_in_price_pays():
@@ -118,7 +117,6 @@ def test_battery_sells_when_the_feed_in_price_pays():
     )
     assert plan.hours[0].battery is BatteryAction.DISCHARGE
     assert plan.hours[0].battery_w < -1000
-    assert "sells in 1 h" in plan.summary().lower()
 
 
 def test_battery_stores_surplus_and_holds_for_dearer_hours():
@@ -410,7 +408,6 @@ def test_battery_car_and_heat_pump_planned_together():
     assert HeatingAction.ECO in heating
     assert heating.count(HeatingAction.ECO) < 8
     assert plan.cost < plan.unmanaged_cost
-    assert "car charges in 2 h" in plan.summary()
 
     slots = plan.as_plan(T0)
     assert slots.created == T0
@@ -485,15 +482,11 @@ def test_plan_slots_carry_the_power_and_a_discharge_cap():
         (None, 600),
         (None, None),
     ]
-    assert (
-        plan.summary
-        == "Expected cost 1.00 EUR, 0.00 EUR less than without steering. Battery charges in 1 h, car charges in 1 h."
-    )
 
 
-def test_solar_car_window_and_plain_summary():
+def test_solar_car_window():
     """A car charged from solar the battery doesn't need gets a solar
-    window; a plan doing nothing special says only its cost."""
+    window."""
     hours = _hours([0.30, 0.30], [0.05, 0.05], solar=[9000, 0])
     plan = jp.solve(
         jp.PlanInputs(
@@ -503,8 +496,6 @@ def test_solar_car_window_and_plain_summary():
         )
     )
     assert plan.loads[0].source is LoadSource.SOLAR
-    quiet = jp.solve(jp.PlanInputs(_hours([0.3, 0.3]), _battery()))
-    assert quiet.summary().endswith("without steering.")
 
 
 def test_no_hours_no_plan():

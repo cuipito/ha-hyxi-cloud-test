@@ -1,7 +1,6 @@
 """Tests for ai_plan.py: the request, reading and checking the model's plan,
 and carrying out a slot within the safety limits."""
 
-import json
 from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
@@ -10,9 +9,7 @@ from custom_components.hyxi_cloud_dev import ai_plan
 from custom_components.hyxi_cloud_dev.ai_plan import (
     BatteryAction,
     HeatingAction,
-    LoadSource,
     PlanError,
-    PlanLimits,
     PlanSlot,
     SiteNow,
 )
@@ -21,21 +18,10 @@ from custom_components.hyxi_cloud_dev.tariff import PriceSlot
 AMS = timezone(timedelta(hours=1))
 NOW = datetime(2026, 12, 7, 13, 20, tzinfo=UTC)
 HOUR = datetime(2026, 12, 7, 13, 0, tzinfo=UTC)
-LIMITS = PlanLimits(
-    horizon=timedelta(hours=24),
-    max_charge_w=5000,
-    max_discharge_w=4000,
-    heating=True,
-    load_ids=frozenset({"switch.ev"}),
-)
 
 
 def _iso(hours: float) -> str:
     return (HOUR + timedelta(hours=hours)).isoformat()
-
-
-def _raw(*slots, **extra):
-    return {"summary": "cheap night", "slots": list(slots), **extra}
 
 
 def _site(**kwargs) -> SiteNow:
@@ -60,26 +46,6 @@ def _slot(action: BatteryAction, power: float | None = None) -> PlanSlot:
 # ── Request ──────────────────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize(
-    ("level", "texts"),
-    [
-        (10, ["temperature 100% and the energy cost 0%", "even at high prices"]),
-        (
-            0,
-            [
-                "temperature 0% and the energy cost 100%",
-                "only heat when the energy is free",
-            ],
-        ),
-        (5, ["is 5/10", "50%", "max_heating_price_eur_kwh", "comfort_floor_c"]),
-    ],
-)
-def test_comfort_guidance(level, texts):
-    guidance = ai_plan.comfort_guidance(level).lower()
-    for text in texts:
-        assert text.lower() in guidance
-
-
 def test_comfort_level_reads_the_slider_by_its_comfort_end(monkeypatch):
     # The slider puts comfort first at 0.
     assert ai_plan.comfort_level(0) == 10
@@ -93,25 +59,6 @@ def test_clamp_comfort():
     assert ai_plan.clamp_comfort(12) == 10
     assert ai_plan.clamp_comfort(-1) == 0
     assert ai_plan.clamp_comfort(float("nan")) == 5
-
-
-def test_build_request_with_heating_and_notes():
-    system, message = ai_plan.build_request(
-        {"heating": {"target_temp_c": 20}}, 24, 7, "  car full at 7  "
-    )
-    assert "24 hours" in system
-    assert "a heat pump" in system
-    assert "Comfort versus cost is 7/10" in system
-    assert message.startswith("Notes from the home owner:\ncar full at 7")
-    data = json.loads(message.split("Current data (JSON):\n")[1])
-    assert data == {"heating": {"target_temp_c": 20}}
-
-
-def test_build_request_without_heating_leaves_comfort_out():
-    system, message = ai_plan.build_request({}, 12, 10, "")
-    assert "heat pump" not in system.split("\n")[0]
-    assert "Comfort" not in system
-    assert "Notes" not in message
 
 
 def test_hourly_prices_average_quarters_and_cut_the_horizon():
@@ -196,111 +143,6 @@ def test_extract_json_variants():
 def test_extract_json_refuses(answer):
     with pytest.raises(PlanError):
         ai_plan.extract_json(answer)
-
-
-def test_validate_plan_reads_slots_heating_and_loads():
-    raw = _raw(
-        {
-            "start": _iso(1),
-            "battery": "Discharge",
-            "power_w": -9000,
-            "heating": "eco",
-        },
-        {
-            "start": _iso(0),
-            "battery": "charge",
-            "power_w": 3000,
-            "heating": "preheat",
-            "note": "cheap",
-        },
-        {"start": _iso(40), "battery": "hold"},
-        {"start": _iso(-5), "battery": "hold"},
-        loads=[
-            {
-                "entity_id": "switch.ev",
-                "start": _iso(0),
-                "end": _iso(9),
-                "source": "battery",
-            },
-            {"entity_id": "switch.ev", "start": _iso(1), "end": _iso(2)},
-            {"entity_id": "switch.unknown", "start": _iso(0), "end": _iso(1)},
-            {"entity_id": "switch.ev", "start": _iso(2), "end": _iso(1)},
-            {"entity_id": "switch.ev", "start": _iso(5), "end": _iso(6)},
-            {"entity_id": "switch.ev", "start": "x", "end": _iso(1)},
-            "junk",
-        ],
-        expected_cost_eur="1.25",
-    )
-    plan = ai_plan.validate_plan(raw, NOW, AMS, LIMITS)
-    assert [s.battery for s in plan.slots] == [
-        BatteryAction.CHARGE,
-        BatteryAction.DISCHARGE,
-    ]
-    first, second = plan.slots
-    assert first.end == second.start
-    assert second.end == second.start + timedelta(hours=6)
-    assert first.power_w == 3000
-    assert second.power_w == 4000
-    assert first.heating is HeatingAction.PREHEAT
-    assert plan.slot_at(NOW) is first
-    assert plan.expected_cost == 1.25
-    assert plan.summary == "cheap night"
-    assert [w.source for w in plan.loads] == [LoadSource.BATTERY, None, None]
-    assert plan.loads[0].end == plan.end
-    assert first.as_dict()["heating"] == "preheat"
-    assert plan.loads[1].as_dict()["source"] is None
-
-
-def test_validate_plan_drops_heating_without_heat_pump():
-    limits = PlanLimits(timedelta(hours=24), 5000, 5000)
-    raw = _raw({"start": _iso(0), "battery": "hold", "heating": "off"})
-    plan = ai_plan.validate_plan(raw, NOW, AMS, limits)
-    assert plan.slots[0].heating is None
-    assert plan.slots[0].as_dict() == {
-        "start": HOUR.isoformat(),
-        "end": _iso(1),
-        "battery": "hold",
-        "power_w": None,
-        "heating": None,
-        "note": "",
-    }
-    assert not plan.loads
-
-
-@pytest.mark.parametrize(
-    ("raw", "message"),
-    [
-        ({}, "no slots"),
-        ({"slots": []}, "no slots"),
-        ({"slots": ["x"]}, "not an object"),
-        ({"slots": [{"battery": "hold"}]}, "no readable start"),
-        ({"slots": [{"start": "2026-12-07T13:00", "battery": "x"}]}, "unknown"),
-        (
-            {
-                "slots": [
-                    {"start": "2026-12-07T14:00", "battery": "hold", "heating": "x"}
-                ]
-            },
-            "unknown heating",
-        ),
-        (
-            {
-                "slots": [
-                    {"start": "2026-12-07T14:00", "battery": "hold"},
-                    {"start": "2026-12-07T14:00", "battery": "charge"},
-                ]
-            },
-            "same time",
-        ),
-        (
-            {"slots": [{"start": "2026-12-07T18:00", "battery": "hold"}]},
-            "current hour",
-        ),
-    ],
-)
-def test_validate_plan_refuses(raw, message):
-    with pytest.raises(PlanError, match=message):
-        ai_plan.validate_plan(raw, NOW, AMS, LIMITS)
 
 
 # ── Carrying out ─────────────────────────────────────────────────────────

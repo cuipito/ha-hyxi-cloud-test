@@ -1999,6 +1999,9 @@ async def test_additional_init_coverage(mock_hass, mock_entry):
                         patch(
                             "custom_components.hyxi_cloud_dev._remove_bms_alarm_sensors"
                         ),
+                        patch(
+                            "custom_components.hyxi_cloud_dev._remove_price_advice_sensor"
+                        ),
                     ):
                         with patch(
                             "custom_components.hyxi_cloud_dev._cleanup_control_entities"

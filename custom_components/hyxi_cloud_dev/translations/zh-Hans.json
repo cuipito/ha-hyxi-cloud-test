@@ -171,7 +171,7 @@
           "em_big_load_entities": "电动汽车充电桩或热泵等大功率负载的功率传感器。能源管理器不会让电池向它们放电：当其中之一运行且太阳能无法覆盖时，电池只供应房屋其余部分，高负载电池辅助也会将其排除。请使用每隔几秒更新一次的传感器。根据能源仪表板建议：过去 30 天内在一小时内用电 1 kWh 或以上的设备。电水壶这类短时峰值和冰箱这类小的持续负载不包括在内。",
           "em_tariff_supplier": "选择你的供应商，让 Energy Manager 能读取你的动态电价。固定电价合同请保留 \"No dynamic prices\"。",
           "em_ev_enabled": "让 Energy Manager 开关电动车充电桩，并按光伏余电设置充电电流。设置在下一页。",
-          "em_ai_enabled": "根据电价、光伏预测和温度规划电池、热泵、电动车充电桩和大功率负载：使用内置规划器，或使用接下来选择的 AI 模型（数据将发送给该模型）。"
+          "em_ai_enabled": "使用内置规划器，根据电价、太阳能预测和温度规划电池、热泵、充电桩和大负载。随后选择的可选 AI 助手会解释计划并读取愿望（计划的数据会发送给该模型）。"
         }
       },
       "em_ev_charger": {
@@ -271,12 +271,12 @@
         }
       },
       "em_ai_backend": {
-        "title": "规划器",
-        "description": "由哪个规划器制定能源计划？内置规划器每 15 分钟在本机上一起规划电池、电动车充电桩和热泵，不使用 AI。也可以让 AI 模型规划：AI 任务使用 Home Assistant 中设置的 AI 集成（OpenAI、Google Gemini、Anthropic Claude、Ollama 等）；本地 llama.cpp、LM Studio 或 vLLM 服务器请使用 OpenAI 兼容端点。",
+        "title": "规划器和 AI 助手",
+        "description": "内置规划器每 15 分钟在本机上统一规划电池、电动车充电桩和热泵，不使用 AI，并逐小时说明原因。AI 助手为可选项：它用您的语言写出计划的简短摘要，并把“7:30 前车充到 80%”之类的愿望转换为规划器设置（“能源愿望”操作）。它从不制定计划，也不控制设备。AI 任务使用 Home Assistant 中设置的 AI 集成（OpenAI、Google Gemini、Anthropic Claude、Ollama 等）；本地 llama.cpp、LM Studio 或 vLLM 服务器请使用 OpenAI 兼容端点。",
         "menu_options": {
-          "em_ai_optimizer": "内置规划器，无 AI（推荐）",
-          "em_ai_ai_task": "Home Assistant AI 集成的 AI 任务",
-          "em_ai_openai": "OpenAI 兼容端点（llama.cpp、LM Studio、vLLM 等）",
+          "em_ai_optimizer": "仅内置规划器，不使用 AI（推荐）",
+          "em_ai_ai_task": "内置规划器 + 通过 Home Assistant AI 任务的 AI 助手",
+          "em_ai_openai": "内置规划器 + 通过 OpenAI 兼容端点的 AI 助手",
           "go_back": "返回上一页"
         }
       },
@@ -302,14 +302,14 @@
         "title": "规划器数据",
         "description": "规划频率和时长，以及计划考虑的内容。电价来自之前设置的动态电价。",
         "data": {
-          "em_ai_interval_min": "规划间隔",
-          "em_ai_runs_per_day": "每天 AI 规划次数",
+          "em_ai_interval_min": "AI 摘要间隔",
+          "em_ai_runs_per_day": "每天 AI 摘要次数",
           "em_ai_horizon_h": "规划时长",
           "em_ai_solar_forecast_entity": "光伏预测传感器（可选）",
           "em_ai_weather_entity": "天气预报（可选）",
           "em_ai_outdoor_temp_entity": "室外温度传感器（可选）",
           "em_ai_import_limit_w": "充电时的电网取电上限（可选）",
-          "em_ai_notes": "给 AI 的备注（可选）",
+          "em_ai_notes": "给 AI 助手的说明（可选）",
           "em_ai_house_power_entity": "家庭用电传感器（可选）",
           "em_ai_pv_power_entities": "实测光伏功率传感器（可选）",
           "em_ai_learn_days": "学习最近",
@@ -317,11 +317,11 @@
           "go_back": "返回上一页"
         },
         "data_description": {
-          "em_ai_interval_min": "计划规划之间的间隔。如果每天的规划次数放不下，则改为在一天内均匀分布。",
-          "em_ai_runs_per_day": "任意 24 小时内最多进行这么多次自动规划，包括续期和出错后的重试。“立即重新规划”不计入。",
+          "em_ai_interval_min": "AI 助手两次计划摘要之间的时间。如果每天的摘要次数放不下，则在一天内平均分布。",
+          "em_ai_runs_per_day": "任意 24 小时内自动摘要的最多次数，包括出错后的重试。“立即重新规划”和愿望不计入。",
           "em_ai_solar_forecast_entity": "留空则使用能源仪表板的太阳能预测。属性中含逐小时预测的传感器，例如 Solcast 的今日预测。",
           "em_ai_import_limit_w": "从电网充电时取电不超过此值，例如总开关额定值。留空：仅受充电功率限制。",
-          "em_ai_notes": "模型需要知道的任何事项，例如：车辆需在 07:00 前充满。",
+          "em_ai_notes": "AI 助手解释计划或读取愿望时应知道的事情，例如：我们 07:30 出门上班。",
           "em_ai_house_power_entity": "留空则使用逆变器的家庭负载。计划根据该传感器的历史，按一天中的每小时（工作日和周末分开）学习家庭用电，不含它自己规划的热泵和电动车充电桩。",
           "em_ai_pv_power_entities": "留空则使用逆变器的光伏功率及能源管理器的其他光伏逆变器。与光伏预测对比，学习每个小时预测偏差多少。",
           "em_ai_learn_days": "用于学习家庭用电和光伏修正的历史天数。越近的天数权重越大。",
@@ -981,27 +981,18 @@
       "em_feed_in_price": {
         "name": "上网电价"
       },
-      "em_price_advice": {
-        "name": "电价建议",
-        "state": {
-          "grid_charge": "从电网充电",
-          "hold": "保留电池",
-          "self_consume": "使用电池",
-          "export": "卖给电网"
-        }
-      },
       "em_ai_plan": {
-        "name": "AI 计划",
+        "name": "能源计划",
         "state": {
           "waiting": "等待中",
           "running": "规划中",
           "ok": "计划就绪",
           "failed": "失败",
-          "invalid": "已拒绝"
+          "invalid": "无计划"
         }
       },
       "em_ai_battery_action": {
-        "name": "AI 电池动作",
+        "name": "计划的电池动作",
         "state": {
           "charge": "充电",
           "discharge": "放电",
@@ -1010,7 +1001,7 @@
         }
       },
       "em_ai_heating_action": {
-        "name": "AI 供暖动作",
+        "name": "计划的供暖动作",
         "state": {
           "off": "关闭",
           "eco": "节能",
@@ -1200,10 +1191,10 @@
         "name": "电池调度控制"
       },
       "em_ai_follow_plan": {
-        "name": "执行 AI 计划"
+        "name": "执行计划"
       },
       "em_ai_steer_heating": {
-        "name": "AI 控制供暖"
+        "name": "计划控制供暖"
       },
       "em_ev_steering": {
         "name": "电动车控制"
@@ -1326,6 +1317,20 @@
           "description": "即使能源管理器正在管理此逆变器也发送命令。能源管理器将在下一次决策时再次覆盖它。"
         }
       }
+    },
+    "energy_wish": {
+      "name": "能源愿望",
+      "description": "用普通话语告诉能源管理器的 AI 助手您想要什么，例如“明天 7:30 前车充到 80%”或“今晚保持温暖，有客人”。它会在限制范围内临时或永久地更改规划器设置，然后规划器重新规划。需要在规划器选项中设置 AI 助手。",
+      "fields": {
+        "text": {
+          "name": "愿望",
+          "description": "用您自己的话说出您想要的。"
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "愿望所针对的能源管理器的 HYXI 条目。仅当多个条目有 AI 助手时才需要。"
+        }
+      }
     }
   },
   "exceptions": {
@@ -1340,6 +1345,15 @@
     },
     "no_cloud_entry": {
       "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    },
+    "no_ai_helper": {
+      "message": "没有加载带 AI 助手的能源管理器。请在规划器选项中选择 AI 助手。"
+    },
+    "entry_needed": {
+      "message": "多个能源管理器有 AI 助手。请选择愿望所针对的条目。"
+    },
+    "wish_failed": {
+      "message": "无法使用该愿望，未做任何更改：{error}"
     }
   },
   "issues": {

@@ -171,7 +171,7 @@
           "em_big_load_entities": "Czujniki mocy dużych odbiorników, takich jak ładowarka samochodu elektrycznego lub pompa ciepła. Menedżer energii nie rozładowuje do nich baterii: gdy któryś działa, a słońce go nie pokrywa, bateria pokrywa tylko resztę domu, a wsparcie baterii przy dużym obciążeniu je pomija. Używaj czujników aktualizowanych co kilka sekund. Sugerowane z panelu Energia: urządzenia, które w ciągu ostatnich 30 dni zużyły 1 kWh lub więcej w ciągu jednej godziny. Krótkie szczyty, jak czajnik, i małe stałe odbiorniki, jak lodówka, są pomijane.",
           "em_tariff_supplier": "Wybierz sprzedawcę, aby Energy Manager mógł odczytywać Twoje dynamiczne ceny energii. Przy umowie ze stałą ceną zostaw \"No dynamic prices\".",
           "em_ev_enabled": "Pozwól Energy Managerowi włączać ładowarkę EV i ustawiać jej prąd według nadwyżki słonecznej. Ustawienia są na następnej stronie.",
-          "em_ai_enabled": "Planuj baterię, pompę ciepła, ładowarkę EV i duże odbiorniki na podstawie cen, prognozy słonecznej i temperatur: wbudowanym planistą lub modelem AI wybranym dalej (dane trafiają wtedy do tego modelu)."
+          "em_ai_enabled": "Planuj baterię, pompę ciepła, ładowarkę i duże odbiorniki według cen, prognozy słonecznej i temperatur wbudowanym planerem. Opcjonalny asystent AI, wybrany dalej, wyjaśnia plan i czyta życzenia (liczby planu trafiają wtedy do tego modelu)."
         }
       },
       "em_ev_charger": {
@@ -271,12 +271,12 @@
         }
       },
       "em_ai_backend": {
-        "title": "Planista",
-        "description": "Który planista tworzy plan energetyczny? Wbudowany planista planuje razem baterię, ładowarkę EV i pompę ciepła co 15 minut na tej maszynie, bez AI. Albo pozwól planować modelowi AI: zadania AI używają integracji AI skonfigurowanych w Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama i inne); dla lokalnego serwera llama.cpp, LM Studio lub vLLM użyj endpointu zgodnego z OpenAI.",
+        "title": "Planer i asystent AI",
+        "description": "Wbudowany planer planuje razem baterię, ładowarkę samochodu i pompę ciepła co 15 minut na tym komputerze, bez AI, i dla każdej godziny wyjaśnia dlaczego. Asystent AI jest opcjonalny: pisze krótkie podsumowanie planu w Twoim języku i zamienia życzenia, takie jak \"auto na 80% do 7:30\", na ustawienia planera (akcja Życzenie energetyczne). Nigdy nie tworzy planu ani nie steruje urządzeniami. Zadania AI używają integracji AI w Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama i inne); dla lokalnego serwera llama.cpp, LM Studio lub vLLM użyj punktu końcowego zgodnego z OpenAI.",
         "menu_options": {
-          "em_ai_optimizer": "Wbudowany planista, bez AI (zalecane)",
-          "em_ai_ai_task": "Zadanie AI integracji AI Home Assistant",
-          "em_ai_openai": "Endpoint zgodny z OpenAI (llama.cpp, LM Studio, vLLM, ...)",
+          "em_ai_optimizer": "Tylko wbudowany planer, bez AI (zalecane)",
+          "em_ai_ai_task": "Wbudowany planer + asystent AI przez zadanie AI Home Assistant",
+          "em_ai_openai": "Wbudowany planer + asystent AI przez punkt końcowy zgodny z OpenAI",
           "go_back": "Wróć do poprzedniej strony"
         }
       },
@@ -302,14 +302,14 @@
         "title": "Dane planera",
         "description": "Jak często i jak daleko naprzód planować oraz co plan uwzględnia. Ceny pochodzą ze skonfigurowanych wcześniej cen dynamicznych.",
         "data": {
-          "em_ai_interval_min": "Planuj co",
-          "em_ai_runs_per_day": "Planów AI na dobę",
+          "em_ai_interval_min": "Podsumowanie AI co",
+          "em_ai_runs_per_day": "Podsumowania AI dziennie",
           "em_ai_horizon_h": "Planuj naprzód",
           "em_ai_solar_forecast_entity": "Czujnik prognozy PV (opcjonalnie)",
           "em_ai_weather_entity": "Prognoza pogody (opcjonalnie)",
           "em_ai_outdoor_temp_entity": "Czujnik temperatury zewnętrznej (opcjonalnie)",
           "em_ai_import_limit_w": "Limit poboru z sieci podczas ładowania (opcjonalnie)",
-          "em_ai_notes": "Uwagi dla AI (opcjonalnie)",
+          "em_ai_notes": "Uwagi dla asystenta AI (opcjonalnie)",
           "em_ai_house_power_entity": "Czujnik zużycia domu (opcjonalnie)",
           "em_ai_pv_power_entities": "Czujniki zmierzonej mocy PV (opcjonalnie)",
           "em_ai_learn_days": "Ucz się z ostatnich",
@@ -317,11 +317,11 @@
           "go_back": "Wróć do poprzedniej strony"
         },
         "data_description": {
-          "em_ai_interval_min": "Czas między zaplanowanymi planami. Jeśli plany na dobę się nie mieszczą, są zamiast tego rozkładane równomiernie w ciągu doby.",
-          "em_ai_runs_per_day": "Najwyżej tyle automatycznych planów w dowolnych 24 godzinach, łącznie z odnowieniami i ponownymi próbami po błędzie. Zaplanuj ponownie teraz nie jest liczone.",
+          "em_ai_interval_min": "Czas między podsumowaniami planu przez asystenta AI. Jeśli podsumowania dzienne się nie mieszczą, są rozkładane równo w ciągu dnia.",
+          "em_ai_runs_per_day": "Najwyżej tyle automatycznych podsumowań w ciągu 24 godzin, łącznie z ponowieniami po błędzie. Zaplanuj teraz i życzenia nie są liczone.",
           "em_ai_solar_forecast_entity": "Pozostaw puste, aby użyć prognozy solarnej z panelu Energia. Czujnik z prognozą godzinową w atrybutach, np. dzisiejsza prognoza Solcast.",
           "em_ai_import_limit_w": "Ładowanie z sieci pozostaje poniżej tego poboru, np. bezpiecznika głównego. Puste: ogranicza tylko moc ładowania.",
-          "em_ai_notes": "Wszystko, co model powinien wiedzieć, np.: samochód musi być naładowany do 07:00.",
+          "em_ai_notes": "Wszystko, co asystent AI powinien wiedzieć, wyjaśniając plan lub czytając życzenie, np.: wyjeżdżamy do pracy o 07:30.",
           "em_ai_house_power_entity": "Pozostaw puste, aby użyć obciążenia domu z falownika. Plan uczy się zużycia domu dla każdej godziny doby, osobno dla dni roboczych i weekendów, z historii tego czujnika, bez pompy ciepła i ładowarki EV, które planuje sam.",
           "em_ai_pv_power_entities": "Pozostaw puste, aby użyć mocy PV falownika i pozostałych falowników PV menedżera energii. Porównywana z prognozą solarną, by nauczyć się, o ile myli się ona w każdej godzinie doby.",
           "em_ai_learn_days": "Dni historii, z których uczy się zużycia domu i korekty solarnej. Ostatnie dni liczą się bardziej.",
@@ -981,27 +981,18 @@
       "em_feed_in_price": {
         "name": "Cena oddawania"
       },
-      "em_price_advice": {
-        "name": "Porada cenowa",
-        "state": {
-          "grid_charge": "Ładuj z sieci",
-          "hold": "Zachowaj baterię",
-          "self_consume": "Używaj baterii",
-          "export": "Sprzedaj do sieci"
-        }
-      },
       "em_ai_plan": {
-        "name": "Plan AI",
+        "name": "Plan energii",
         "state": {
           "waiting": "Oczekiwanie",
           "running": "Planowanie",
           "ok": "Plan gotowy",
           "failed": "Niepowodzenie",
-          "invalid": "Odrzucony"
+          "invalid": "Brak planu"
         }
       },
       "em_ai_battery_action": {
-        "name": "Akcja baterii AI",
+        "name": "Planowane działanie baterii",
         "state": {
           "charge": "Ładuj",
           "discharge": "Rozładuj",
@@ -1010,7 +1001,7 @@
         }
       },
       "em_ai_heating_action": {
-        "name": "Akcja ogrzewania AI",
+        "name": "Planowane działanie ogrzewania",
         "state": {
           "off": "Wył.",
           "eco": "Eco",
@@ -1200,10 +1191,10 @@
         "name": "Sterowanie dyspozycją baterii"
       },
       "em_ai_follow_plan": {
-        "name": "Stosuj plan AI"
+        "name": "Realizuj plan"
       },
       "em_ai_steer_heating": {
-        "name": "AI steruje ogrzewaniem"
+        "name": "Plan steruje ogrzewaniem"
       },
       "em_ev_steering": {
         "name": "Sterowanie EV"
@@ -1326,6 +1317,20 @@
           "description": "Wysyła polecenie nawet wtedy, gdy Menedżer Energii zarządza tym falownikiem. Menedżer Energii nadpisze je ponownie przy następnej decyzji."
         }
       }
+    },
+    "energy_wish": {
+      "name": "Życzenie energetyczne",
+      "description": "Powiedz asystentowi AI menedżera energii zwykłymi słowami, czego chcesz, np. \"auto jutro o 7:30 na 80%\" albo \"utrzymaj dziś wieczorem ciepło, mamy gości\". Zmienia ustawienia planera w ich granicach, na chwilę lub na stałe, a planer planuje ponownie. Wymaga asystenta AI w opcjach planera.",
+      "fields": {
+        "text": {
+          "name": "Życzenie",
+          "description": "Czego chcesz, własnymi słowami."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "Wpis HYXI, którego menedżera energii dotyczy życzenie. Potrzebny tylko, gdy asystenta AI ma więcej niż jeden wpis."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1340,6 +1345,15 @@
     },
     "no_cloud_entry": {
       "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    },
+    "no_ai_helper": {
+      "message": "Nie załadowano menedżera energii z asystentem AI. Wybierz asystenta AI w opcjach planera."
+    },
+    "entry_needed": {
+      "message": "Więcej niż jeden menedżer energii ma asystenta AI. Wybierz wpis dla życzenia."
+    },
+    "wish_failed": {
+      "message": "Nie udało się użyć życzenia, nic nie zmieniono: {error}"
     }
   },
   "issues": {

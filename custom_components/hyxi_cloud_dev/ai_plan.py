@@ -1,11 +1,10 @@
-"""The AI energy plan: what the model is asked, and checking what it answers.
+"""The energy plan's building blocks: its slots, and carrying them out.
 
-The Energy Manager can ask a language model for an energy plan: per hour
-what the battery does (charge, discharge, hold or self-consume), what the
-heat pump does (off, eco, normal or preheat) and when the big loads should
-run. This module builds the request from a snapshot of the site, reads the
-model's JSON answer and checks it. A plan that doesn't check out is refused
-as a whole, and the Energy Manager keeps its own rules.
+The built-in planner (joint_plan.py) plans per hour what the battery does
+(charge, discharge, hold or self-consume) and what the heat pump does (off,
+eco, normal or preheat). This module holds that plan's shape, the price,
+solar and weather rows the planner works from, and reading the JSON an AI
+helper answers with (explain.py, wishes.py).
 
 Carrying out a slot goes through the same checks every time: battery_command
 keeps the battery within soc_min/soc_max, the power limits, the grid-charge
@@ -23,7 +22,7 @@ import json
 import math
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timedelta, tzinfo
 from enum import StrEnum
 from typing import Any
@@ -39,15 +38,14 @@ COMFORT_MAX = 10
 SLIDER_COMFORT_END = COMFORT_MIN
 # Below this many watts a charge or discharge isn't worth a mode change.
 MIN_COMMAND_W = 100
-# The plan's slots may start up to this long before now (the current hour).
-_START_GRACE = SLOT
 
 
 class Backend(StrEnum):
-    """Where the planner gets its plan."""
+    """The AI helper that explains the built-in planner's plan and turns
+    wishes into its settings. The plan itself always comes from the
+    built-in planner (joint_plan.py)."""
 
-    # The built-in planner (joint_plan.py): no model, plans the battery, the
-    # EV charger and the heat pump together.
+    # No AI helper: the built-in planner alone, explained without a model.
     OPTIMIZER = "optimizer"
     # A Home Assistant AI Task entity (OpenAI, Google Gemini, Anthropic
     # Claude, Ollama, OpenRouter, ... configured in Home Assistant).
@@ -84,7 +82,7 @@ class LoadSource(StrEnum):
 
 
 class PlanError(ValueError):
-    """The model's answer is not a usable plan."""
+    """No plan can be made, or a model's answer can't be read."""
 
 
 @dataclass(frozen=True)
@@ -166,109 +164,7 @@ class Plan:
         return self.slots[-1].end
 
 
-@dataclass(frozen=True)
-class PlanLimits:
-    """What the plan is checked against."""
-
-    horizon: timedelta
-    max_charge_w: float
-    max_discharge_w: float
-    heating: bool = False
-    load_ids: frozenset[str] = field(default_factory=frozenset)
-
-
-# ── Request ──────────────────────────────────────────────────────────────
-
-
-def comfort_guidance(level: float) -> str:
-    """What the comfort-versus-cost setting asks of the model."""
-    level = clamp_comfort(level)
-    weighting = (
-        f"Comfort versus cost is {level:g}/10: weigh the indoor temperature "
-        f"{level * 10:g}% and the energy cost {100 - level * 10:g}%. "
-    )
-    if level >= COMFORT_MAX:
-        return weighting + (
-            "Run the heat pump whenever it is needed to reach and keep the "
-            "target temperature, even at high prices. Still prefer the cheapest "
-            "and solar hours, and preheat ahead of expensive hours."
-        )
-    if level <= COMFORT_MIN:
-        return weighting + (
-            "Only heat when the energy is free: a solar surplus or an import "
-            "price of zero or less. Otherwise let the house cool, down to "
-            "heating.comfort_floor_c at most."
-        )
-    return weighting + (
-        "Heat to the target (or preheat) in solar hours and in hours whose "
-        "import price is at most heating.max_heating_price_eur_kwh, which are "
-        "the cheapest hours for this setting. In dearer hours only keep the "
-        "house at heating.comfort_floor_c. A higher setting heats in more "
-        "hours and lets the house cool less."
-    )
-
-
-SYSTEM_PROMPT = """You plan the energy use of a home with solar panels, a home \
-battery{heat_pump} and big electrical loads, for the next {hours} hours in \
-one-hour slots starting at the current hour.
-
-Goals, in order:
-1. Lowest energy cost: buy when the import price is low, use solar energy \
-yourself, sell only when the feed-in price beats keeping the energy.
-2. Heat the house as efficiently as possible with the heat pump: run it in \
-solar hours and cheap hours, prefer mild outdoor temperatures (higher COP), \
-and preheat the house ahead of expensive hours.
-3. Use stored battery energy for big loads (EV charging, dryer, oven, ...) \
-when that is cheaper than the grid at that time.
-
-{comfort}
-
-Rules:
-- Battery actions: "charge" (from solar surplus, or from the grid only when \
-grid_charge_allowed is true), "discharge" (export to the grid; only when \
-export_allowed is true), "hold" (keep the stored energy for later), \
-"self_consume" (battery covers the house and stores surplus solar).
-- Never plan the battery below soc_min_pct or above soc_max_pct.
-- Import and feed-in ("export") prices differ: selling a kWh earns the \
-feed-in price, buying one costs the import price.
-- Every kWh stored and used again loses (1 - battery.round_trip_efficiency) \
-of the energy and costs battery.wear_cost_eur_kwh in wear: charge from the \
-grid or discharge to sell only when the price difference pays for both.
-- Heating actions (only when a heat pump is given): "off", "eco" (below \
-target), "normal" (target), "preheat" (above target to store heat).
-- Only plan loads listed in "loads", by their entity_id.
-
-Answer with one JSON object and nothing else:
-{{"summary": "<one or two sentences>",
-  "expected_cost_eur": <number or null>,
-  "slots": [{{"start": "<ISO 8601 start of the hour>",
-             "battery": "charge|discharge|hold|self_consume",
-             "power_w": <number or null>,
-             "heating": "off|eco|normal|preheat|null",
-             "note": "<short reason>"}}],
-  "loads": [{{"entity_id": "<id>", "start": "<ISO 8601>", "end": "<ISO 8601>",
-             "source": "solar|battery|grid"}}]}}"""
-
-
-def system_prompt(hours: int, comfort: float, heat_pump: bool) -> str:
-    """The instructions for the model."""
-    return SYSTEM_PROMPT.format(
-        hours=hours,
-        heat_pump=", a heat pump" if heat_pump else "",
-        comfort=comfort_guidance(comfort) if heat_pump else "",
-    )
-
-
-def build_request(
-    snapshot: Mapping[str, Any], hours: int, comfort: float, extra: str = ""
-) -> tuple[str, str]:
-    """The instructions for the model and the message with the user's own
-    notes and the data."""
-    parts: list[str] = []
-    if extra.strip():
-        parts.append(f"Notes from the home owner:\n{extra.strip()}")
-    parts.append("Current data (JSON):\n" + json.dumps(snapshot, separators=(",", ":")))
-    return system_prompt(hours, comfort, "heating" in snapshot), "\n\n".join(parts)
+# ── Settings and data ────────────────────────────────────────────────
 
 
 def comfort_level(setting: float) -> float:
@@ -423,109 +319,6 @@ def extract_json(answer: Any) -> dict[str, Any]:
         raise PlanError("the answer's JSON doesn't parse") from err
     # Sliced between braces, a value that parses is an object.
     return dict(value)
-
-
-def _enum(kind: type[StrEnum], value: Any, what: str) -> Any:
-    try:
-        return kind(str(value).strip().lower())
-    except ValueError as err:
-        raise PlanError(f"unknown {what} {value!r}") from err
-
-
-def _optional_power(value: Any, limit: float) -> float | None:
-    number = to_float(value)
-    if number is None:
-        return None
-    return min(max(abs(number), 0.0), limit)
-
-
-def _slot(item: Any, tz: tzinfo, limits: PlanLimits) -> tuple[datetime, dict]:
-    if not isinstance(item, Mapping):
-        raise PlanError("a slot is not an object")
-    start = to_datetime(item.get("start"), tz)
-    if start is None:
-        raise PlanError("a slot has no readable start")
-    battery = _enum(BatteryAction, item.get("battery"), "battery action")
-    limit = (
-        limits.max_charge_w
-        if battery is BatteryAction.CHARGE
-        else limits.max_discharge_w
-    )
-    heating_raw = item.get("heating")
-    heating = None
-    if limits.heating and heating_raw not in (None, "", "null"):
-        heating = _enum(HeatingAction, heating_raw, "heating action")
-    return start, {
-        "battery": battery,
-        "power_w": _optional_power(item.get("power_w"), limit),
-        "heating": heating,
-        "note": str(item.get("note") or "")[:200],
-    }
-
-
-_LOAD_SOURCES = frozenset(source.value for source in LoadSource)
-
-
-def _loads(raw: Any, tz: tzinfo, limits: PlanLimits, end: datetime) -> list:
-    windows: list[LoadWindow] = []
-    for item in raw if isinstance(raw, list) else []:
-        if not isinstance(item, Mapping):
-            continue
-        entity_id = item.get("entity_id")
-        start = to_datetime(item.get("start"), tz)
-        stop = to_datetime(item.get("end"), tz)
-        if entity_id not in limits.load_ids or start is None or stop is None:
-            continue
-        if stop <= start or start >= end:
-            continue
-        source_raw = str(item.get("source") or "").lower()
-        source = LoadSource(source_raw) if source_raw in _LOAD_SOURCES else None
-        windows.append(LoadWindow(entity_id, start, min(stop, end), source))
-    return windows
-
-
-def validate_plan(
-    raw: Mapping[str, Any], now: datetime, tz: tzinfo, limits: PlanLimits
-) -> Plan:
-    """A checked Plan from the model's JSON, or PlanError.
-
-    Slots are sorted, cut at the horizon and run until the next slot's start
-    (the last one an hour). Powers are capped at the battery's limits,
-    heating is dropped without a heat pump and loads the user didn't list
-    are dropped. Unknown actions, unreadable starts, overlapping starts and
-    a plan that doesn't cover now refuse the whole plan.
-    """
-    items = raw.get("slots")
-    if not isinstance(items, list) or not items:
-        raise PlanError("the plan has no slots")
-    horizon_end = hour_start(now) + limits.horizon
-    parsed = sorted((_slot(item, tz, limits) for item in items), key=lambda p: p[0])
-    starts = [start for start, _ in parsed]
-    if len(set(starts)) != len(starts):
-        raise PlanError("two slots start at the same time")
-    slots: list[PlanSlot] = []
-    for index, (start, values) in enumerate(parsed):
-        if start >= horizon_end or start < hour_start(now) - _START_GRACE:
-            continue
-        following = starts[index + 1] if index + 1 < len(starts) else None
-        end = min(following or start + SLOT, start + SLOT * 6, horizon_end)
-        slots.append(PlanSlot(start=start, end=end, **values))
-    plan = Plan(
-        created=now,
-        slots=tuple(slots),
-        summary=str(raw.get("summary") or "")[:500],
-        expected_cost=to_float(raw.get("expected_cost_eur")),
-    )
-    if not slots or plan.slot_at(now) is None:
-        raise PlanError("the plan doesn't cover the current hour")
-    loads = _loads(raw.get("loads"), tz, limits, plan.end)
-    return Plan(
-        created=plan.created,
-        slots=plan.slots,
-        loads=tuple(loads),
-        summary=plan.summary,
-        expected_cost=plan.expected_cost,
-    )
 
 
 # ── Carrying out a slot ──────────────────────────────────────────────────

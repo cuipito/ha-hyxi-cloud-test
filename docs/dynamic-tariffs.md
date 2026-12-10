@@ -1,7 +1,8 @@
 # Dynamic electricity prices in the Energy Manager
 
 The Energy Manager can read a dynamic (hourly or quarter-hourly) electricity
-contract's prices and turn them into a price advice for the battery. This page
+contract's prices for the energy planner ([ai-planner.md](ai-planner.md)),
+which plans the battery, the car and the heat pump with them. This page
 lists the Dutch suppliers with dynamic contracts, how each publishes its
 prices, which Home Assistant integration reads them, and how the Energy
 Manager uses them.
@@ -165,44 +166,8 @@ now, for instance no list for this supplier), `fetch_failed`,
 `invalid_token`, `token_limit_reached` (Enever's monthly limit),
 `price_entity_missing` or `price_entity_unavailable` (the chosen price
 sensor), or `ok`.
-- **Price Advice**: what the prices say the battery should do in the current
-  slot: `grid_charge`, `hold`, `self_consume` or `export`, with the numbers
-  behind it.
 
-The advice works from the value of a kWh in the battery: what it would cost
-to put it back.
-
-- If grid charging is allowed: the cheapest coming import price divided by
-  the round-trip efficiency.
-- If today's remaining solar forecast fills the battery anyway: the feed-in
-  price that the solar would otherwise earn, divided by the round-trip
-  efficiency (a kWh out takes more than a kWh of solar in).
-- The cheaper of the two, plus wear. With neither, energy in the battery
-  can't be replaced before the prices run out.
-
-Then, for the current slot:
-
-| Advice | When |
-|---|---|
-| `grid_charge` | Grid charging is on, the battery has room, solar won't fill it, this slot is among the cheapest slots that fill it, and a later slot is dearer than this price ÷ efficiency + wear. |
-| `export` | Selling is on, the feed-in price now is above the stored kWh's value, and this slot is among the best feed-in slots the battery's energy can cover. |
-| `self_consume` | The import price now is at least the stored kWh's value; or, with no refill coming, this slot is among the dearest ones the battery's energy covers at the house's usual load. |
-| `hold` | Otherwise: buying from the grid now is cheaper than using the battery; keep its energy for dearer slots. |
-
-So the battery still comes first: solar charges it, and it serves the house
-whenever that is worth it. Prices only make it wait for dearer hours, fill up
-from the grid in the cheapest hours when that pays back the losses, or sell
-when that is enabled and pays.
-
-### What follows
-
-This step adds the prices and the advice; the engine doesn't act on the
-advice yet, so behaviour is unchanged. Next:
-
-1. Let the engine follow the advice behind a switch: `hold` keeps the battery
-   idle instead of discharging, `grid_charge` charges at the allowed power
-   within the main fuse limit, `export` discharges to the grid.
-2. Give the managed loads (EV charger, heat pump, boiler) a price ceiling and
-   a "cheapest N hours before a deadline" rule, using the same price list.
-3. Let the battery drain into big loads when the stored kWh's value is below
-   the import price, since cheaper hours or solar will refill it.
+The energy planner ([ai-planner.md](ai-planner.md)) plans with these prices,
+the round-trip efficiency and the wear cost, and explains per hour why it
+charges from the grid, holds the battery for a dearer hour or sells, with
+the cheapest and dearest hours of the plan.

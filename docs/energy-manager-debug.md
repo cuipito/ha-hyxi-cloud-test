@@ -16,9 +16,9 @@ the trace as attributes:
 | `dry_run` | Whether commands are only logged, not sent |
 | `inputs` | SOC, soc_min/soc_max, P1 (now and averaged), solar, house load, large loads, base load, night, the charge and discharge limits |
 | `night_target` | Whether the night reserve applies (it doesn't while a plan that covers now is followed: the target is then soc_min), the SOC kept for the night and how it was worked out: the average night load, the hours until an hour after sunrise, the buffer, the battery capacity and where that came from (`override`, `batCap`, `batNominalCapacity`, `batCapacityAh` or `fallback`), and the target before it is held between soc_min and soc_max |
-| `switches` | Night mode, grid charging, export limiting, high-load assist, follow AI plan |
-| `prices` | The import and feed-in price now, the price advice and the price status (empty without a price source) |
-| `ai_plan_slot` | The AI plan's slot for now (empty without a plan) |
+| `switches` | Night mode, grid charging, export limiting, high-load assist, follow plan |
+| `prices` | The import and feed-in price now and the price status (empty without a price source) |
+| `ai_plan_slot` | The plan's slot for now (empty without a plan) |
 
 The recorder doesn't store these attributes, so they cost no database space.
 

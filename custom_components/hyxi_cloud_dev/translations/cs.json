@@ -171,7 +171,7 @@
           "em_big_load_entities": "Senzory výkonu velkých spotřebičů, jako je nabíječka elektromobilu nebo tepelné čerpadlo. Správce energie do nich nevybíjí baterii: dokud některý běží a slunce ho nepokryje, baterie kryje jen zbytek domu a podpora baterie při vysoké zátěži je nezapočítává. Použijte senzory, které se aktualizují každých pár sekund. Navrženo z energetického panelu: zařízení, která za posledních 30 dní spotřebovala během jedné hodiny 1 kWh nebo více. Krátké špičky jako rychlovarná konvice a malé stálé spotřebiče jako lednice se vynechávají.",
           "em_tariff_supplier": "Vyberte svého dodavatele, aby Energy Manager mohl číst vaše dynamické ceny elektřiny. U smlouvy s pevnou cenou ponechte \"No dynamic prices\".",
           "em_ev_enabled": "Nechte Energy Manager zapínat nabíječku EV a nastavovat její proud podle solárního přebytku. Nastavení následuje na další stránce.",
-          "em_ai_enabled": "Plánujte baterii, tepelné čerpadlo, nabíječku EV a velké spotřebiče podle cen, solární předpovědi a teplot: vestavěným plánovačem, nebo modelem AI, který vyberete dále (data pak jdou tomuto modelu)."
+          "em_ai_enabled": "Plánovat baterii, tepelné čerpadlo, nabíječku a velké spotřebiče podle cen, předpovědi slunce a teplot vestavěným plánovačem. Volitelný pomocník AI, vybraný dále, vysvětluje plán a čte přání (čísla plánu pak jdou tomuto modelu)."
         }
       },
       "em_ev_charger": {
@@ -271,12 +271,12 @@
         }
       },
       "em_ai_backend": {
-        "title": "Plánovač",
-        "description": "Který plánovač vytváří energetický plán? Vestavěný plánovač plánuje baterii, nabíječku EV a tepelné čerpadlo společně každých 15 minut na tomto stroji, bez AI. Nebo nechte plánovat model AI: úlohy AI používají integrace AI nastavené v Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama a další); pro místní server llama.cpp, LM Studio nebo vLLM použijte endpoint kompatibilní s OpenAI.",
+        "title": "Plánovač a pomocník AI",
+        "description": "Vestavěný plánovač plánuje baterii, nabíječku auta a tepelné čerpadlo společně každých 15 minut na tomto počítači, bez AI, a pro každou hodinu vysvětlí proč. Pomocník AI je volitelný: napíše krátké shrnutí plánu ve vašem jazyce a z přání jako \"auto na 80 % do 7:30\" udělá nastavení plánovače (akce Energetické přání). Nikdy nevytváří plán ani neovládá zařízení. Úlohy AI používají integrace AI v Home Assistantu (OpenAI, Google Gemini, Anthropic Claude, Ollama a další); pro místní server llama.cpp, LM Studio nebo vLLM použijte koncový bod kompatibilní s OpenAI.",
         "menu_options": {
-          "em_ai_optimizer": "Vestavěný plánovač, bez AI (doporučeno)",
-          "em_ai_ai_task": "Úloha AI integrace AI v Home Assistant",
-          "em_ai_openai": "Endpoint kompatibilní s OpenAI (llama.cpp, LM Studio, vLLM, ...)",
+          "em_ai_optimizer": "Jen vestavěný plánovač, bez AI (doporučeno)",
+          "em_ai_ai_task": "Vestavěný plánovač + pomocník AI přes úlohu AI Home Assistantu",
+          "em_ai_openai": "Vestavěný plánovač + pomocník AI přes koncový bod kompatibilní s OpenAI",
           "go_back": "Zpět na předchozí stránku"
         }
       },
@@ -302,14 +302,14 @@
         "title": "Data plánovače",
         "description": "Jak často a jak daleko dopředu plánovat a co plán zohledňuje. Ceny pocházejí z dříve nastavených dynamických cen.",
         "data": {
-          "em_ai_interval_min": "Plánovat každých",
-          "em_ai_runs_per_day": "AI plánů za den",
+          "em_ai_interval_min": "Shrnutí AI každých",
+          "em_ai_runs_per_day": "Shrnutí AI za den",
           "em_ai_horizon_h": "Plánovat dopředu",
           "em_ai_solar_forecast_entity": "Senzor solární předpovědi (volitelné)",
           "em_ai_weather_entity": "Předpověď počasí (volitelné)",
           "em_ai_outdoor_temp_entity": "Senzor venkovní teploty (volitelné)",
           "em_ai_import_limit_w": "Limit odběru ze sítě při nabíjení (volitelné)",
-          "em_ai_notes": "Poznámky pro AI (volitelné)",
+          "em_ai_notes": "Poznámky pro pomocníka AI (volitelné)",
           "em_ai_house_power_entity": "Senzor spotřeby domu (volitelné)",
           "em_ai_pv_power_entities": "Senzory měřeného solárního výkonu (volitelné)",
           "em_ai_learn_days": "Učit se z posledních",
@@ -317,11 +317,11 @@
           "go_back": "Zpět na předchozí stránku"
         },
         "data_description": {
-          "em_ai_interval_min": "Doba mezi plánovanými plány. Pokud se plány za den nevejdou, rozloží se místo toho rovnoměrně přes den.",
-          "em_ai_runs_per_day": "Nejvýše tolik automatických plánů za libovolných 24 hodin, včetně obnovení a opakování po chybě. Přeplánovat nyní se nepočítá.",
+          "em_ai_interval_min": "Čas mezi shrnutími plánu od pomocníka AI. Pokud se shrnutí za den nevejdou, rozloží se rovnoměrně přes den.",
+          "em_ai_runs_per_day": "Nejvýše tolik automatických shrnutí za 24 hodin, včetně opakování po chybě. Přeplánovat nyní a přání se nepočítají.",
           "em_ai_solar_forecast_entity": "Ponechte prázdné, chcete-li použít solární předpověď z energetického panelu. Senzor s hodinovou předpovědí v atributech, například dnešní předpověď ze Solcastu.",
           "em_ai_import_limit_w": "Nabíjení ze sítě zůstane pod tímto odběrem, například hlavním jističem. Prázdné: omezuje jen nabíjecí výkon.",
-          "em_ai_notes": "Cokoli, co má model vědět, například: auto musí být nabité do 07:00.",
+          "em_ai_notes": "Cokoli, co má pomocník AI vědět při vysvětlování plánu nebo čtení přání, např.: do práce odjíždíme v 07:30.",
           "em_ai_house_power_entity": "Ponechte prázdné pro použití zátěže domu ze střídače. Plán se z historie tohoto senzoru učí spotřebu domu po hodinách dne, zvlášť pro všední dny a víkendy, bez tepelného čerpadla a nabíječky EV, které plánuje sám.",
           "em_ai_pv_power_entities": "Ponechte prázdné pro použití FV výkonu střídače a dalších FV střídačů správce energie. Porovnává se se solární předpovědí, aby se zjistilo, jak moc se v každé hodině dne mýlí.",
           "em_ai_learn_days": "Dny historie, ze kterých se učí spotřeba domu a solární korekce. Nedávné dny mají větší váhu.",
@@ -981,27 +981,18 @@
       "em_feed_in_price": {
         "name": "Výkupní cena"
       },
-      "em_price_advice": {
-        "name": "Cenové doporučení",
-        "state": {
-          "grid_charge": "Nabíjet ze sítě",
-          "hold": "Šetřit baterii",
-          "self_consume": "Použít baterii",
-          "export": "Prodat do sítě"
-        }
-      },
       "em_ai_plan": {
-        "name": "AI plán",
+        "name": "Energetický plán",
         "state": {
           "waiting": "Čeká",
           "running": "Plánuje",
           "ok": "Plán připraven",
           "failed": "Selhalo",
-          "invalid": "Odmítnuto"
+          "invalid": "Žádný plán"
         }
       },
       "em_ai_battery_action": {
-        "name": "AI akce baterie",
+        "name": "Plánovaná akce baterie",
         "state": {
           "charge": "Nabíjet",
           "discharge": "Vybíjet",
@@ -1010,7 +1001,7 @@
         }
       },
       "em_ai_heating_action": {
-        "name": "AI akce vytápění",
+        "name": "Plánovaná akce vytápění",
         "state": {
           "off": "Vypnuto",
           "eco": "Eco",
@@ -1200,10 +1191,10 @@
         "name": "Řízení dispečinku baterie"
       },
       "em_ai_follow_plan": {
-        "name": "Řídit se AI plánem"
+        "name": "Řídit se plánem"
       },
       "em_ai_steer_heating": {
-        "name": "AI řídí vytápění"
+        "name": "Plán řídí vytápění"
       },
       "em_ev_steering": {
         "name": "Řízení EV"
@@ -1326,6 +1317,20 @@
           "description": "Odešle příkaz i tehdy, když správce energie řídí tento měnič. Správce energie jej při svém dalším rozhodnutí opět přepíše."
         }
       }
+    },
+    "energy_wish": {
+      "name": "Energetické přání",
+      "description": "Řekněte pomocníkovi AI správce energie běžnými slovy, co chcete, například \"auto zítra v 7:30 na 80 %\" nebo \"večer udržuj teplo, máme hosty\". Změní nastavení plánovače v jeho mezích, dočasně nebo natrvalo, a plánovač naplánuje znovu. Vyžaduje pomocníka AI v možnostech plánovače.",
+      "fields": {
+        "text": {
+          "name": "Přání",
+          "description": "Co chcete, vlastními slovy."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "Položka HYXI, jejímuž správci energie je přání určeno. Potřeba jen tehdy, když pomocníka AI má více položek."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1340,6 +1345,15 @@
     },
     "no_cloud_entry": {
       "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    },
+    "no_ai_helper": {
+      "message": "Není načten žádný správce energie s pomocníkem AI. Vyberte pomocníka AI v možnostech plánovače."
+    },
+    "entry_needed": {
+      "message": "Pomocníka AI má více správců energie. Vyberte položku pro přání."
+    },
+    "wish_failed": {
+      "message": "Přání nešlo použít, nic se nezměnilo: {error}"
     }
   },
   "issues": {

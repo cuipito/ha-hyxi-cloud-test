@@ -171,7 +171,7 @@
           "em_big_load_entities": "Leistungssensoren großer Verbraucher wie einer Wallbox oder einer Wärmepumpe. Der Energie-Manager entlädt die Batterie nicht in diese Verbraucher: Solange einer läuft und Solarstrom ihn nicht deckt, deckt die Batterie nur den Rest des Hauses, und die Batterieunterstützung bei hoher Last lässt sie außen vor. Verwenden Sie Sensoren, die sich alle paar Sekunden aktualisieren. Vorschläge aus dem Energie-Dashboard: Geräte, die in den letzten 30 Tagen innerhalb einer Stunde 1 kWh oder mehr verbraucht haben. Kurze Spitzen wie ein Wasserkocher und kleine Dauerlasten wie ein Kühlschrank bleiben außen vor.",
           "em_tariff_supplier": "Wähle deinen Versorger, damit der Energy Manager deine dynamischen Strompreise lesen kann. Behalte \"No dynamic prices\" bei einem Festpreisvertrag.",
           "em_ev_enabled": "Lass den Energy Manager eine Wallbox schalten und ihren Ladestrom nach dem Solarüberschuss einstellen. Die Einstellungen folgen auf der nächsten Seite.",
-          "em_ai_enabled": "Plane Batterie, Wärmepumpe, Wallbox und große Verbraucher anhand von Preisen, Solarprognose und Temperaturen: mit dem integrierten Planer oder mit einem KI-Modell, das du als Nächstes wählst (die Daten gehen dann an dieses Modell)."
+          "em_ai_enabled": "Batterie, Wärmepumpe, Wallbox und große Verbraucher mit dem eingebauten Planer nach Preisen, Solarprognose und Temperaturen planen. Ein optionaler KI-Helfer, als Nächstes gewählt, erklärt den Plan und liest Wünsche (die Zahlen des Plans gehen dann an dieses Modell)."
         }
       },
       "em_ev_charger": {
@@ -271,12 +271,12 @@
         }
       },
       "em_ai_backend": {
-        "title": "Planer",
-        "description": "Welcher Planer erstellt den Energieplan? Der integrierte Planer plant Batterie, Wallbox und Wärmepumpe gemeinsam, alle 15 Minuten auf diesem Gerät, ohne KI. Oder lass ein KI-Modell planen: KI-Aufgaben nutzen die in Home Assistant eingerichteten KI-Integrationen (OpenAI, Google Gemini, Anthropic Claude, Ollama und andere); nutze einen OpenAI-kompatiblen Endpunkt für einen lokalen llama.cpp-, LM-Studio- oder vLLM-Server.",
+        "title": "Planer und KI-Helfer",
+        "description": "Der eingebaute Planer plant Batterie, Wallbox und Wärmepumpe gemeinsam alle 15 Minuten auf diesem Rechner, ohne KI, und erklärt für jede Stunde, warum. Ein KI-Helfer ist optional: Er schreibt eine kurze Zusammenfassung des Plans in Ihrer Sprache und macht aus Wünschen wie \"Auto um 7:30 zu 80 % voll\" Planer-Einstellungen (Aktion Energiewunsch). Er erstellt nie den Plan und steuert keine Geräte. KI-Aufgaben nutzen die in Home Assistant eingerichteten KI-Integrationen (OpenAI, Google Gemini, Anthropic Claude, Ollama und andere); für einen lokalen llama.cpp-, LM Studio- oder vLLM-Server einen OpenAI-kompatiblen Endpunkt verwenden.",
         "menu_options": {
-          "em_ai_optimizer": "Integrierter Planer, ohne KI (empfohlen)",
-          "em_ai_ai_task": "KI-Aufgabe einer Home-Assistant-KI-Integration",
-          "em_ai_openai": "OpenAI-kompatibler Endpunkt (llama.cpp, LM Studio, vLLM, ...)",
+          "em_ai_optimizer": "Nur eingebauter Planer, ohne KI (empfohlen)",
+          "em_ai_ai_task": "Eingebauter Planer + KI-Helfer über eine KI-Aufgabe von Home Assistant",
+          "em_ai_openai": "Eingebauter Planer + KI-Helfer über einen OpenAI-kompatiblen Endpunkt",
           "go_back": "Zurück zur vorherigen Seite"
         }
       },
@@ -302,14 +302,14 @@
         "title": "Daten für den Planer",
         "description": "Wie oft und wie weit voraus geplant wird und was der Plan berücksichtigt. Die Preise stammen aus den zuvor eingerichteten dynamischen Preisen.",
         "data": {
-          "em_ai_interval_min": "Planen alle",
-          "em_ai_runs_per_day": "KI-Pläne pro Tag",
+          "em_ai_interval_min": "KI-Zusammenfassung alle",
+          "em_ai_runs_per_day": "KI-Zusammenfassungen pro Tag",
           "em_ai_horizon_h": "Vorausplanung",
           "em_ai_solar_forecast_entity": "Solarprognose-Sensor (optional)",
           "em_ai_weather_entity": "Wettervorhersage (optional)",
           "em_ai_outdoor_temp_entity": "Außentemperatursensor (optional)",
           "em_ai_import_limit_w": "Netzbezugsgrenze beim Laden (optional)",
-          "em_ai_notes": "Hinweise für die KI (optional)",
+          "em_ai_notes": "Notizen für den KI-Helfer (optional)",
           "em_ai_house_power_entity": "Sensor Hausverbrauch (optional)",
           "em_ai_pv_power_entities": "Sensoren gemessene Solarleistung (optional)",
           "em_ai_learn_days": "Lernen aus den letzten",
@@ -317,11 +317,11 @@
           "go_back": "Zurück zur vorherigen Seite"
         },
         "data_description": {
-          "em_ai_interval_min": "Zeit zwischen geplanten Plänen. Passen die Pläne pro Tag nicht hinein, werden sie stattdessen gleichmäßig über den Tag verteilt.",
-          "em_ai_runs_per_day": "Höchstens so viele automatische Pläne in beliebigen 24 Stunden, Erneuerungen und Wiederholungen nach einem Fehler eingeschlossen. Jetzt neu planen zählt nicht mit.",
+          "em_ai_interval_min": "Zeit zwischen den Zusammenfassungen des Plans durch den KI-Helfer. Passen die Zusammenfassungen pro Tag nicht, werden sie gleichmäßig über den Tag verteilt.",
+          "em_ai_runs_per_day": "Höchstens so viele automatische Zusammenfassungen in 24 Stunden, Wiederholungen nach einem Fehler eingeschlossen. Jetzt neu planen und Wünsche zählen nicht.",
           "em_ai_solar_forecast_entity": "Leer lassen, um die Solarprognose des Energie-Dashboards zu verwenden. Ein Sensor mit einer stündlichen Prognose in seinen Attributen, z. B. die Tagesprognose von Solcast.",
           "em_ai_import_limit_w": "Netzladen bleibt unter diesem Bezug, z. B. Ihrer Hauptsicherung. Leer: nur die Ladeleistung begrenzt.",
-          "em_ai_notes": "Alles, was das Modell wissen sollte, z. B.: Das Auto muss um 07:00 geladen sein.",
+          "em_ai_notes": "Alles, was der KI-Helfer beim Erklären des Plans oder Lesen eines Wunsches wissen sollte, z. B.: wir fahren um 07:30 zur Arbeit.",
           "em_ai_house_power_entity": "Leer lassen, um die Hauslast des Wechselrichters zu verwenden. Der Plan lernt den Verbrauch des Hauses pro Tagesstunde, werktags und am Wochenende getrennt, aus dem Verlauf dieses Sensors, ohne die Wärmepumpe und die Wallbox, die er selbst plant.",
           "em_ai_pv_power_entities": "Leer lassen, um die PV-Leistung des Wechselrichters und die weiteren PV-Wechselrichter des Energiemanagers zu verwenden. Wird mit der Solarprognose verglichen, um zu lernen, wie weit sie zu jeder Tagesstunde danebenliegt.",
           "em_ai_learn_days": "Tage Verlauf, aus denen Hausverbrauch und Solarkorrektur gelernt werden. Jüngere Tage zählen mehr.",
@@ -981,27 +981,18 @@
       "em_feed_in_price": {
         "name": "Einspeisepreis"
       },
-      "em_price_advice": {
-        "name": "Preisempfehlung",
-        "state": {
-          "grid_charge": "Aus dem Netz laden",
-          "hold": "Batterie halten",
-          "self_consume": "Batterie nutzen",
-          "export": "Ins Netz verkaufen"
-        }
-      },
       "em_ai_plan": {
-        "name": "KI-Plan",
+        "name": "Energieplan",
         "state": {
           "waiting": "Wartet",
           "running": "Plant",
           "ok": "Plan bereit",
           "failed": "Fehlgeschlagen",
-          "invalid": "Abgelehnt"
+          "invalid": "Kein Plan"
         }
       },
       "em_ai_battery_action": {
-        "name": "KI-Batterieaktion",
+        "name": "Geplante Batterieaktion",
         "state": {
           "charge": "Laden",
           "discharge": "Entladen",
@@ -1010,7 +1001,7 @@
         }
       },
       "em_ai_heating_action": {
-        "name": "KI-Heizaktion",
+        "name": "Geplante Heizaktion",
         "state": {
           "off": "Aus",
           "eco": "Eco",
@@ -1200,10 +1191,10 @@
         "name": "Batterie-Dispatch-Steuerung"
       },
       "em_ai_follow_plan": {
-        "name": "KI-Plan folgen"
+        "name": "Plan folgen"
       },
       "em_ai_steer_heating": {
-        "name": "KI steuert Heizung"
+        "name": "Plan steuert Heizung"
       },
       "em_ev_steering": {
         "name": "EV-Steuerung"
@@ -1326,6 +1317,20 @@
           "description": "Sendet den Befehl auch, während der Energie-Manager diesen Wechselrichter steuert. Der Energie-Manager überschreibt ihn bei seiner nächsten Entscheidung erneut."
         }
       }
+    },
+    "energy_wish": {
+      "name": "Energiewunsch",
+      "description": "Sagen Sie dem KI-Helfer des Energiemanagers in einfachen Worten, was Sie möchten, etwa \"Auto morgen um 7:30 zu 80 % voll\" oder \"heute Abend warm halten, wir haben Gäste\". Er ändert die Einstellungen des Planers innerhalb ihrer Grenzen, zeitweise oder dauerhaft, und der Planer plant neu. Benötigt einen KI-Helfer in den Planer-Optionen.",
+      "fields": {
+        "text": {
+          "name": "Wunsch",
+          "description": "Was Sie möchten, in Ihren eigenen Worten."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "Der HYXI-Eintrag, für dessen Energiemanager der Wunsch gilt. Nur nötig, wenn mehr als ein Eintrag einen KI-Helfer hat."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1340,6 +1345,15 @@
     },
     "no_cloud_entry": {
       "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    },
+    "no_ai_helper": {
+      "message": "Kein Energiemanager mit KI-Helfer ist geladen. Wählen Sie einen KI-Helfer in den Planer-Optionen."
+    },
+    "entry_needed": {
+      "message": "Mehr als ein Energiemanager hat einen KI-Helfer. Wählen Sie den Eintrag für den Wunsch."
+    },
+    "wish_failed": {
+      "message": "Der Wunsch konnte nicht verwendet werden, nichts wurde geändert: {error}"
     }
   },
   "issues": {

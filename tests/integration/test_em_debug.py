@@ -205,7 +205,6 @@ async def test_the_trace_explains_a_decision(hass: HomeAssistant, caplog):
 
     hass.states.async_set("sensor.p1_meter", "300", {"unit_of_measurement": "W"})
     coordinator.tariff = SimpleNamespace(
-        advice=SimpleNamespace(advice="hold"),
         current_price=lambda: 0.2345,
         current_feed_in_price=lambda: None,
         price_attributes=lambda: {"status": "ok"},
@@ -234,19 +233,16 @@ async def test_the_trace_explains_a_decision(hass: HomeAssistant, caplog):
     assert trace["prices"] == {
         "price": 0.2345,
         "feed_in_price": None,
-        "advice": "hold",
         "status": "ok",
     }
     assert trace["ai_plan_slot"]["battery"] == "hold"
     assert "DECISION idle_default -> mode" in caplog.text
     assert "No rule applies: self-consume" in caplog.text
 
-    # Without a price advice or a plan slot those parts are empty.
-    coordinator.tariff.advice = None
+    # Without a price status or a plan slot those parts are empty.
     coordinator.tariff.price_attributes = dict
     coordinator.ai_planner.current_slot = lambda: None
     trace = em_debug.decision_trace(engine)
-    assert trace["prices"]["advice"] is None
     assert trace["prices"]["status"] is None
     assert trace["ai_plan_slot"] is None
 

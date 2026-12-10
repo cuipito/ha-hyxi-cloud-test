@@ -108,8 +108,9 @@ const TEXT = {
     charge_row: "Charge",
     export_row: "Sell",
     no_battery_hours: "No grid charging or selling expected in the coming hours.",
-    source_plan: "From the AI plan, which the Energy Manager follows.",
-    source_advice: "From the price advice. The Energy Manager doesn't act on it by itself: turn on Follow AI plan to let it charge and sell.",
+    source_plan: "From the plan, which the Energy Manager follows.",
+    source_preview: "From the plan. Only a preview: turn on Follow plan to let the Energy Manager charge and sell.",
+    source_none: "Turn on the energy planner in the Energy Manager's options to plan when the battery charges and sells.",
     grid_charge_off: "Charging from the grid is off in the price settings.",
     export_off: "Selling to the grid is off in the price settings.",
     saving_note_hp: "Without steering, the thermostat holds {target} every hour.",
@@ -146,7 +147,34 @@ const TEXT = {
     plan_house: "House",
     plan_cost_col: "Cost",
     plan_follow: "The Energy Manager follows this plan.",
-    plan_not_followed: "Only a preview: turn on Follow AI plan to let the Energy Manager carry it out.",
+    plan_not_followed: "Only a preview: turn on Follow plan to let the Energy Manager carry it out.",
+    plan_why: "Why",
+    plan_ai_summary: "AI summary",
+    r_grid_charge: "charges from the grid at {price}, up to {later_price} later",
+    r_grid_charge_any: "charges from the grid at {price}",
+    r_solar_charge: "stores the solar surplus",
+    r_sell: "sells at {price}; power costs {later_price} at {later}",
+    r_sell_any: "sells at {price}",
+    r_hold: "keeps its charge for {later} ({later_price})",
+    r_cover: "covers the house instead of buying at {price}",
+    r_car_cheap: "car charges in a cheap hour before {later}",
+    r_car_cheap_any: "car charges in a cheap hour",
+    r_car_solar: "car charges on solar",
+    r_preheat: "preheats to {setpoint}",
+    r_preheat_any: "preheats",
+    r_let_cool: "may cool to {setpoint}: power costs {price}",
+    r_let_cool_any: "heats less: power costs {price}",
+    ov_cost: "Expected cost {cost}, {saving} less than without steering.",
+    ov_prices: "Cheapest power at {cheapest} ({cheapest_price}), dearest at {dearest} ({dearest_price}).",
+    ov_charge: "The battery charges {kwh} kWh from the grid at {price} on average.",
+    ov_sell: "It sells {kwh} kWh at {price} on average.",
+    ov_car: "The car gets {kwh} kWh.",
+    ov_heat: "The heat pump preheats in {preheat} h and lets the house cool in {cool} h.",
+    wish_label: "Wish for the planner",
+    wish_placeholder: "For example: car 80% full by 7:30 tomorrow",
+    wish_send: "Send",
+    wish_busy: "Asking the AI helper…",
+    wish_nothing: "Nothing changed.",
     plan_note: "The built-in planner plans the battery, the car and the heat pump together every 15 minutes, using the house as a heat battery: heat stored in cheap hours spends itself in the dear ones.",
     b_charge: "charge",
     b_discharge: "discharge",
@@ -235,8 +263,9 @@ const TEXT = {
     charge_row: "Laden",
     export_row: "Verkopen",
     no_battery_hours: "Geen laden van of verkopen aan het net verwacht in de komende uren.",
-    source_plan: "Uit het AI-plan, dat het energiebeheer volgt.",
-    source_advice: "Uit het prijsadvies. Het energiebeheer voert dat niet zelf uit: zet AI-plan volgen aan om het te laten laden en verkopen.",
+    source_plan: "Uit het plan, dat het energiebeheer volgt.",
+    source_preview: "Uit het plan. Alleen een voorbeeld: zet Plan volgen aan om het energiebeheer te laten laden en verkopen.",
+    source_none: "Zet de energieplanner aan in de opties van het energiebeheer om te plannen wanneer de batterij laadt en verkoopt.",
     grid_charge_off: "Laden van het net staat uit in de prijsinstellingen.",
     export_off: "Verkopen aan het net staat uit in de prijsinstellingen.",
     saving_note_hp: "Zonder sturing houdt de thermostaat elk uur {target} aan.",
@@ -273,7 +302,34 @@ const TEXT = {
     plan_house: "Huis",
     plan_cost_col: "Kosten",
     plan_follow: "Het energiebeheer volgt dit plan.",
-    plan_not_followed: "Alleen een voorbeeld: zet AI-plan volgen aan om het energiebeheer het te laten uitvoeren.",
+    plan_not_followed: "Alleen een voorbeeld: zet Plan volgen aan om het energiebeheer het te laten uitvoeren.",
+    plan_why: "Waarom",
+    plan_ai_summary: "AI-samenvatting",
+    r_grid_charge: "laadt van het net voor {price}, later tot {later_price}",
+    r_grid_charge_any: "laadt van het net voor {price}",
+    r_solar_charge: "slaat het zonne-overschot op",
+    r_sell: "verkoopt voor {price}; stroom kost {later_price} om {later}",
+    r_sell_any: "verkoopt voor {price}",
+    r_hold: "bewaart de lading voor {later} ({later_price})",
+    r_cover: "dekt het huis in plaats van kopen voor {price}",
+    r_car_cheap: "auto laadt in een goedkoop uur vóór {later}",
+    r_car_cheap_any: "auto laadt in een goedkoop uur",
+    r_car_solar: "auto laadt op zonnestroom",
+    r_preheat: "verwarmt voor tot {setpoint}",
+    r_preheat_any: "verwarmt voor",
+    r_let_cool: "mag afkoelen tot {setpoint}: stroom kost {price}",
+    r_let_cool_any: "verwarmt minder: stroom kost {price}",
+    ov_cost: "Verwachte kosten {cost}, {saving} minder dan zonder sturing.",
+    ov_prices: "Goedkoopste stroom om {cheapest} ({cheapest_price}), duurste om {dearest} ({dearest_price}).",
+    ov_charge: "De batterij laadt {kwh} kWh van het net voor gemiddeld {price}.",
+    ov_sell: "Ze verkoopt {kwh} kWh voor gemiddeld {price}.",
+    ov_car: "De auto krijgt {kwh} kWh.",
+    ov_heat: "De warmtepomp verwarmt {preheat} u voor en laat het huis {cool} u afkoelen.",
+    wish_label: "Wens voor de planner",
+    wish_placeholder: "Bijvoorbeeld: auto morgen om 7:30 80% vol",
+    wish_send: "Versturen",
+    wish_busy: "AI-hulp wordt gevraagd…",
+    wish_nothing: "Niets veranderd.",
     plan_note: "De ingebouwde planner plant de batterij, de auto en de warmtepomp samen, elke 15 minuten, en gebruikt het huis als warmtebatterij: warmte die in goedkope uren is opgeslagen, wordt in de dure uren verbruikt.",
     b_charge: "laden",
     b_discharge: "ontladen",
@@ -413,7 +469,13 @@ class HyxiComfortCard extends HTMLElement {
           <div class="saving"></div>
           <div class="chart"></div>
           <div class="legend"></div>
+          <div class="explain"></div>
           <div class="extra"></div>
+          <div class="wish" hidden>
+            <label class="wish-label"></label>
+            <div class="wish-row"><textarea rows="2"></textarea><button class="wish-send"></button></div>
+            <div class="wish-reply"></div>
+          </div>
           <div class="band"></div>
           <div class="slider">
             <div class="mood"></div>
@@ -447,6 +509,11 @@ class HyxiComfortCard extends HTMLElement {
       this._update();
     });
     input.addEventListener("change", () => this._save(Number(input.value)));
+    const wish = this.shadowRoot.querySelector(".wish");
+    wish.querySelector(".wish-label").textContent = this._t("wish_label");
+    wish.querySelector("textarea").placeholder = this._t("wish_placeholder");
+    wish.querySelector(".wish-send").textContent = this._t("wish_send");
+    wish.querySelector(".wish-send").addEventListener("click", () => this._sendWish());
     this._built = true;
   }
 
@@ -459,9 +526,40 @@ class HyxiComfortCard extends HTMLElement {
     });
   }
 
+  async _sendWish() {
+    const wish = this.shadowRoot.querySelector(".wish");
+    const area = wish.querySelector("textarea");
+    const text = area.value.trim();
+    const plan = this._stateObj.attributes.plan;
+    if (!text || this._wishBusy || !plan) return;
+    this._wishBusy = true;
+    const reply = wish.querySelector(".wish-reply");
+    reply.textContent = this._t("wish_busy");
+    try {
+      const data = { text };
+      if (plan.wish_entry) data.config_entry_id = plan.wish_entry;
+      const answer = await this._hass.connection.sendMessagePromise({
+        type: "call_service",
+        domain: "hyxi_cloud_dev",
+        service: "energy_wish",
+        service_data: data,
+        return_response: true,
+      });
+      const result = (answer && answer.response) || {};
+      reply.textContent = result.reply || this._t("wish_nothing");
+      area.value = "";
+    } catch (err) {
+      reply.textContent = (err && err.message) || String(err);
+    } finally {
+      this._wishBusy = false;
+    }
+  }
+
   _update() {
     const root = this.shadowRoot;
     const section = this._section();
+    root.querySelector(".wish").hidden = !(this._mode === "plan" && section.wishes);
+    if (this._mode !== "plan") root.querySelector(".explain").innerHTML = "";
     root.querySelectorAll(".tab").forEach((tab) =>
       tab.classList.toggle("active", tab.dataset.mode === this._mode)
     );
@@ -754,7 +852,9 @@ class HyxiComfortCard extends HTMLElement {
       <span><i class="sw off"></i>${this._t("idle_hour")}</span>`;
     root.querySelector(".extra").innerHTML = this._batteryRows(section, hours);
     root.querySelector(".band").innerHTML = "";
-    const notes = [this._t(section.source === "ai_plan" ? "source_plan" : "source_advice")];
+    const source =
+      section.source !== "plan" ? "source_none" : section.acted_on ? "source_plan" : "source_preview";
+    const notes = [this._t(source)];
     if (!section.grid_charge) notes.push(this._t("grid_charge_off"));
     if (!section.export) notes.push(this._t("export_off"));
     root.querySelector(".note").textContent = hours.length
@@ -790,10 +890,66 @@ class HyxiComfortCard extends HTMLElement {
     root.querySelector(".chart").innerHTML = "";
     root.querySelector(".legend").innerHTML = "";
     root.querySelector(".band").innerHTML = "";
+    root.querySelector(".explain").innerHTML = this._explanation(plan);
     root.querySelector(".extra").innerHTML = hours.length ? this._planTable(hours, plan.plans_car) : "";
+    const reply = root.querySelector(".wish-reply");
+    if (plan.wish && !this._wishBusy && plan.wish.at !== this._wishShown) {
+      this._wishShown = plan.wish.at;
+      reply.textContent = plan.wish.error || plan.wish.reply || this._t("wish_nothing");
+    }
     root.querySelector(".note").textContent = hours.length
       ? `${this._t(plan.follow ? "plan_follow" : "plan_not_followed")} ${this._t("plan_note")}`
       : this._t("no_prices");
+  }
+
+  _explanation(plan) {
+    // The AI helper's summary when there is one, else the plan's overview.
+    if (plan.summary) {
+      return `<div class="explain-text"><b>${this._t("plan_ai_summary")}</b> ${escape(plan.summary)}</div>`;
+    }
+    const ov = plan.overview;
+    if (!ov) return "";
+    const euro = (value) => this._euro(value, 2);
+    const parts = [this._t("ov_cost", { cost: euro(ov.cost_eur), saving: euro(ov.saving_eur) })];
+    if (ov.cheapest && ov.dearest) {
+      parts.push(
+        this._t("ov_prices", {
+          cheapest: ov.cheapest,
+          cheapest_price: euro(ov.cheapest_price),
+          dearest: ov.dearest,
+          dearest_price: euro(ov.dearest_price),
+        })
+      );
+    }
+    if (ov.grid_charge_kwh) {
+      parts.push(this._t("ov_charge", { kwh: this._number(ov.grid_charge_kwh, 1), price: euro(ov.grid_charge_price) }));
+    }
+    if (ov.sold_kwh) {
+      parts.push(this._t("ov_sell", { kwh: this._number(ov.sold_kwh, 1), price: euro(ov.sold_price) }));
+    }
+    if (ov.car_kwh) parts.push(this._t("ov_car", { kwh: this._number(ov.car_kwh, 1) }));
+    if (ov.preheat_hours || ov.cool_hours) {
+      parts.push(this._t("ov_heat", { preheat: ov.preheat_hours, cool: ov.cool_hours }));
+    }
+    return `<div class="explain-text">${escape(parts.join(" "))}</div>`;
+  }
+
+  _reason(reason) {
+    // One of the plan's reasons for an hour, in the user's language.
+    const known = (value) => value !== null && value !== undefined;
+    const values = {
+      price: known(reason.price) ? this._euro(reason.price, 2) : "",
+      later_price: known(reason.later_price) ? this._euro(reason.later_price, 2) : "",
+      later: reason.later || "",
+      setpoint: known(reason.setpoint) ? `${this._number(reason.setpoint, 1)}\u00a0°C` : "",
+    };
+    let key = `r_${reason.reason}`;
+    if (reason.reason === "car_cheap" && !reason.later) key = "r_car_cheap_any";
+    if (reason.reason === "sell" && !known(reason.later_price)) key = "r_sell_any";
+    if (reason.reason === "grid_charge" && !known(reason.later_price)) key = "r_grid_charge_any";
+    if (reason.reason === "let_cool" && !known(reason.setpoint)) key = "r_let_cool_any";
+    if (reason.reason === "preheat" && !known(reason.setpoint)) key = "r_preheat_any";
+    return this._t(key, values);
   }
 
   _planTable(hours, car) {
@@ -816,6 +972,7 @@ class HyxiComfortCard extends HTMLElement {
       car ? this._t("plan_car") : null,
       heat ? this._t("plan_heat") : null,
       this._t("plan_cost_col"),
+      this._t("plan_why"),
     ].filter((cell) => cell !== null);
     const rows = hours.map((hour) => {
       const battery = `${this._t(`b_${hour.battery}`)} · ${this._number(hour.soc, 0)}%`;
@@ -833,6 +990,7 @@ class HyxiComfortCard extends HTMLElement {
         cells.push(hour.heating ? `<span${title}>${this._t(`h_${hour.heating}`)}${indoor}</span>` : "");
       }
       cells.push(this._euro(hour.cost));
+      cells.push(`<span class="why">${escape((hour.reasons || []).map((r) => this._reason(r)).join("; "))}</span>`);
       return `<tr class="${hour.battery}">${cells.map((cell) => `<td>${cell}</td>`).join("")}</tr>`;
     });
     return `<div class="plan-table"><table>
@@ -1156,6 +1314,19 @@ const STYLE = `
   .ends { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--secondary-text-color); }
   .status { font-size: 0.75rem; color: var(--secondary-text-color); margin-top: 4px; min-height: 1em; }
   .note { font-size: 0.72rem; color: var(--secondary-text-color); margin-top: 8px; }
+  .explain-text { font-size: 0.82rem; line-height: 1.4; margin: 4px 0 8px; padding: 8px 10px;
+    border-radius: 10px; background: var(--hyxi-soft); }
+  .plan-table td .why { white-space: normal; display: inline-block; min-width: 12em; text-align: left;
+    color: var(--secondary-text-color); }
+  .wish { margin-top: 10px; }
+  .wish-label { display: block; font-size: 0.78rem; font-weight: 600; margin-bottom: 4px; }
+  .wish-row { display: flex; gap: 6px; align-items: stretch; }
+  .wish-row textarea { flex: 1; resize: vertical; font: inherit; font-size: 0.82rem; padding: 6px 8px;
+    border-radius: 8px; border: 1px solid var(--divider-color, #ccc);
+    background: var(--card-background-color, #fff); color: var(--primary-text-color); }
+  .wish-send { border: 0; border-radius: 8px; padding: 0 14px; font: inherit; font-weight: 600;
+    background: var(--hyxi-blue); color: #fff; cursor: pointer; }
+  .wish-reply { font-size: 0.78rem; margin-top: 6px; color: var(--secondary-text-color); }
   .slider[hidden] { display: none; }
   .bar.charge { fill: var(--hyxi-blue); }
   .bar.export { fill: #1db37a; }

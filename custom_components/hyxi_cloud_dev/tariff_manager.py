@@ -6,8 +6,8 @@ Manager's options (tariff.PriceSource): another integration's price sensor
 EnergyZero's public day-ahead prices or the ENTSO-E API. It applies the
 user's markup, energy tax and VAT to get the import price, works out the
 feed-in price from the bare market price where the source has one
-(tariff.FeedIn), and every minute the current prices and the price advice
-for the battery. The price entities in tariff_entities.py show the result.
+(tariff.FeedIn), and every minute the current prices. The planner
+(ai_planner.py) plans with them; the price entities in tariff_entities.py show the result.
 """
 
 from __future__ import annotations
@@ -241,17 +241,16 @@ def _slot_dicts(slots: list[PriceSlot]) -> list[dict[str, Any]]:
 
 
 class TariffManager:
-    """Fetches prices from the chosen source and works out the advice."""
+    """Fetches prices from the chosen source and works out the import and
+    feed-in prices."""
 
     def __init__(
         self,
         hass: HomeAssistant,
         options: Mapping[str, Any],
-        battery_view: Callable[[], tariff.BatteryView | None],
     ) -> None:
         """Set up from the entry options; nothing runs until start()."""
         self._hass = hass
-        self._battery_view = battery_view
         self.supplier = tariff.SUPPLIERS_BY_KEY.get(
             options.get(CONF_EM_TARIFF_SUPPLIER, ""),
             tariff.SUPPLIERS_BY_KEY[tariff.SUPPLIER_OTHER],
@@ -276,7 +275,6 @@ class TariffManager:
         self._state_slots: list[PriceSlot] = []
         self.import_slots: list[PriceSlot] = []
         self.export_slots: list[PriceSlot] = []
-        self.advice: tariff.AdviceResult | None = None
         self._last_fetch: datetime | None = None
         # Why the last fetch brought no prices; None after one that worked.
         self._fetch_status: PriceStatus | None = None
@@ -309,25 +307,8 @@ class TariffManager:
         """The user's feed-in formula."""
         return self._feed_in
 
-    def battery_schedule(
-        self, now: datetime | None = None
-    ) -> list[tariff.ScheduledSlot]:
-        """Where the price advice would charge the battery from the grid or
-        sell its energy over the coming slots (tariff.battery_schedule);
-        empty without a battery to look at."""
-        battery = self._battery_view()
-        if battery is None:
-            return []
-        return tariff.battery_schedule(
-            self.import_slots,
-            self.export_slots,
-            now or dt_util.utcnow(),
-            battery,
-            self._economics,
-        )
-
     def register_update_callback(self, cb: Callable[[], None]) -> None:
-        """Call cb whenever the prices or the advice change."""
+        """Call cb whenever the prices change."""
         self._callbacks.append(cb)
 
     def unregister_update_callback(self, cb: Callable[[], None]) -> None:
@@ -646,7 +627,7 @@ class TariffManager:
             # A list wins over the state where both cover now.
             self._feed_in_slots = tariff.merge_slots(current, listed)
 
-    # ── Advice ───────────────────────────────────────────────────────────
+    # ── Prices ───────────────────────────────────────────────────────────
 
     def _update(self, now: datetime) -> None:
         start_of_today = dt_util.as_utc(
@@ -664,14 +645,6 @@ class TariffManager:
             self._feed_in_slots
             if self._feed_in_entity
             else tariff.feed_in_slots(self.import_slots, market, self._feed_in)
-        )
-        battery = self._battery_view()
-        self.advice = (
-            tariff.advise(
-                self.import_slots, self.export_slots, now, battery, self._economics
-            )
-            if battery is not None
-            else None
         )
         self._log_status(now)
         for cb in list(self._callbacks):

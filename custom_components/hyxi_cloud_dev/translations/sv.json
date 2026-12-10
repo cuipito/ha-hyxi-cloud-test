@@ -171,7 +171,7 @@
           "em_big_load_entities": "Effektsensorer för stora förbrukare som en elbilsladdare eller en värmepump. Energihanteraren laddar inte ur batteriet i dem: medan en är igång och solen inte täcker den, täcker batteriet bara resten av huset, och batteristöd vid hög last bortser från dem. Använd sensorer som uppdateras med några sekunders mellanrum. Föreslås från Energi-instrumentpanelen: enheter som har använt 1 kWh eller mer inom en timme de senaste 30 dagarna. Korta toppar som en vattenkokare och små jämna laster som ett kylskåp utelämnas.",
           "em_tariff_supplier": "Välj din leverantör så att Energy Manager kan läsa dina dynamiska elpriser. Behåll \"No dynamic prices\" vid fast pris.",
           "em_ev_enabled": "Låt Energy Manager slå på en elbilsladdare och ställa in laddströmmen efter solelsöverskott. Inställningarna kommer på nästa sida.",
-          "em_ai_enabled": "Planera batteri, värmepump, elbilsladdare och stora laster utifrån priser, solprognos och temperaturer: med den inbyggda planeraren eller med en AI-modell du väljer härnäst (data går då till den modellen)."
+          "em_ai_enabled": "Planera batteri, värmepump, elbilsladdare och stora laster efter priser, solprognos och temperaturer med den inbyggda planeraren. En valfri AI-hjälpare, som väljs härnäst, förklarar planen och läser önskemål (planens siffror skickas då till den modellen)."
         }
       },
       "em_ev_charger": {
@@ -271,12 +271,12 @@
         }
       },
       "em_ai_backend": {
-        "title": "Planerare",
-        "description": "Vilken planerare gör energiplanen? Den inbyggda planeraren planerar batteri, elbilsladdare och värmepump tillsammans var 15:e minut på den här maskinen, utan AI. Eller låt en AI-modell planera: AI-uppgifter använder AI-integrationerna i Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama och andra); använd en OpenAI-kompatibel slutpunkt för en lokal llama.cpp-, LM Studio- eller vLLM-server.",
+        "title": "Planerare och AI-hjälpare",
+        "description": "Den inbyggda planeraren planerar batteri, elbilsladdare och värmepump tillsammans var 15:e minut på den här maskinen, utan AI, och förklarar timme för timme varför. En AI-hjälpare är valfri: den skriver en kort sammanfattning av planen på ditt språk och gör om önskemål som \"bilen 80 % full till 7:30\" till planerarinställningar (åtgärden Energiönskan). Den gör aldrig planen och styr inga enheter. AI-uppgifter använder AI-integrationerna i Home Assistant (OpenAI, Google Gemini, Anthropic Claude, Ollama m.fl.); använd en OpenAI-kompatibel slutpunkt för en lokal llama.cpp-, LM Studio- eller vLLM-server.",
         "menu_options": {
-          "em_ai_optimizer": "Inbyggd planerare, utan AI (rekommenderas)",
-          "em_ai_ai_task": "AI-uppgift från en Home Assistant AI-integration",
-          "em_ai_openai": "OpenAI-kompatibel slutpunkt (llama.cpp, LM Studio, vLLM, ...)",
+          "em_ai_optimizer": "Endast inbyggd planerare, utan AI (rekommenderas)",
+          "em_ai_ai_task": "Inbyggd planerare + AI-hjälpare via en AI-uppgift i Home Assistant",
+          "em_ai_openai": "Inbyggd planerare + AI-hjälpare via en OpenAI-kompatibel slutpunkt",
           "go_back": "Tillbaka till föregående sida"
         }
       },
@@ -302,14 +302,14 @@
         "title": "Data för planeraren",
         "description": "Hur ofta och hur långt fram det planeras, och vad planen tar hänsyn till. Priserna kommer från de dynamiska priser som ställdes in tidigare.",
         "data": {
-          "em_ai_interval_min": "Planera var",
-          "em_ai_runs_per_day": "AI-planer per dag",
+          "em_ai_interval_min": "AI-sammanfattning var",
+          "em_ai_runs_per_day": "AI-sammanfattningar per dag",
           "em_ai_horizon_h": "Planera framåt",
           "em_ai_solar_forecast_entity": "Solprognossensor (valfritt)",
           "em_ai_weather_entity": "Väderprognos (valfritt)",
           "em_ai_outdoor_temp_entity": "Utetemperatursensor (valfritt)",
           "em_ai_import_limit_w": "Gräns för nätimport vid laddning (valfritt)",
-          "em_ai_notes": "Anteckningar till AI:n (valfritt)",
+          "em_ai_notes": "Anteckningar till AI-hjälparen (valfritt)",
           "em_ai_house_power_entity": "Sensor för husets förbrukning (valfritt)",
           "em_ai_pv_power_entities": "Sensorer för uppmätt solkraft (valfritt)",
           "em_ai_learn_days": "Lär av de senaste",
@@ -317,11 +317,11 @@
           "go_back": "Tillbaka till föregående sida"
         },
         "data_description": {
-          "em_ai_interval_min": "Tid mellan schemalagda planer. Om planerna per dag inte får plats sprids de i stället jämnt över dygnet.",
-          "em_ai_runs_per_day": "Högst så många automatiska planer under 24 timmar, inklusive förnyelser och nya försök efter ett fel. Planera om nu räknas inte.",
+          "em_ai_interval_min": "Tid mellan AI-hjälparens sammanfattningar av planen. Om sammanfattningarna per dag inte får plats sprids de jämnt över dagen.",
+          "em_ai_runs_per_day": "Högst så många automatiska sammanfattningar under 24 timmar, nya försök efter ett fel inräknade. Planera om nu och önskemål räknas inte.",
           "em_ai_solar_forecast_entity": "Lämna tomt för att använda Energi-instrumentpanelens solprognos. En sensor med timprognos i sina attribut, till exempel Solcasts prognos för idag.",
           "em_ai_import_limit_w": "Nätladdning håller sig under denna import, till exempel huvudsäkringen. Tomt: bara laddeffekten begränsar.",
-          "em_ai_notes": "Allt modellen bör veta, till exempel: bilen måste vara laddad kl. 07:00.",
+          "em_ai_notes": "Allt AI-hjälparen bör veta när den förklarar planen eller läser ett önskemål, t.ex.: vi åker till jobbet kl. 07:30.",
           "em_ai_house_power_entity": "Lämna tomt för att använda växelriktarens huslast. Planen lär sig husets förbrukning per timme på dygnet, vardagar och helger var för sig, från sensorns historik, utan värmepumpen och elbilsladdaren som den planerar själv.",
           "em_ai_pv_power_entities": "Lämna tomt för att använda växelriktarens PV-effekt och energihanterarens andra PV-växelriktare. Jämförs med solprognosen för att lära sig hur mycket den slår fel varje timme på dygnet.",
           "em_ai_learn_days": "Dagar av historik som husets förbrukning och solkorrigeringen lärs från. Senare dagar väger tyngre.",
@@ -981,27 +981,18 @@
       "em_feed_in_price": {
         "name": "Inmatningspris"
       },
-      "em_price_advice": {
-        "name": "Prisråd",
-        "state": {
-          "grid_charge": "Ladda från nätet",
-          "hold": "Behåll batteri",
-          "self_consume": "Använd batteri",
-          "export": "Sälj till nätet"
-        }
-      },
       "em_ai_plan": {
-        "name": "AI-plan",
+        "name": "Energiplan",
         "state": {
           "waiting": "Väntar",
           "running": "Planerar",
           "ok": "Plan klar",
           "failed": "Misslyckades",
-          "invalid": "Avvisad"
+          "invalid": "Ingen plan"
         }
       },
       "em_ai_battery_action": {
-        "name": "AI-batteriåtgärd",
+        "name": "Planerad batteriåtgärd",
         "state": {
           "charge": "Ladda",
           "discharge": "Urladda",
@@ -1010,7 +1001,7 @@
         }
       },
       "em_ai_heating_action": {
-        "name": "AI-värmeåtgärd",
+        "name": "Planerad värmeåtgärd",
         "state": {
           "off": "Av",
           "eco": "Eco",
@@ -1200,10 +1191,10 @@
         "name": "Batteristyrning"
       },
       "em_ai_follow_plan": {
-        "name": "Följ AI-planen"
+        "name": "Följ plan"
       },
       "em_ai_steer_heating": {
-        "name": "AI styr värmen"
+        "name": "Planen styr värmen"
       },
       "em_ev_steering": {
         "name": "Elbilsstyrning"
@@ -1326,6 +1317,20 @@
           "description": "Skickar kommandot även medan Energihantering styr denna växelriktare. Energihantering åsidosätter det igen vid nästa beslut."
         }
       }
+    },
+    "energy_wish": {
+      "name": "Energiönskan",
+      "description": "Säg till energihanterarens AI-hjälpare med vanliga ord vad du vill, t.ex. \"bilen 80 % full i morgon kl. 7:30\" eller \"håll varmt i kväll, vi får gäster\". Den ändrar planerarens inställningar inom deras gränser, en stund eller för gott, och planeraren planerar om. Kräver en AI-hjälpare i planerarens alternativ.",
+      "fields": {
+        "text": {
+          "name": "Önskan",
+          "description": "Det du vill, med egna ord."
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "HYXI-posten vars energihanterare önskan gäller. Behövs bara när fler än en post har en AI-hjälpare."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1340,6 +1345,15 @@
     },
     "no_cloud_entry": {
       "message": "No HYXI Cloud entry is loaded to cancel the subscription with."
+    },
+    "no_ai_helper": {
+      "message": "Ingen energihanterare med AI-hjälpare är inläst. Välj en AI-hjälpare i planerarens alternativ."
+    },
+    "entry_needed": {
+      "message": "Fler än en energihanterare har en AI-hjälpare. Välj posten för önskan."
+    },
+    "wish_failed": {
+      "message": "Önskan kunde inte användas, inget ändrades: {error}"
     }
   },
   "issues": {
