@@ -1010,7 +1010,8 @@ async def test_feed_in_is_the_import_price_while_net_metering_lasts(
     hass: HomeAssistant, client, aioclient_mock: AiohttpClientMocker
 ):
     """Until the net-metering end date a kWh fed in is worth the import
-    price; the market formula takes over from that local midnight."""
+    price, so the feed-in sensor shows no value of its own; the market
+    formula takes over from that local midnight."""
     for name, offset in (("vandaag", 0), ("morgen", 1)):
         aioclient_mock.get(
             tariff_manager.ENEVER_URL.format(day=name),
@@ -1028,7 +1029,8 @@ async def test_feed_in_is_the_import_price_while_net_metering_lasts(
         },
     )
     feed_in = _state(hass, entry, "feed_in_price")
-    assert float(feed_in.state) == 0.30
+    assert feed_in.state == "unknown"
+    assert feed_in.attributes["status"] == "net_metering"
     assert feed_in.attributes["basis"] == "net_metering"
     assert feed_in.attributes["market_basis"] == "market"
     assert feed_in.attributes["net_metering_until"] == (
@@ -1040,6 +1042,11 @@ async def test_feed_in_is_the_import_price_while_net_metering_lasts(
     }
     assert by_start[tomorrow - timedelta(hours=1)] == 0.3
     assert by_start[tomorrow] == 0.01
+    manager = entry.runtime_data.tariff
+    # The planner still gets the import price as the feed-in price.
+    assert manager.current_feed_in_price() == 0.30
+    assert not manager.feed_in_copies_import(tomorrow)
+    assert manager.feed_in_status(tomorrow) is PriceStatus.OK
 
 
 @pytest.mark.asyncio

@@ -328,6 +328,13 @@ class TariffManager:
         slot = tariff.slot_at(self.export_slots, now or dt_util.utcnow())
         return slot.price if slot else None
 
+    def feed_in_copies_import(self, now: datetime | None = None) -> bool:
+        """Whether the feed-in price is the import price now: net metering
+        lasts and no feed-in entity replaces it."""
+        return not self._feed_in_entity and self._feed_in.net_metering(
+            now or dt_util.utcnow()
+        )
+
     def price_status(self, now: datetime | None = None) -> PriceStatus:
         """Whether there is an import price now, or why there is none."""
         now = now or dt_util.utcnow()
@@ -344,6 +351,8 @@ class TariffManager:
     def feed_in_status(self, now: datetime | None = None) -> PriceStatus:
         """Whether there is a feed-in price now, or why there is none."""
         now = now or dt_util.utcnow()
+        if self.feed_in_copies_import(now):
+            return PriceStatus.NET_METERING
         if tariff.slot_at(self.export_slots, now):
             return PriceStatus.OK
         if not self._feed_in_entity:
