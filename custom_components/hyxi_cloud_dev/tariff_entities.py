@@ -64,7 +64,9 @@ class ElectricityPriceSensor(TariffSensor):
 
 
 class FeedInPriceSensor(TariffSensor):
-    """The feed-in price now, with the coming prices as attributes."""
+    """The feed-in price now, with the coming prices as attributes. While net
+    metering lasts the feed-in price is the import price, so it shows no
+    value (status net_metering) rather than a copy of Electricity Price."""
 
     _attr_native_unit_of_measurement = PRICE_UNIT
     _attr_suggested_display_precision = 4
@@ -76,8 +78,11 @@ class FeedInPriceSensor(TariffSensor):
 
     @property
     def native_value(self) -> float | None:
-        """The feed-in price now."""
-        return self._coordinator.tariff.current_feed_in_price()
+        """The feed-in price now; none while it is the import price."""
+        tariff = self._coordinator.tariff
+        if tariff.feed_in_copies_import():
+            return None
+        return tariff.current_feed_in_price()
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
