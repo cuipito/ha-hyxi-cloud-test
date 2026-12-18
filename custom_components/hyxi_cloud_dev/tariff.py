@@ -51,6 +51,9 @@ class PriceStatus(StrEnum):
     TOKEN_LIMIT_REACHED = "token_limit_reached"
     PRICE_ENTITY_MISSING = "price_entity_missing"
     PRICE_ENTITY_UNAVAILABLE = "price_entity_unavailable"
+    # The feed-in price is the import price while net metering lasts, so the
+    # feed-in sensor shows none.
+    NET_METERING = "net_metering"
 
 
 @dataclass(frozen=True)
